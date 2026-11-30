@@ -5159,7 +5159,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.78.1';
+const APP_VERSION = '1.78.2';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5167,6 +5167,15 @@ const APP_VERSION = '1.78.1';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.78.2',
+    date: 'November 29, 2026',
+    name: 'Small fix',
+    whatsNew: [],
+    fixes: [
+      "DebtFree now notes, without anything you type, how far a first visit got when it ends before a debt is added: the step, roughly how long, and how many boxes had something in them. It helps find what makes getting started hard."
+    ]
+  },
   {
     version: '1.78.1',
     date: 'November 28, 2026',
@@ -21983,6 +21992,7 @@ function startMyNumbers(via) {
   if (typeof trackShare === 'function') {
     trackShare('demo_dismissed', { _category: 'activation', via: via });
   }
+  _firstFormAt = Date.now();   // v1.78.2 — first_debt_exit times from here
   // v1.64.0 — inside Instagram, Facebook or TikTok the "open in your browser"
   // warning now waits for this moment (see initInAppBanner). Show it here,
   // before they type anything; "Continue anyway" carries on to the form.
@@ -22704,6 +22714,51 @@ try { if (lockState()) showLockScreen(); else hideLockScreen(); renderLockSettin
     });
   }, { passive: true });
 })();
+
+// v1.78.2 — where a first visit ends before any debt is saved. A new Play
+// user (Nov 20) left the example for their own numbers and then nothing at
+// all was logged: no keystroke, no error, no debt. Silence can't tell
+// "looked at the form and left" from "the form or keyboard never worked", so
+// one event goes out when the app is put away (switched from or closed)
+// before the first debt exists. Counts and bands only, never what was typed.
+// Sent once per stage per page load; a person who comes back and saves a
+// debt still shows up as debt_added afterwards.
+var _firstExitSent = {}, _firstFormAt = 0;
+function _firstDebtExitStage() {
+  if (_demoMode) return 'example';
+  if (_activePlanDebts().length || !_inFirstSetup() || _setupStep !== 1) return null;
+  var err = document.getElementById('add-debt-error');
+  if (err && err.style.display !== 'none' && err.textContent) return 'error';
+  return _addStarted ? 'typing' : 'untouched';
+}
+function _secsBand(s) {
+  return s < 10 ? 'under_10s' : s < 30 ? '10_30s' : s < 60 ? '30_60s' : s < 180 ? '1_3min' : 'over_3min';
+}
+function sendFirstDebtExit() {
+  try {
+    var stage = _firstDebtExitStage();
+    if (!stage || _firstExitSent[stage]) return;
+    _firstExitSent[stage] = true;
+    var since = (stage === 'example' || !_firstFormAt) ? _pageLoadedAt : _firstFormAt;
+    var a = document.activeElement, card = document.getElementById('add-debt-card');
+    var filled = ['debt-name', 'debt-balance', 'debt-apr', 'debt-min'].filter(function (id) {
+      var el = document.getElementById(id); return el && String(el.value || '').trim() !== '';
+    }).length;
+    trackShare('first_debt_exit', {
+      _category: 'activation',
+      via: stage,                                  // registered dimension: readable now
+      time_band: _secsBand((Date.now() - since) / 1000),
+      focused: (a && card && card.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) ? 'yes' : 'no',
+      fields_filled: filled,
+      transport_type: 'beacon'                     // the page may be going away
+    });
+  } catch (e) {}
+}
+var _pageLoadedAt = Date.now();
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'hidden') sendFirstDebtExit();
+});
+window.addEventListener('pagehide', sendFirstDebtExit);
 
 // v1.25.0 — record how this visitor arrived, once per session, so acquisition
 // source is attached to the activation funnel (debt_added) in GA4 rather than
