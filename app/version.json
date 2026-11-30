@@ -1,8 +1,8 @@
 {
-  "version": "1.78.1",
-  "releaseDate": "2026-11-28",
+  "version": "1.78.2",
+  "releaseDate": "2026-11-29",
   "releaseName": "Small fix",
   "notes": [
-    "In the Google Play app, the request for a Play review can now come a little sooner: after you’ve used DebtFree on two different days, right after you log a payment, close a win, or close your monthly recap. It still asks at most three times, waits a month after “Not now”, and stops for good once you tap “Leave a review”."
+    "DebtFree now notes, without anything you type, how far a first visit got when it ends before a debt is added: the step, roughly how long, and how many boxes had something in them. It helps find what makes getting started hard."
   ]
 }

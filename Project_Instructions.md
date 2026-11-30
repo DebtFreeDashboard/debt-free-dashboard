@@ -184,6 +184,7 @@ Besides page views, the site sends:
 | `play_purchase_start`, `play_purchase_success`, `play_purchase_cancel`, `play_purchase_error` | The app (Play app only) | Google Play's purchase sheet opened, finished, was closed, or failed. Since v1.76.0 `via` says which button: `offer` (dashboard offer) or `settings` |
 | `home_calc_used` | Homepage | Someone typed in the hero calculator (once per page load) |
 | `ios_guide_open`, `ios_guide_safari`, `ios_guide_copy` | Homepage (iPhone/iPad) | The Home Screen guide opened from "Get the free app" (`location`: `hero`, `final`, `sticky`, `link`; `browser`: `safari`, `chrome`, `other`, `inapp`), "Try opening in Safari" tapped, the link copied (`ok`) |
+| `first_debt_exit` | The app (website and Play app, v1.78.2) | The app was put away (switched from or closed) before a first debt was saved. `via` is the stage: `example` (never left the example), `untouched` (form open, nothing typed), `typing`, `error` (a form message on screen). `time_band` (`under_10s` … `over_3min`, from Start with my numbers or page load), `focused` (a form field had focus, so the keyboard was likely up), `fields_filled` (0-4). Once per stage per page load; counts and bands only, never values |
 | `scan_open`, `scan_done`, `scan_saved`, `scan_error` | The app's Add a Debt card (v1.77.0) | Fill from statement opened (`in_setup` yes/no); screenshots read (`pages`, `kind`, `found` = fields filled, `secs`); a debt saved from a filled form; the reader failed (`stage`: `load` or `read`). Counts only, never values |
 | `ios_app_ask_shown`, `ios_app_interest` | The app's dashboard (iPhone/iPad, website only) and the homepage Home Screen guide | The App Store question was shown (`where: app`, `home_screen`, `debt_count`; once per launch); answered (`answer`: `yes`, `no`, `dismiss`; `where`: `app` or `home_guide`, plus `location` on the homepage). One answer per device (`debtfree_ios_ask`, shared by the homepage and the app) |
 | `es_interest` | Spanish pages | Someone tapped "Sí, la quiero en español" (wants the app in Spanish). Once per browser; `location` is `home` or the calculator slug. The Spanish pages' `calc_used`, `calc_handoff` and `arrive_from_*` carry `lang: es` and `calc_page`/`landed_on` starting `es-` / `es/` |
@@ -379,6 +380,24 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2026-11-29** — v1.78.2: `first_debt_exit`. GA4 (platform=play, Nov
+  7-29): of 5 outside Play users, 3 saved a first debt (Slidell, North East,
+  SM-A166U within a minute), 1 never left the example (Charlotte), and 1
+  (Philadelphia, SM-G996U, Nov 20 00:42 ET, v1.75.0) logged `demo_dismissed`
+  and then nothing: no `add_debt_started`, no `add_debt_error`. A Galaxy S21+
+  sized Chrome run (Playwright, Android UA, `?source=twa`) of v1.75.0 and
+  v1.78.1 found no break: form opens on step 1, balance focused, a typed
+  balance and APR save and move to step 2 with `debt_added` and `setup_step`.
+  Not checked on a real Samsung phone. Silence couldn't say why, so the app
+  now sends one `first_debt_exit` on `visibilitychange` hidden / `pagehide`
+  while no debt exists (`sendFirstDebtExit()`, `_firstDebtExitStage()`;
+  `_firstFormAt` set in `startMyNumbers()`), as a beacon. `via` carries the
+  stage so it reads without a new GA4 dimension; `time_band`, `focused`,
+  `fields_filled` need registering to read (Kevin, GA admin, optional). No new
+  kind of data (app interactions, as other events), so Play Data safety is
+  unchanged. Tests: `tools/test-first-debt-exit.js` (20). Calculators rebuilt
+  (assets v1.78.2) and engine regenerated for the version.
 
 - **2026-11-28** — v1.78.1: the Play review prompt had never fired (0
   `review_prompt` shown in three weeks; ~6 active devices), and ratings gate
