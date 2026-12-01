@@ -1,8 +1,8 @@
 {
-  "version": "1.78.2",
-  "releaseDate": "2026-11-29",
-  "releaseName": "Small fix",
+  "version": "1.79.0",
+  "releaseDate": "2026-12-01",
+  "releaseName": "Ready for a new age rule",
   "notes": [
-    "DebtFree now notes, without anything you type, how far a first visit got when it ends before a debt is added: the step, roughly how long, and how many boxes had something in them. It helps find what makes getting started hard."
+    "Ready for a new California rule starting January 1: the Google Play app can now get an age range (adult or under 18) from Google Play when the law requires it. Only that is used, it stays on your phone for the session, and it is never sent to us or anyone else. Anyone under 18 sees a short note that DebtFree is made for adults."
   ]
 }

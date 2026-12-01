@@ -142,6 +142,24 @@
     if (IS_PLAY_BUILD) sessionStorage.setItem('debtfree_play', '1');
   } catch (e) {}
   if (IS_PLAY_BUILD) document.documentElement.classList.add('play-build');
+  // v1.79.0 — California age signal (AB 1043, operative Jan 1, 2027). The Play
+  // app (Android wrapper 2.0.0) asks Google Play for the age range where a law
+  // makes sharing mandatory, then opens this page with &age=adult or &age=minor.
+  // Only that word arrives. It is kept for this launch only (sessionStorage),
+  // taken out of the address before analytics loads so it is never sent
+  // anywhere, and for a minor analytics is switched off for the launch.
+  var DF_AGE = null;
+  try {
+    var _ageP = new URLSearchParams(location.search), _ageV = _ageP.get('age');
+    if (_ageP.has('age')) {
+      if (_ageV === 'adult' || _ageV === 'minor') sessionStorage.setItem('debtfree_age', _ageV);
+      _ageP.delete('age');
+      var _ageQ = _ageP.toString();
+      history.replaceState(history.state, '', location.pathname + (_ageQ ? '?' + _ageQ : '') + location.hash);
+    }
+    DF_AGE = sessionStorage.getItem('debtfree_age');
+  } catch (e) {}
+  if (DF_AGE === 'minor') window['ga-disable-G-NCP56TD9BG'] = true;
   // v1.63.0: Android phones in an ordinary browser get the Google Play badge.
   try { if (/Android/i.test(navigator.userAgent || '')) document.documentElement.classList.add('is-android'); } catch (e) {}
 </script>
@@ -3640,6 +3658,20 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
       </div>
     </div>
 
+    <!-- v1.79.0 — Google Play says this phone's account belongs to someone under
+         18 (California age signal, Play app only). A note, not a block (Kevin,
+         Dec 1): it can be closed, and it comes back on the next launch.
+         MINOR_NOTICE in the script switches it. Nothing is counted. -->
+    <div class="card po-offer" id="age-note" hidden>
+      <button type="button" class="guide-hide" aria-label="Hide this note" onclick="hideAgeNote()">&times;</button>
+      <div class="po-offer-flag">Before you start</div>
+      <div class="po-offer-title">DebtFree is made for adults</div>
+      <div class="po-offer-why">Google Play says this account belongs to someone under 18. DebtFree is a planning tool for adults paying off their own debts. If you&rsquo;re using it to learn, it&rsquo;s best to go through it with a parent or guardian.</div>
+      <div class="po-offer-actions">
+        <button type="button" class="btn btn-ghost" onclick="hideAgeNote()">Got it</button>
+      </div>
+    </div>
+
     <!-- v1.42.0 — what else is due, beside where the extra is going. Dashboard
          rather than Strategy because this is a daily action, not a planning
          tool (the same split v1.30.0 applied when the budget card moved). -->
@@ -5159,7 +5191,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.78.2';
+const APP_VERSION = '1.79.0';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5167,6 +5199,15 @@ const APP_VERSION = '1.78.2';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.79.0',
+    date: 'December 1, 2026',
+    name: 'Ready for a new age rule',
+    whatsNew: [
+      "Ready for a new California rule starting January 1: the Google Play app can now get an age range (adult or under 18) from Google Play when the law requires it. Only that is used, it stays on your phone for the session, and it is never sent to us or anyone else. Anyone under 18 sees a short note that DebtFree is made for adults."
+    ],
+    fixes: []
+  },
   {
     version: '1.78.2',
     date: 'November 29, 2026',
@@ -13514,6 +13555,19 @@ function _iosAskDue() {
 function _iosStandalone() {
   try { return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); } catch (e) { return false; }
 }
+// v1.79.0 — under-18 note (see #age-note). 'note' = closable note, shown again
+// next launch. 'off' = never shown. A block would be a separate change.
+var MINOR_NOTICE = 'note';
+var _ageNoteHidden = false;
+function renderAgeNote() {
+  var card = document.getElementById('age-note');
+  if (!card) return;
+  card.hidden = !(MINOR_NOTICE === 'note' && DF_AGE === 'minor' && !_ageNoteHidden);
+}
+function hideAgeNote() {
+  _ageNoteHidden = true;
+  renderAgeNote();
+}
 var _iosAskAnswered = false;
 function renderIosAsk() {
   var card = document.getElementById('ios-app-ask');
@@ -14410,6 +14464,7 @@ function render() {
   applyDataCardVisibility(); // v1.14.0 — cash-flow + roadmap cards/teasers
   renderPremiumOffer();      // v1.76.0 — Play app only
   renderIosAsk();            // v1.78.0 — iPhone/iPad, website only
+  renderAgeNote();           // v1.79.0 — Play app, under-18 account only
   // Keep What If in sync — only update if sliders are at zero to avoid disrupting active scenario
   const wiExtra = document.getElementById('wi-extra');
   const wiLump  = document.getElementById('wi-lump');
