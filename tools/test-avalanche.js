@@ -167,11 +167,17 @@ async function boot(b, premium) {
       const o = getPlanSim().totalInterest;
       const a = simulate(_activePlanDebts().map(d => ({ ...d })), planExtra(), 0, 'avalanche', plannedDisbursements()).totalInterest;
       const s = simulate(_activePlanDebts().map(d => ({ ...d })), planExtra(), 0, 'snowball', plannedDisbursements()).totalInterest;
-      if (o > Math.min(a, s) + 0.01) bad.push(t + ': opt ' + o.toFixed(2) + ' av ' + a.toFixed(2) + ' sb ' + s.toFixed(2));
+      // v1.79.0: with the promo rule on, Optimized may spend up to $100 more
+      // than a strategy that leaves a 0% promo owing when its rate rises.
+      // It must never cost more than one that also clears every promo.
+      const dl = _promoDeadlines(_activePlanDebts());
+      const clears = (strat) => !_promoMisses(simulate(_activePlanDebts().map(d => ({ ...d })), planExtra(), 0, strat, plannedDisbursements(), { trace: true }), dl).all.length;
+      const lim = Math.min(clears('avalanche') ? a : Infinity, clears('snowball') ? s : Infinity, Math.min(a, s) + PROMO_GUARD_MAX);
+      if (o > lim + 0.01) bad.push(t + ': opt ' + o.toFixed(2) + ' av ' + a.toFixed(2) + ' sb ' + s.toFixed(2));
     }
     return bad;
   });
-  ck('60 random portfolios: the Optimized plan is never costlier than Avalanche or Snowball', !sweep.length, sweep.slice(0, 4).join('; '));
+  ck('60 random portfolios: Optimized never costlier than Avalanche or Snowball (up to $100 only to pay off a 0% promo in time)', !sweep.length, sweep.slice(0, 4).join('; '));
 
   await b.close();
   const pass = R.filter(Boolean).length;
