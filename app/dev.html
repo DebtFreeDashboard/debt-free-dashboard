@@ -142,7 +142,7 @@
     if (IS_PLAY_BUILD) sessionStorage.setItem('debtfree_play', '1');
   } catch (e) {}
   if (IS_PLAY_BUILD) document.documentElement.classList.add('play-build');
-  // v1.79.0 — California age signal (AB 1043, operative Jan 1, 2027). The Play
+  // v1.80.0 — California age signal (AB 1043, operative Jan 1, 2027). The Play
   // app (Android wrapper 2.0.0) asks Google Play for the age range where a law
   // makes sharing mandatory, then opens this page with &age=adult or &age=minor.
   // Only that word arrives. It is kept for this launch only (sessionStorage),
@@ -1724,6 +1724,12 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
   .promo-grid label { white-space: nowrap; }
   .promo-grid .pg-fee { display: flex; align-items: flex-end; padding-bottom: 12px; min-width: 0; }
   .promo-grid input[type="date"] { width: 100%; min-width: 0; font-size: 0.95rem; }
+  .promo-rule { display:flex; gap:10px; align-items:flex-start; margin-top:14px; padding:12px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface2); cursor:pointer; font-size:0.82rem; line-height:1.45; color:var(--text); }
+  .promo-rule input { width:18px; height:18px; margin-top:1px; flex-shrink:0; accent-color:var(--accent); }
+  .promo-rule-note { display:block; color:var(--text-muted); font-size:0.76rem; margin-top:3px; }
+  .promo-deferred { display:flex; gap:10px; align-items:flex-start; margin-top:10px; font-size:0.78rem; line-height:1.4; color:var(--text-muted); cursor:pointer; }
+  .promo-deferred input { width:16px; height:16px; margin-top:2px; flex-shrink:0; accent-color:var(--accent); }
+  .promo-deferred strong { color:var(--text); }
   .promo-note { font-size: 0.75rem; color: var(--text-muted); margin-top: 10px; line-height: 1.5; }
   @media (max-width: 420px) { .promo-box { padding: 12px; } .add-more { padding: 12px; } }
   .btn-ghost {
@@ -3658,7 +3664,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
       </div>
     </div>
 
-    <!-- v1.79.0 — Google Play says this phone's account belongs to someone under
+    <!-- v1.80.0 — Google Play says this phone's account belongs to someone under
          18 (California age signal, Play app only). A note, not a block (Kevin,
          Dec 1): it can be closed, and it comes back on the next launch.
          MINOR_NOTICE in the script switches it. Nothing is counted. -->
@@ -3927,6 +3933,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
           </div>
           <div id="promo-fee-preview" class="pg-fee"><span style="font-size:0.75rem;color:var(--text-muted);">Fee amount shows here</span></div>
         </div>
+        <label class="promo-deferred" for="debt-promo-deferred"><input type="checkbox" id="debt-promo-deferred" /> <span><strong>Deferred interest</strong> (&ldquo;no interest if paid in full&rdquo;). Tick it if any balance left on the end date is charged interest back to the start. The plan then pays this one off in time whenever the money allows.</span></label>
         <div class="promo-note">Any transfer fee is added to the balance. On the end date the plan switches to the APR after.</div>
       </div>
 
@@ -4048,6 +4055,12 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
         <div class="strategy-stats" id="sstat-hybrid" aria-live="polite"></div>
       </div>
     </div>
+    <!-- v1.79.0 — the promo rule (see PROMO_GUARD_MAX). Shown when a 0% promo is in the plan. -->
+    <label class="promo-rule" id="promo-rule-row" for="promo-rule-toggle" style="display:none;">
+      <input type="checkbox" id="promo-rule-toggle" onchange="setPromoGuard(this.checked)" />
+      <span><strong>Pay off 0% promos before they end</strong>
+        <span class="promo-rule-note" id="promo-rule-note"></span></span>
+    </label>
     </div>
 
     <!-- Comparison -->
@@ -5191,7 +5204,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.79.0';
+const APP_VERSION = '1.80.0';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5200,13 +5213,42 @@ const APP_VERSION = '1.79.0';
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
   {
-    version: '1.79.0',
+    version: '1.80.0',
     date: 'December 1, 2026',
     name: 'Ready for a new age rule',
     whatsNew: [
       "Ready for a new California rule starting January 1: the Google Play app can now get an age range (adult or under 18) from Google Play when the law requires it. Only that is used, it stays on your phone for the session, and it is never sent to us or anyone else. Anyone under 18 sees a short note that DebtFree is made for adults."
     ],
     fixes: []
+  },
+  {
+    version: '1.79.1',
+    date: 'December 1, 2026',
+    name: 'Small fix',
+    whatsNew: [],
+    fixes: [
+      "On iPhone, in the app added to your Home Screen, the bottom tab bar could still open partly below the screen (for example the first time the app opened after an update). It now stays at the bottom of the screen."
+    ]
+  },
+  {
+    version: '1.79.0',
+    date: 'December 1, 2026',
+    name: '0% promos paid off in time',
+    whatsNew: [
+      "When a 0% promo would still have a balance when its rate goes up, Optimized and the lump-sum suggestions now pay it off in time if that costs no more than $100 in extra total interest. A switch on the Strategy card (\u201cPay off 0% promos before they end\u201d) turns this off.",
+      "New box on a promo: \u201cDeferred interest\u201d (\u201cno interest if paid in full\u201d). With these promos, a balance left at the end can bring back the interest from the whole promo period, so the plan pays them off in time whenever the money allows. Fill from statement ticks it when the statement says so.",
+      "A 0% debt that the plan doesn't pay off in time now shows about how much will be left when the promo ends."
+    ],
+    fixes: []
+  },
+  {
+    version: '1.78.3',
+    date: 'December 1, 2026',
+    name: 'Small fix',
+    whatsNew: [],
+    fixes: [
+      "On iPhone, in the app added to your Home Screen, the bottom tab bar could slip partly below the screen (for example after editing lump sums) and stay there until the app was reopened. It now stays at the bottom of the screen."
+    ]
   },
   {
     version: '1.78.2',
@@ -9111,6 +9153,13 @@ function debtCardHtml(d, idx, total, preview) {
     const endStr = isNaN(pe.getTime()) ? '' : pe.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
     if (now < pe) {
       promoPill = '<span class="dc-pill">0% until ' + endStr + '</span>';
+      // v1.79.0 — parity with the Premium table: say when the plan still owes
+      // something on this card as the regular rate starts.
+      const _po = preview ? null : promoOutlook(d);
+      if (_po && _po.state === 'risk') {
+        promoPill += '<span class="dc-pill dc-pill-warn">' + (_po.left != null && _po.left > 0.5 ? 'about ' + fmt(Math.round(_po.left)) + ' left when 0% ends' : 'not paid off before 0% ends') + '</span>';
+      }
+      if (d.deferredInterest) promoPill += '<span class="dc-pill dc-pill-muted">deferred interest</span>';
       mini.push(aprNow + '% \u2192 ' + (d.postPromoApr != null ? d.postPromoApr : (d.realApr || 0)) + '% APR');
     } else {
       promoPill = '<span class="dc-pill dc-pill-muted">promo ended</span>';
@@ -10032,6 +10081,8 @@ function addDebt(confirmed) {
     promoEnd: hasPromo ? promoEnd : null,
     postPromoApr: hasPromo ? postPromoApr : null,
     transferFee: hasPromo ? transferFee : 0,
+    // v1.79.0 — "no interest if paid in full": the promo rule always clears it.
+    deferredInterest: hasPromo ? !!((document.getElementById('debt-promo-deferred') || {}).checked) : false,
     // v1.69.3 - the fee is fixed at creation: keep the rate typed and the
     // amount it was charged on, so it is never re-derived from a balance.
     transferFeeRate: (hasPromo && transferFee > 0) ? (parseAmount(document.getElementById('debt-transfer-fee').value) || 0) : null,
@@ -10107,6 +10158,7 @@ function addDebt(confirmed) {
   document.getElementById('debt-apr').value = '';
   document.getElementById('debt-min').value = '';
   document.getElementById('debt-has-promo').checked = false;
+  { const _dfa = document.getElementById('debt-promo-deferred'); if (_dfa) _dfa.checked = false; }   // v1.79.0
   document.getElementById('debt-promo-apr').value = '0';
   document.getElementById('debt-promo-end').value = '';
   document.getElementById('debt-post-promo-apr').value = '';
@@ -10312,7 +10364,9 @@ function scanApply(f) {
     var tf = document.getElementById('debt-transfer-fee'); if (tf) tf.value = '';
     updateFeePreview(); n++;
     notes.push('Promo rate until ' + fmtShortDate(f.promo.until) + ', applied to the whole balance. Any transfer fee is already in the statement balance, so the fee box is left empty.');
-    if (f.promo.deferred) notes.push('This is a deferred-interest promotion: if any of it is unpaid on ' + fmtShortDate(f.promo.until) + ', the card can charge the interest back to the purchase date. DebtFree models it as a plain 0% rate, so that charge isn’t in your plan.');
+    var dfc = document.getElementById('debt-promo-deferred');
+    if (dfc) { dfc.checked = !!f.promo.deferred; }
+    if (f.promo.deferred) notes.push('This is a deferred-interest promotion: if any of it is unpaid on ' + fmtShortDate(f.promo.until) + ', the card can charge the interest back to the purchase date. Deferred interest is ticked, so the plan pays this one off before then whenever the money allows. The charge-back itself isn’t modelled.');
   }
   var missing = [];
   if (f.balance == null) missing.push('balance');
@@ -11197,6 +11251,7 @@ function openEditModal(id) {
   // Promo fields
   const hasPromo = !!d.promoEnd;
   document.getElementById('edit-has-promo').checked = hasPromo;
+  { const _dfi = document.getElementById('edit-promo-deferred'); if (_dfi) _dfi.checked = !!d.deferredInterest; }
   document.getElementById('edit-promo-fields').style.display = hasPromo ? 'block' : 'none';
 
   if (hasPromo) {
@@ -11424,6 +11479,7 @@ function saveEditDebt() {
   d.promoApr       = hasPromo ? promoApr : null;
   d.promoEnd       = hasPromo ? promoEnd : null;
   d.postPromoApr   = hasPromo ? postPromoApr : null;
+  d.deferredInterest = hasPromo ? !!((document.getElementById('edit-promo-deferred') || {}).checked) : false;   // v1.79.0
   d.transferFee    = transferFee;
   if (_newFeeRate !== undefined) { d.transferFeeRate = _newFeeRate; d.transferBase = _newFeeBase; d.transferFeeEstimated = false; }
   else if (d.transferFee > 0 && !(d.transferFeeRate > 0)) { d.transferFeeRate = transferFeeRateOf(d); d.transferBase = transferBaseOf(d); }
@@ -11875,13 +11931,25 @@ function feedbackPlatform() {
     (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   return standalone ? 'Installed web app' : 'Web browser';
 }
+// v1.79.1 — screen sizes for the iPhone Home Screen bottom bar (numbers only),
+// so a report of the bar out of place says what the phone measured.
+function bottomBarInfo() {
+  try {
+    if (!document.documentElement.classList.contains('bnav-pin')) return '';
+    var vv = window.visualViewport;
+    return '\nScreen: ' + screen.width + 'x' + screen.height + ' view ' + (window.innerWidth || 0) + 'x' + (window.innerHeight || 0) +
+      ' vv ' + (vv ? Math.round(vv.height) + '/' + Math.round(vv.offsetTop) : '-') +
+      ' lvh ' + ((_pinBottomBar.screenH && _pinBottomBar.screenH()) || 0) +
+      '\nBar: ' + ((_pinBottomBar.log || []).join(' | ') || '-');
+  } catch (e) { return ''; }
+}
 function buildFeedbackMailto() {
   var ua = (navigator.userAgent || '');
   var device = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iPhone/iPad'
     : /Mac/i.test(ua) ? 'Mac' : /Windows/i.test(ua) ? 'Windows' : /CrOS/i.test(ua) ? 'Chromebook' : 'Other';
   var subject = 'DebtFree feedback (v' + APP_VERSION + ')';
   var body = 'What happened, or what would you change?\n\n\n\n' +
-    '---\nApp version: ' + APP_VERSION + '\nPlatform: ' + feedbackPlatform() + '\nDevice: ' + device +
+    '---\nApp version: ' + APP_VERSION + '\nPlatform: ' + feedbackPlatform() + '\nDevice: ' + device + bottomBarInfo() +
     '\n(Please don’t include real account numbers.)';
   return 'mailto:' + FEEDBACK_EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
 }
@@ -12730,6 +12798,111 @@ function _preferMonthlyAvalanche(res, targets, extra, disb) {
   return res;
 }
 function _optUsesAvalanche() { return !!(_optOrderCache && _optOrderCache.res && _optOrderCache.res.dynamic); }
+
+// ══════════════════════════════════════════════════════════════════════
+// v1.79.0 — PROMO RULE ("Pay off 0% promos before they end").
+// Kevin, Dec 1: Optimized split a bonus so a 0% card carried ~$2,600 one month
+// past its end date, because that was $9 cheaper than clearing it. Pure lowest
+// interest assumes everything goes exactly to plan; a promo end date is where
+// a small slip (a late payment, a deferred-interest charge-back) gets costly.
+// Rule, decided by Kevin: Optimized and the lump-sum optimizer pick the
+// cheapest plan that clears every 0% promo before it ends when that costs at
+// most PROMO_GUARD_MAX more interest than the cheapest plan overall. A promo
+// marked deferred interest ("no interest if paid in full") must clear whatever
+// it costs, when the money allows. On for everyone; Strategy has the switch
+// (device setting, debtfree_promo_guard = 'off' to turn it off).
+// ══════════════════════════════════════════════════════════════════════
+const PROMO_GUARD_MAX = 100;
+const LS_PROMO_GUARD = 'debtfree_promo_guard';
+function promoGuardOn() {
+  try { return localStorage.getItem(LS_PROMO_GUARD) !== 'off'; } catch (e) { return true; }
+}
+function setPromoGuard(on) {
+  try { localStorage.setItem(LS_PROMO_GUARD, on ? 'on' : 'off'); } catch (e) {}
+  _optOrderCache = { key: null, res: null };
+  if (typeof _optCache !== 'undefined' && _optCache.clear) _optCache.clear();
+  _planSimCache = { key: null, res: null };
+  if (strategy === 'optimized') { try { applyOptimizedOrder(); } catch (e) {} }
+  if (typeof trackShare === 'function') trackShare('promo_rule', { on: on ? 'yes' : 'no' });
+  save(); render();
+  if (typeof renderStrategy === 'function') { try { renderStrategy(); } catch (e) {} }
+}
+// Promo debts in the plan that still have a 0% end date ahead of them.
+function _promoDeadlines(targets) {
+  const now = new Date();
+  return (targets || []).filter(function(d) {
+    if (!d.hasPromo || !d.promoEnd || !((d.balance || 0) > 0.01)) return false;
+    const pe = new Date(String(d.promoEnd).slice(0, 10) + 'T23:59:59');
+    return !isNaN(pe.getTime()) && pe > now;
+  }).map(function(d) {
+    return { id: d.id, idx: promoSwitchIndex(d.promoEnd), deferred: !!d.deferredInterest };
+  });
+}
+// Which of those a simulation result fails to clear by its switch month.
+function _promoMisses(r, deadlines) {
+  const all = [], def = [];
+  if (!r || !deadlines || !deadlines.length) return { all: all, def: def };
+  const pm = {};
+  (r.perDebt || []).forEach(function(p) { pm[p.id] = p.paidOffMonth; });
+  deadlines.forEach(function(x) {
+    const m = pm[x.id];
+    if (m == null || m > x.idx) { all.push(x.id); if (x.deferred) def.push(x.id); }
+  });
+  return { all: all, def: def };
+}
+// Choose among scored candidates ({ interest, misses, diverged }) by the rule.
+// Returns { pick, info } where info.mode is 'off' | 'none' (no promo at stake)
+// | 'cleared' (rule applied, info.extra = cost over the cheapest plan) |
+// 'too_costly' (clearing every promo costs more than the limit) | 'not_possible'.
+function _promoPick(cands) {
+  const ok = cands.filter(function(c) { return c && !c.diverged; });
+  if (!ok.length) return { pick: null, info: { mode: 'none' } };
+  const cheapest = function(list) { return list.reduce(function(b, c) { return (!b || c.interest < b.interest - 1e-9) ? c : b; }, null); };
+  const pure = cheapest(ok);
+  if (!promoGuardOn()) return { pick: pure, info: { mode: 'off' } };
+  if (!pure.misses || !pure.misses.all.length) return { pick: pure, info: { mode: 'none' } };
+  const defOk = cheapest(ok.filter(function(c) { return c.misses && !c.misses.def.length; }));
+  const base = defOk || pure;
+  const allOk = cheapest(ok.filter(function(c) { return c.misses && !c.misses.all.length; }));
+  if (allOk && allOk.interest - base.interest <= PROMO_GUARD_MAX + 1e-9) {
+    return { pick: allOk, info: { mode: 'cleared', extra: Math.max(0, allOk.interest - pure.interest) } };
+  }
+  return { pick: base, info: { mode: allOk ? 'too_costly' : 'not_possible',
+                                extra: allOk ? Math.max(0, allOk.interest - pure.interest) : null,
+                                defExtra: Math.max(0, base.interest - pure.interest) } };
+}
+// Keep the cheapest pure / deferred-safe / all-clear candidates while a search runs.
+function _promoTracker(deadlines) {
+  const t = { pure: null, def: null, all: null, deadlines: deadlines };
+  t.offer = function(c) {
+    if (!c || c.diverged) return;
+    c.misses = c.misses || _promoMisses(c.sim, deadlines);
+    if (!t.pure || c.interest < t.pure.interest - 1e-9) t.pure = c;
+    if (!c.misses.def.length && (!t.def || c.interest < t.def.interest - 1e-9)) t.def = c;
+    if (!c.misses.all.length && (!t.all || c.interest < t.all.interest - 1e-9)) t.all = c;
+  };
+  t.cands = function() { return [t.pure, t.def, t.all].filter(Boolean); };
+  return t;
+}
+// What the current plan does with one promo debt: 'ok', 'tight' (cleared in
+// the last month or so) or 'risk' (still owed when the regular rate starts),
+// and roughly how much is left at that point. Read from the plan simulation
+// every tab uses, so the cards agree with Strategy and What-If.
+function promoOutlook(d) {
+  if (!d || !d.hasPromo || !d.promoEnd || !((d.balance || 0) > 0.01) || d.includeInStrategy === false) return null;
+  const pe = new Date(String(d.promoEnd).slice(0, 10) + 'T00:00:00');
+  if (isNaN(pe.getTime()) || new Date() >= pe) return null;
+  const sim = (typeof getPlanSim === 'function') ? getPlanSim() : null;
+  if (!sim) return null;
+  const idx = promoSwitchIndex(d.promoEnd);
+  const p = (sim.perDebt || []).find(function(x) { return x.id === d.id; });
+  const clears = p ? p.paidOffMonth : null;
+  let left = null;
+  const row = (sim.monthlyData || []).find(function(x) { return x.month === idx; });
+  if (row && row.byDebt && row.byDebt[d.id] != null) left = Math.max(0, row.byDebt[d.id]);
+  const state = (clears == null || clears > idx) ? 'risk' : ((idx - clears <= 1) ? 'tight' : 'ok');
+  return { state: state, left: left, idx: idx, clears: clears, deferred: !!d.deferredInterest };
+}
 // The strategy the engine actually runs. Reads the cached Optimized result only
 // (never recomputes), so it is cheap enough to call from inside simulate().
 function effectiveStrategy(s) {
@@ -12743,49 +12916,73 @@ function computeOptimizedOrder() {
   const extra = planExtra();   // v1.38.0 — user's extra + rolled minimums
   const disb = plannedDisbursements();
   const ids = targets.map(function(d) { return d.id; });
+  // v1.79.0 — every order scored is also checked against the promo rule; the
+  // cheapest pure, deferred-safe and all-promos-clear orders are kept.
+  const track = _promoTracker(_promoDeadlines(targets));
+  const offer = function(order, r) {
+    if (!r || r.diverged) return;
+    track.offer({ order: order.slice(), interest: r.totalInterest, months: r.months, sim: r });
+  };
 
-  let best = null, considered = 0;
+  let considered = 0, exhaustive = false;
 
   if (targets.length <= OPTIMIZED_EXHAUSTIVE_LIMIT) {
+    exhaustive = true;
     const all = _permute(ids);
     for (let i = 0; i < all.length; i++) {
-      const r = _scoreOrder(all[i], targets, extra, disb);
+      offer(all[i], _scoreOrder(all[i], targets, extra, disb));
       considered++;
-      if (r && !r.diverged && (!best || r.totalInterest < best.interest - 1e-9)) {
-        best = { order: all[i], interest: r.totalInterest, months: r.months };
-      }
     }
-    return _preferMonthlyAvalanche(best ? { order: best.order, interest: best.interest, months: best.months,
-                    exhaustive: true, considered: considered } : null, targets, extra, disb);
-  }
-
-  // Large portfolio: seed, then improve by swapping pairs until nothing helps.
-  _seedOrders(targets).forEach(function(seed) {
-    const r = _scoreOrder(seed, targets, extra, disb);
-    considered++;
-    if (r && !r.diverged && (!best || r.totalInterest < best.interest - 1e-9)) {
-      best = { order: seed.slice(), interest: r.totalInterest, months: r.months };
-    }
-  });
-  if (!best) return null;
-  let improved = true, guard = 0;
-  while (improved && guard++ < 12 && considered < 4000) {
-    improved = false;
-    for (let i = 0; i < best.order.length - 1 && considered < 4000; i++) {
-      for (let j = i + 1; j < best.order.length && considered < 4000; j++) {
-        const cand = best.order.slice();
-        const t = cand[i]; cand[i] = cand[j]; cand[j] = t;
-        const r = _scoreOrder(cand, targets, extra, disb);
-        considered++;
-        if (r && !r.diverged && r.totalInterest < best.interest - 1e-9) {
-          best = { order: cand, interest: r.totalInterest, months: r.months };
-          improved = true;
+  } else {
+    // Large portfolio: seed, then improve by swapping pairs until nothing helps.
+    _seedOrders(targets).forEach(function(seed) {
+      offer(seed, _scoreOrder(seed, targets, extra, disb));
+      considered++;
+    });
+    if (!track.pure) return null;
+    let best = track.pure;
+    let improved = true, guard = 0;
+    while (improved && guard++ < 12 && considered < 4000) {
+      improved = false;
+      for (let i = 0; i < best.order.length - 1 && considered < 4000; i++) {
+        for (let j = i + 1; j < best.order.length && considered < 4000; j++) {
+          const cand = best.order.slice();
+          const t = cand[i]; cand[i] = cand[j]; cand[j] = t;
+          const r = _scoreOrder(cand, targets, extra, disb);
+          considered++;
+          offer(cand, r);
+          if (r && !r.diverged && r.totalInterest < best.interest - 1e-9) {
+            best = track.pure;
+            improved = true;
+          }
         }
       }
     }
   }
-  return _preferMonthlyAvalanche({ order: best.order, interest: best.interest, months: best.months,
-           exhaustive: false, considered: considered }, targets, extra, disb);
+  if (!track.pure) return null;
+
+  // v1.54.2 — Avalanche re-checks rates every month, so with 0% promos it can
+  // beat every fixed order; it is a candidate like the rest (dynamic: true).
+  const fixedPure = track.pure;
+  const av = simulate(targets.map(function(d) { return {...d}; }), extra, 0, 'avalanche', disb);
+  considered++;
+  if (av && !av.diverged) {
+    const cp = targets.map(function(d) { return {...d}; });
+    avalancheSort(cp, null, null, 1);
+    track.offer({ order: cp.map(function(d) { return d.id; }), interest: av.totalInterest, months: av.months,
+                  sim: av, dynamic: true });
+  }
+
+  const choice = _promoPick(track.cands());
+  const c = choice.pick;
+  if (!c) return null;
+  const res = { order: c.order, interest: c.interest, months: c.months,
+                exhaustive: exhaustive, considered: considered, promo: choice.info,
+                pureInterest: track.pure.interest };
+  if (c.dynamic) { res.dynamic = true; }
+  // Interest of the cheapest FIXED order, for the "Avalanche beat every order" note.
+  if (c.dynamic) res.fixedInterest = fixedPure.interest;
+  return res;
 }
 
 // Cached: the search is the most expensive thing on the Strategy tab.
@@ -12793,8 +12990,8 @@ let _optOrderCache = { key: null, res: null };
 function getOptimizedOrder() {
   const targets = _activePlanDebts();
   const extra = planExtra();   // v1.38.0 — user's extra + rolled minimums
-  const key = JSON.stringify([extra, _ledgerKey(),
-    targets.map(function(d) { return [d.id, d.balance, d.minPayment, d.apr, d.realApr, d.hasPromo, d.promoEnd, d.postPromoApr]; }),
+  const key = JSON.stringify([extra, _ledgerKey(), promoGuardOn(),
+    targets.map(function(d) { return [d.id, d.balance, d.minPayment, d.apr, d.realApr, d.hasPromo, d.promoEnd, d.postPromoApr, !!d.deferredInterest]; }),
     plannedDisbursements().map(function(x) { return [x.debtId, x.amount, x.date]; })]);
   if (_optOrderCache.key === key) return _optOrderCache.res;
   const res = computeOptimizedOrder();
@@ -13555,7 +13752,7 @@ function _iosAskDue() {
 function _iosStandalone() {
   try { return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); } catch (e) { return false; }
 }
-// v1.79.0 — under-18 note (see #age-note). 'note' = closable note, shown again
+// v1.80.0 — under-18 note (see #age-note). 'note' = closable note, shown again
 // next launch. 'off' = never shown. A block would be a separate change.
 var MINOR_NOTICE = 'note';
 var _ageNoteHidden = false;
@@ -14464,7 +14661,7 @@ function render() {
   applyDataCardVisibility(); // v1.14.0 — cash-flow + roadmap cards/teasers
   renderPremiumOffer();      // v1.76.0 — Play app only
   renderIosAsk();            // v1.78.0 — iPhone/iPad, website only
-  renderAgeNote();           // v1.79.0 — Play app, under-18 account only
+  renderAgeNote();           // v1.80.0 — Play app, under-18 account only
   // Keep What If in sync — only update if sliders are at zero to avoid disrupting active scenario
   const wiExtra = document.getElementById('wi-extra');
   const wiLump  = document.getElementById('wi-lump');
@@ -16955,22 +17152,71 @@ function _pinBottomBar() {
   document.documentElement.classList.add('bnav-pin');
   var best = {}, lastTop = null, raf = 0;
   var longSide = Math.max(screen.width || 0, screen.height || 0) || 99999;
+  // v1.78.3 — "tallest height seen" also kept a too-tall reading (Kevin, Dec 1:
+  // after adding and removing lump sums, the bar sat half off the screen on
+  // every tab until the app was closed). The screen height now comes from a
+  // probe sized 100lvh, re-read on every placement: the large viewport is the
+  // full screen in the Home Screen app and does not shrink for the keyboard,
+  // so a stale-short viewport can't lift the bar and one odd reading can't
+  // stick. Without lvh support, the old tallest-height rule stays as before.
+  var probe = null;
+  try {
+    if (window.CSS && CSS.supports && CSS.supports('height', '100lvh')) {
+      probe = document.createElement('div');
+      probe.setAttribute('aria-hidden', 'true');
+      probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:100lvh;visibility:hidden;pointer-events:none;';
+      document.body.appendChild(probe);
+    }
+  } catch (e) { probe = null; }
+  function screenH() {
+    var h = probe ? probe.offsetHeight : 0;
+    return (h >= 300 && h <= longSide + 1) ? h : 0;
+  }
+  _pinBottomBar.screenH = screenH;
   function typing() {
     var a = document.activeElement, vv = window.visualViewport;
     if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
     if (/^(checkbox|radio|range|button|submit|color|file)$/i.test(a.type || '')) return false;
     return !vv || vv.height < (window.innerHeight || 0) * 0.85;
   }
+  // v1.79.1 — Kevin, Dec 1: on the first open after an update the bar sat
+  // about a status bar's height below the screen again, so 100lvh can also
+  // read too tall. The Home Screen app sits below the status bar, so in
+  // portrait its view is always shorter than the screen: a probe reading of
+  // the full screen height is wrong, and the visible height (visualViewport)
+  // is used instead while no field is being typed in. Any shorter probe
+  // reading still wins over a stale-short view, as in v1.78.3. Readings are
+  // logged (numbers only) and added to the feedback email.
+  function visibleH() {
+    var vv = window.visualViewport;
+    if (!vv || !(vv.height > 0) || Math.abs((vv.scale || 1) - 1) > 0.02) return 0;
+    return Math.round(vv.height);
+  }
+  _pinBottomBar.visibleH = visibleH;
+  var log = [];
+  _pinBottomBar.log = log;
   function place() {
     raf = 0;
     // Keyed by width: a rotation or an iPad split view is a new screen shape.
     var k = 'w' + (window.innerWidth || 0);
     var cur = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
     var t = typing();
-    if (!t && cur <= longSide) best[k] = Math.max(best[k] || 0, cur);
-    var H = Math.max(best[k] || 0, cur);
-    var top = Math.round(H - bar.offsetHeight);
-    if (top !== lastTop) { bar.style.top = top + 'px'; lastTop = top; }
+    var L = (_pinBottomBar.screenH || screenH)();
+    var V = t ? 0 : (_pinBottomBar.visibleH || visibleH)();
+    var H = L;
+    if (!H) {
+      if (!t && cur <= longSide) best[k] = Math.max(best[k] || 0, cur);
+      H = Math.max(best[k] || 0, cur);
+    }
+    if (L && L >= longSide - 2 && V >= 300 && V < L) H = V;
+    var barH = bar.offsetHeight;
+    if (barH < 30) return;   // hidden (wide layout) or not laid out yet: the next event places it
+    var top = Math.round(H - barH);
+    if (top !== lastTop) {
+      bar.style.top = top + 'px'; lastTop = top;
+      log.push([Math.round(performance.now() / 100) / 10, L, V, window.innerHeight || 0, document.documentElement.clientHeight || 0, barH, top, t ? 1 : 0].join(' '));
+      if (log.length > 12) log.shift();
+    }
     bar.classList.toggle('bnav-hide', t);
   }
   function soon() { if (!raf) raf = requestAnimationFrame(place); }
@@ -16979,6 +17225,7 @@ function _pinBottomBar() {
   window.addEventListener('orientationchange', later);
   window.addEventListener('scroll', soon, { passive: true });
   window.addEventListener('pageshow', later);
+  window.addEventListener('load', later);
   document.addEventListener('visibilitychange', later);
   document.addEventListener('focusin', later);
   document.addEventListener('focusout', later);
@@ -17872,13 +18119,21 @@ function renderPortfolioTable(list) {
           const _pd = perDebtMap[d.id];
           const _clears = (_pd && _pd.paidOffMonth != null) ? _pd.paidOffMonth : null;
           let cls = 'promo-ok', tail = '';
+          // v1.79.0 — say how much is left when the rate rises, instead of a
+          // bare "doesn't clear it first" (which read as a fault even when the
+          // plan was carrying a small balance on purpose).
+          const _po = promoOutlook(d);
           if (_clears === null || _clears > _monthsToPromo) {
             cls = 'promo-risk';
-            tail = ' \u00b7 <strong>your plan doesn\u2019t clear it first</strong>';
+            tail = (_po && _po.left != null && _po.left > 0.5)
+              ? ' \u00b7 <strong>about ' + fmt(Math.round(_po.left)) + ' left when it ends</strong>'
+              : ' \u00b7 <strong>your plan doesn\u2019t clear it first</strong>';
+            if (d.deferredInterest) tail += ' \u00b7 deferred interest: if any of it is unpaid then, interest can be charged back to the start of the promo';
           } else if (_monthsToPromo - _clears <= 1) {
             cls = 'promo-tight';
             tail = ' \u00b7 cleared within a month of the 0% ending';
           }
+          if (d.deferredInterest && cls !== 'promo-risk') tail += ' \u00b7 deferred interest';
           promoTag = '<div class="pf-promo ' + cls + '">0% until <strong>' + _endStr +
                      '</strong>, then ' + (d.postPromoApr != null ? d.postPromoApr : (d.realApr || 0)) + '%' + tail + '</div>';
         } else {
@@ -18985,7 +19240,8 @@ function _seedAllocation(groups, targets, extra, strat, step, caps) {
         const r = _simWithAllocation(groups, alloc, targets, extra, strat);
         sims++;
         alloc[gi][id] -= chunk;
-        if (!best || r.totalInterest < best.i - 1e-9) best = { gi: gi, id: id, chunk: chunk, i: r.totalInterest };
+        const sc = _lumpScore(r);
+        if (!best || sc < best.i - 1e-9) best = { gi: gi, id: id, chunk: chunk, i: sc };
       }
     }
     if (!best) break;
@@ -18999,8 +19255,13 @@ function _seedAllocation(groups, targets, extra, strat, step, caps) {
 // lump date (so each date's total never changes) at decreasing amounts, keeping
 // any shift that lowers total interest. This is what actually finds the good
 // answer — a lone greedy pass routinely leaves several hundred dollars behind.
+// v1.79.0 — what the lump search minimizes. Plain total interest, unless the
+// promo rule is being enforced (see _clearPromosWithLumps), when a plan that
+// stops clearing a required promo in time is ruled out.
+let _lumpPenalty = null;
+function _lumpScore(r) { return r.totalInterest + (_lumpPenalty ? _lumpPenalty(r) : 0); }
 function _refineAllocation(groups, alloc, targets, extra, strat, budget, caps) {
-  let best = _simWithAllocation(groups, alloc, targets, extra, strat).totalInterest;
+  let best = _lumpScore(_simWithAllocation(groups, alloc, targets, extra, strat));
   let sims = 1;
   const grand = groups.reduce(function(s, g){ return s + g.total; }, 0);
   const deltas = [grand/25, grand/60, grand/150, grand/400].map(function(x){
@@ -19028,7 +19289,8 @@ function _refineAllocation(groups, alloc, targets, extra, strat, budget, caps) {
             alloc[gi][src] -= delta; alloc[gi][dst] += delta;
             const r = _simWithAllocation(groups, alloc, targets, extra, strat);
             sims++;
-            if (r.totalInterest < best - 1e-9) { best = r.totalInterest; improved = true; }
+            const sc = _lumpScore(r);
+            if (sc < best - 1e-9) { best = sc; improved = true; }
             else { alloc[gi][src] += delta; alloc[gi][dst] -= delta; }
           }
         }
@@ -19112,7 +19374,70 @@ function optimizeLumpAllocation(strat, opts) {
     sims += rf2.sims;
     _trimToCapacity(rf2.alloc);
     const res = _simWithAllocation(groups, rf2.alloc, targets, extra, strat);
-    return { alloc: rf2.alloc, interest: res.totalInterest, months: res.months };
+    return { alloc: rf2.alloc, interest: res.totalInterest, months: res.months, sim: res };
+  }
+
+  // v1.79.0 — PROMO RULE. Start from an allocation and move lump money onto
+  // each promo debt the plan misses, on a lump date no later than the month
+  // its 0% ends (latest such date first), taking it from the debts cheapest to
+  // delay (lowest current APR) and never from another promo the rule protects,
+  // in the smallest amount that clears it in time (to $25). Then refine with
+  // any split that drops a protected promo ruled out. level 'all' protects
+  // every promo, 'def' only deferred-interest ones.
+  function _clearPromosWithLumps(start, deadlines, level) {
+    const req = deadlines.filter(function(x) { return level === 'all' || x.deferred; });
+    if (!req.length) return null;
+    const reqIds = {}; req.forEach(function(x) { reqIds[x.id] = true; });
+    const missing = function(r) { return _promoMisses(r, req).all; };
+    const alloc = start.map(function(a) { return Object.assign({}, a); });
+    const aprOf = {}; targets.forEach(function(d) { aprOf[d.id] = d.apr || 0; });
+    let r = _simWithAllocation(groups, alloc, targets, extra, strat); sims++;
+    req.slice().sort(function(a, b) { return a.idx - b.idx; }).forEach(function(x) {
+      if (missing(r).indexOf(x.id) < 0) return;
+      const gis = [];
+      groups.forEach(function(g, gi) { if (_monthsUntilDate(g.date) <= x.idx) gis.push(gi); });
+      gis.reverse();
+      for (let k = 0; k < gis.length && missing(r).indexOf(x.id) >= 0; k++) {
+        const gi = gis[k];
+        const caps = _capacityFor(groups, alloc, targets, extra, strat); sims += groups.length;
+        const room = Math.max(0, (caps[gi][x.id] || 0) - (alloc[gi][x.id] || 0));
+        const sources = targets.filter(function(d) { return d.id !== x.id && !reqIds[d.id] && (alloc[gi][d.id] || 0) > 0.005; })
+          .sort(function(a, b) { return (aprOf[a.id] || 0) - (aprOf[b.id] || 0); });
+        const avail = sources.reduce(function(sm, d) { return sm + (alloc[gi][d.id] || 0); }, 0);
+        const maxMove = Math.min(room, avail);
+        if (maxMove <= 0.5) continue;
+        const moved = function(X) {
+          const a2 = alloc.map(function(a) { return Object.assign({}, a); });
+          let left = X;
+          for (let s = 0; s < sources.length && left > 0.005; s++) {
+            const take = Math.min(left, a2[gi][sources[s].id] || 0);
+            a2[gi][sources[s].id] -= take; left -= take;
+          }
+          a2[gi][x.id] = (a2[gi][x.id] || 0) + (X - left);
+          return a2;
+        };
+        const tryX = function(X) { const a2 = moved(X); const r2 = _simWithAllocation(groups, a2, targets, extra, strat); sims++; return { a2: a2, r2: r2 }; };
+        const full = tryX(maxMove);
+        if (missing(full.r2).indexOf(x.id) >= 0) {   // even all of it isn't enough here: keep it, try an earlier date
+          for (let gk = 0; gk < alloc.length; gk++) alloc[gk] = full.a2[gk];
+          r = full.r2; continue;
+        }
+        let lo = 0, hi = maxMove, bestT = full;
+        while (hi - lo > 25) {
+          const mid = Math.ceil(((lo + hi) / 2) / 25) * 25;
+          if (mid >= hi) break;
+          const t = tryX(mid);
+          if (missing(t.r2).indexOf(x.id) < 0) { hi = mid; bestT = t; } else { lo = mid; }
+        }
+        for (let gk = 0; gk < alloc.length; gk++) alloc[gk] = bestT.a2[gk];
+        r = bestT.r2;
+      }
+    });
+    _lumpPenalty = function(rr) { return missing(rr).length ? 1e9 : 0; };
+    try {
+      const fin = _finish(alloc);
+      return fin;
+    } finally { _lumpPenalty = null; }
   }
 
   const candidates = [];
@@ -19138,14 +19463,26 @@ function optimizeLumpAllocation(strat, opts) {
   }
 
   candidates.sort(function(a, b){ return a.interest - b.interest; });
-  const bestAlloc = candidates[0].alloc;
-  const bestInterest = candidates[0].interest;
   const found = candidates.map(function(c){ return c.interest; });
+  const spread = Math.max(0, Math.max.apply(null, found) - candidates[0].interest);
 
-  const spread = Math.max(0, Math.max.apply(null, found) - bestInterest);
+  // v1.79.0 — the promo rule picks among the cheapest plan, the cheapest that
+  // clears deferred-interest promos, and the cheapest that clears every promo.
+  const deadlines = _promoDeadlines(targets);
+  const track = _promoTracker(deadlines);
+  candidates.forEach(function(c) { track.offer(c); });
+  if (promoGuardOn() && track.pure && track.pure.misses.all.length) {
+    if (!track.all) { const ca = _clearPromosWithLumps(track.pure.alloc, deadlines, 'all'); if (ca) track.offer(ca); }
+    if (track.pure.misses.def.length && !track.def) { const cd = _clearPromosWithLumps(track.pure.alloc, deadlines, 'def'); if (cd) track.offer(cd); }
+  }
+  const choice = _promoPick(track.cands());
+  const chosen = choice.pick || candidates[0];
+  const bestAlloc = chosen.alloc;
   const final = _simWithAllocation(groups, bestAlloc, targets, extra, strat);
   return { alloc: bestAlloc, groups: groups, interest: final.totalInterest,
-           months: final.months, spread: spread, sims: sims };
+           months: final.months, spread: spread, sims: sims,
+           promo: choice.info, pureInterest: track.pure ? track.pure.interest : final.totalInterest,
+           misses: _promoMisses(final, deadlines) };
 }
 
 // What the plan costs right now, with lumps exactly where they sit.
@@ -19155,7 +19492,24 @@ function currentPlanInterest(strat) {
   const extra = planExtra();   // v1.38.0 — user's extra + rolled minimums
   const r = simulate(targets.map(function(d) { return {...d}; }), extra, 0,
                      strat || strategy, plannedDisbursements());
-  return { interest: r.totalInterest, months: r.months };
+  return { interest: r.totalInterest, months: r.months, misses: _promoMisses(r, _promoDeadlines(targets)) };
+}
+
+// v1.79.0 — is the optimized split worth offering over the current one?
+// 'interest': it saves money (beyond the search noise, minGain). 'promo': under
+// the promo rule it pays off a 0% promo before it ends that the current split
+// misses, for at most PROMO_GUARD_MAX more interest (or a deferred-interest
+// promo at any cost). null: keep what's there.
+function lumpChangeKind(cur, opt, minGain) {
+  if (!cur || !opt) return null;
+  minGain = minGain || 0;
+  if (promoGuardOn() && cur.misses && opt.misses) {
+    const cm = cur.misses, om = opt.misses;
+    if (om.def.length < cm.def.length) return 'promo';
+    if (om.all.length < cm.all.length && opt.interest - cur.interest <= PROMO_GUARD_MAX + 1e-9) return 'promo';
+    if (om.all.length > cm.all.length || om.def.length > cm.def.length) return null;
+  }
+  return (opt.interest < cur.interest - minGain) ? 'interest' : null;
 }
 
 // Optimization is the most expensive thing the app does; cache on its inputs.
@@ -19174,8 +19528,8 @@ function getOptimizedPlan(strat) {
   strat = strat || strategy;
   const targets = _activePlanDebts();
   const extra = planExtra();   // v1.38.0 — user's extra + rolled minimums
-  const key = JSON.stringify([strat, extra, _ledgerKey(),
-    targets.map(function(d) { return [d.id, d.balance, d.minPayment, d.apr, d.realApr, d.hasPromo, d.promoEnd, d.postPromoApr]; }),
+  const key = JSON.stringify([strat, extra, _ledgerKey(), promoGuardOn(),
+    targets.map(function(d) { return [d.id, d.balance, d.minPayment, d.apr, d.realApr, d.hasPromo, d.promoEnd, d.postPromoApr, !!d.deferredInterest]; }),
     autoLumpGroups().map(function(g) { return [g.date, g.total]; }),
     nonAutoDisbursements().map(function(x) { return [x.debtId, x.amount, x.date]; })
   ]);
@@ -19191,7 +19545,8 @@ function applyOptimizedLumps() {
   const opt = getOptimizedPlan(strategy);
   if (!opt) return;
   const cur = currentPlanInterest(strategy);
-  if (cur && opt.interest >= cur.interest - 0.01) return; // never make it worse
+  // Never make it worse: only a real saving, or a promo cleared under the rule.
+  if (cur && !lumpChangeKind(cur, opt, 0.01)) return;
 
   // Safety gate: the money written back must reconcile to the original totals,
   // to the cent, per lump date. This is the user's real plan — a search bug
@@ -19362,17 +19717,20 @@ function strategyCardResults() {
   const out = { avalanche: run('avalanche'), snowball: run('snowball'), hybrid: run('hybrid') };
   if (strategy === 'optimized' || targets.length < 2) {
     out.optimized = (strategy === 'optimized') ? run('optimized') : out.avalanche;
+    if (strategy === 'optimized' && targets.length >= 2) {
+      try { const _oo = getOptimizedOrder(); if (_oo && _oo.promo) out.optimized.promo = _oo.promo; } catch (e) {}
+    }
   } else {
     // Own memo: selectStrategy() wipes the optimizer's cache on every switch,
     // and re-running the search for a preview cost ~150ms per render. Keyed
     // on the same inputs (order-independent), so it can't go stale.
-    const key = JSON.stringify([extra, _ledgerKey(),
-      targets.map(function(d) { return [d.id, d.balance, d.minPayment, d.apr, d.realApr, d.hasPromo, d.promoEnd, d.postPromoApr]; })
+    const key = JSON.stringify([extra, _ledgerKey(), promoGuardOn(),
+      targets.map(function(d) { return [d.id, d.balance, d.minPayment, d.apr, d.realApr, d.hasPromo, d.promoEnd, d.postPromoApr, !!d.deferredInterest]; })
         .sort(function(x, y) { return x[0] - y[0]; }),
       disb.map(function(x) { return [x.debtId, x.amount, x.date]; })]);
     if (_cardOptMemo.key !== key) {
       const oo = getOptimizedOrder();
-      _cardOptMemo = { key: key, res: oo ? { months: oo.months, interest: oo.interest, diverged: !(oo.months < 600) } : null };
+      _cardOptMemo = { key: key, res: oo ? { months: oo.months, interest: oo.interest, diverged: !(oo.months < 600), promo: oo.promo } : null };
     }
     out.optimized = _cardOptMemo.res || out.avalanche;
   }
@@ -19398,13 +19756,46 @@ function renderStrategyCardStats() {
       return;
     }
     const chip = (spread >= 1 && r.interest - lo < 1) ? '<span class="ss-chip">Lowest interest</span>' : '';
-    const diff = (spread >= 1 && r.interest - lo >= 1) ? '<div class="ss-diff">+' + fmt(r.interest - lo) + ' vs lowest</div>' : '';
+    const diff = (spread >= 1 && r.interest - lo >= 1) ? '<div class="ss-diff">+' + fmt(r.interest - lo) + ' vs lowest' +
+      (k === 'optimized' && r.promo && r.promo.mode === 'cleared' ? ' &middot; pays off 0% promos in time' : '') + '</div>' : '';
     el.innerHTML = '<div class="ss-date">Debt-free ' + monthLabel(planMonthDate(r.months)) + '</div>' +
       '<div class="ss-int">' + fmt(r.interest) + ' interest</div>' + diff + chip;
   });
 }
 
+// v1.79.0 — the promo rule switch on Strategy, with what it is doing right now.
+function renderPromoRule() {
+  const row = document.getElementById('promo-rule-row');
+  if (!row) return;
+  const targets = _activePlanDebts();
+  const dl = _promoDeadlines(targets);
+  if (!dl.length) { row.style.display = 'none'; return; }
+  row.style.display = 'flex';
+  const on = promoGuardOn();
+  const tg = document.getElementById('promo-rule-toggle'); if (tg) tg.checked = on;
+  const note = document.getElementById('promo-rule-note');
+  if (!note) return;
+  let txt = 'Optimized and the lump-sum suggestions accept up to ' + fmt(PROMO_GUARD_MAX) +
+            ' more total interest so a 0% balance isn\'t still owed when its rate rises. Deferred-interest promos are always paid off in time when the money allows.';
+  if (!on) txt = 'Off: Optimized and the lump-sum suggestions go for the lowest total interest, even if a 0% promo is still owed when its rate rises.';
+  else {
+    let extra = 0, over = 0;
+    try {
+      const oo = strategy === 'optimized' ? getOptimizedOrder() : null;
+      const op = autoLumpGroups().length ? getOptimizedPlan(strategy) : null;
+      [oo && oo.promo, op && op.promo].forEach(function(p) {
+        if (!p) return;
+        if (p.mode === 'cleared') extra = Math.max(extra, p.extra || 0);
+        else if (p.mode === 'too_costly') over = Math.max(over, p.extra || 0);
+      });
+    } catch (e) {}
+    if (extra > 0.5) txt += ' Right now that costs about ' + fmt(Math.max(1, Math.round(extra))) + ' more.';
+    else if (over > PROMO_GUARD_MAX) txt += ' Right now paying every 0% promo off in time would cost about ' + fmt(Math.round(over)) + ' more, over the ' + fmt(PROMO_GUARD_MAX) + ' limit, so the plan goes for the lowest interest.';
+  }
+  note.textContent = txt;
+}
 function renderStrategy() {
+  try { renderPromoRule(); } catch (e) {}
   renderHybridOrderList(); // v1.23.2 — keep the Strategy-tab order list in sync
   renderStrategyCardStats();
   // v1.7.0 — strategy tab only considers debts in the payoff plan
@@ -19708,7 +20099,27 @@ function renderStrategy() {
         }
         if (_actBtn) { _actBtn.textContent = 'Re-split my lump sums'; _actBtn.onclick = applyRedistribution; }
         if (_actionsEl) _actionsEl.style.display = 'flex';
-      } else if (_cur && _opt && _opt.interest < _cur.interest - _minGain) {
+      } else if (lumpChangeKind(_cur, _opt, _minGain) === 'promo') {
+        // v1.79.0 — a split that pays off a 0% promo before it ends.
+        if (_actBtn) { _actBtn.textContent = 'Optimize my lump sums'; _actBtn.onclick = applyOptimizedLumps; }
+        _optPanel.className = 'lump-opt-panel opt-available';
+        const _cleared = _cur.misses.all.filter(function(id) { return _opt.misses.all.indexOf(id) < 0; });
+        const _names = _cleared.map(function(id) {
+          const d = debts.find(function(x) { return x.id === id; });
+          if (!d) return '';
+          const pe = new Date(String(d.promoEnd).slice(0, 10) + 'T00:00:00');
+          return '<strong>' + escapeHtml(d.name) + '</strong> (0% ends ' + pe.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) + ')';
+        }).filter(Boolean);
+        const _diff = _opt.interest - _cur.interest;
+        if (_titleEl) _titleEl.textContent = _cleared.length > 1 ? 'Your lump sums could clear 0% promos in time' : 'Your lump sums could clear a 0% promo in time';
+        if (_txtEl) {
+          _txtEl.innerHTML = 'Keeping the same dates and the same total, a different split pays off ' + _names.join(' and ') +
+            ' before the regular rate starts. ' +
+            (_diff > 0.5 ? 'Total interest comes out about <strong>' + fmt(Math.max(1, Math.round(_diff))) + ' higher</strong> than your current split, which carries a balance past the end date.'
+                         : (_diff < -0.5 ? 'It also lowers total interest by about <strong>' + fmt(Math.round(-_diff)) + '</strong>.' : 'Total interest stays about the same.')) + ' <span style="color:var(--text-dim)">Set by &ldquo;Pay off 0% promos before they end&rdquo; in the Strategy card.</span>';
+        }
+        if (_actionsEl) _actionsEl.style.display = 'flex';
+      } else if (lumpChangeKind(_cur, _opt, _minGain) === 'interest') {
         if (_actBtn) { _actBtn.textContent = 'Optimize my lump sums'; _actBtn.onclick = applyOptimizedLumps; }
         const _saved = _cur.interest - _opt.interest;
         const _monthsSaved = _cur.months - _opt.months;
@@ -19730,8 +20141,12 @@ function renderStrategy() {
         if (_actBtn) { _actBtn.textContent = 'Optimize my lump sums'; _actBtn.onclick = applyOptimizedLumps; }
         if (_titleEl) _titleEl.textContent = 'Your lump sums are well placed';
         if (_txtEl) {
+          const _pr = (_opt && _opt.promo) || {};
           _txtEl.innerHTML = 'We checked other ways to split your scheduled lump sums across your debts &mdash; none beats what you have now under ' +
-            _stratLabel + '. No other split lowers the interest.';
+            _stratLabel + '. ' +
+            (_pr.mode === 'cleared' && (_pr.extra || 0) > 0.5
+              ? 'It pays off your 0% promos before they end, about ' + fmt(Math.max(1, Math.round(_pr.extra))) + ' more interest than the lowest-cost split.' + ' <span style="color:var(--text-dim)">Set by &ldquo;Pay off 0% promos before they end&rdquo; in the Strategy card.</span>'
+              : 'No other split lowers the interest.');
         }
         if (_actionsEl) _actionsEl.style.display = 'none';
       }
@@ -23108,6 +23523,7 @@ if (isInStandaloneMode() ||
         </div>
         <div id="edit-promo-fee-preview" class="pg-fee"><span style="font-size:0.75rem;color:var(--text-muted);">Fee amount shows here</span></div>
       </div>
+      <label class="promo-deferred" for="edit-promo-deferred"><input type="checkbox" id="edit-promo-deferred" /> <span><strong>Deferred interest</strong> (&ldquo;no interest if paid in full&rdquo;). Tick it if any balance left on the end date is charged interest back to the start. The plan then pays this one off in time whenever the money allows.</span></label>
       <div class="promo-note">Any transfer fee is added to the balance. On the end date the plan switches to the APR after.</div>
     </div>
 

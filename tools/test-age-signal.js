@@ -1,4 +1,4 @@
-// v1.79.0 — California age signal from the Play app (no browser needed).
+// v1.80.0 — California age signal from the Play app (no browser needed).
 // Runs the dashboard's first inline script with a fake location, history and
 // sessionStorage, then the under-18 note's render code with a fake card.
 //   node tools/test-age-signal.js
@@ -8,7 +8,7 @@ const vm = require('vm');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'app', 'dashboard.html'), 'utf8');
 const head = /<head>\s*<script>([\s\S]*?)<\/script>/.exec(html)[1];
-const noteJs = /\/\/ v1\.79\.0 — under-18 note[\s\S]*?function hideAgeNote\(\) \{[\s\S]*?\n\}/.exec(html)[0];
+const noteJs = /\/\/ v1\.80\.0 — under-18 note[\s\S]*?function hideAgeNote\(\) \{[\s\S]*?\n\}/.exec(html)[0];
 
 let fails = 0;
 function ok(cond, msg) { if (!cond) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); }
