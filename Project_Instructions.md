@@ -108,6 +108,18 @@ deliberately inert (see below).
   site (GitHub Pages) and the Play app picks it up on next load. A new Play
   *release* (new bundle in Play Console) is only needed to change the wrapper
   itself or to show a "What's new" note on the Play listing.
+- **The wrapper lives in `android/`** (v1.80.0, Dec 2026; Bubblewrap template,
+  replaces the PWABuilder build). GitHub Actions (`.github/workflows/android.yml`)
+  builds it: unsigned on every PR touching `android/`, signed on a manual run
+  from secrets Kevin adds himself. Claude never handles the upload key or its
+  passwords. Steps: `android/README.md`.
+- **California age signal** (v1.80.0, AB 1043, operative Jan 1, 2027). The
+  wrapper asks Play Age Signals for an age range only where Play reports
+  mandatory sharing, and passes `age=adult|minor` on the launch URL. The web
+  app keeps it in `sessionStorage.debtfree_age` (`DF_AGE`), strips it from the
+  address, never sends it anywhere, turns GA4 off for a minor and shows the
+  closable `#age-note` (`MINOR_NOTICE` = `'note'` or `'off'`). Tests:
+  `tools/test-age-signal.js`.
 - **Detecting the Play app.** `IS_PLAY_BUILD` near the top of
   `app/dashboard.html` is true when the page was opened by
   `android-app://com.mydebtdashboard.app` (and remembered in
@@ -381,6 +393,16 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2026-12-01 (night)** — v1.80.0: California age signal (AB 1043). New `android/`
+  wrapper (same package, minSdk 24 instead of 23, versionCode 100, versionName
+  2.0.0) asks Play Age Signals (0.0.6, beta) for an age range where Play says a
+  law requires it; the web app shows under-18 accounts a closable note and
+  switches GA4 off for them. Age never leaves the phone and the library
+  collects no data (Google), so Play Data safety is unchanged by this. Needs a
+  signed bundle uploaded by Dec 15 to be live for Jan 1. Not built or tested
+  on a real phone by Claude (Android tools are blocked in its sandbox; GitHub
+  Actions compiles it).
 
 - **2026-12-01 (evening)** — v1.79.1: Kevin's iPhone Home Screen app opened
   1.79.0 with the bottom bar ~60-70pt below the screen (a status bar's height),

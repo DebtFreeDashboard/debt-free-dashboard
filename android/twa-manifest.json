@@ -1,0 +1,45 @@
+{
+  "packageId": "com.mydebtdashboard.app",
+  "host": "mydebtdashboard.com",
+  "name": "DebtFree: Debt Payoff Tracker",
+  "launcherName": "DebtFree",
+  "display": "standalone",
+  "themeColor": "#1C1D20",
+  "themeColorDark": "#1C1D20",
+  "navigationColor": "#1C1D20",
+  "navigationColorDark": "#1C1D20",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#1C1D20",
+  "enableNotifications": true,
+  "startUrl": "/app/dashboard.html?source=twa",
+  "iconUrl": "https://mydebtdashboard.com/assets/icons/icon-512.png",
+  "maskableIconUrl": "https://mydebtdashboard.com/assets/icons/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./upload.keystore",
+    "alias": "upload"
+  },
+  "appVersionCode": 100,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-core",
+  "webManifestUrl": "https://mydebtdashboard.com/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {
+    "playBilling": {
+      "enabled": true
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "minSdkVersion": 24,
+  "orientation": "any",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "displayOverride": []
+}

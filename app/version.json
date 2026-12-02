@@ -1,11 +1,8 @@
 {
-  "version": "1.79.1",
+  "version": "1.80.0",
   "releaseDate": "2026-12-01",
-  "releaseName": "Small fix",
+  "releaseName": "Ready for a new age rule",
   "notes": [
-    "On iPhone, in the app added to your Home Screen, the bottom tab bar could still open partly below the screen (for example the first time the app opened after an update). It now stays at the bottom of the screen.",
-    "When a 0% promo would still have a balance when its rate goes up, Optimized and the lump-sum suggestions now pay it off in time if that costs no more than $100 in extra total interest. A switch on the Strategy card (“Pay off 0% promos before they end”) turns this off.",
-    "New box on a promo: “Deferred interest” (“no interest if paid in full”). With these promos, a balance left at the end can bring back the interest from the whole promo period, so the plan pays them off in time whenever the money allows. Fill from statement ticks it when the statement says so.",
-    "A 0% debt that the plan doesn't pay off in time now shows about how much will be left when the promo ends."
+    "Ready for a new California rule starting January 1: the Google Play app can now get an age range (adult or under 18) from Google Play when the law requires it. Only that is used, it stays on your phone for the session, and it is never sent to us or anyone else. Anyone under 18 sees a short note that DebtFree is made for adults."
   ]
 }
