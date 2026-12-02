@@ -19,7 +19,7 @@ const PAYS = [{ id: 11, debtId: 1, debtName: 'Card A', amount: 250, date: day(9)
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium' });
   async function run({ play = true, openDays = [day(10), day(6), day(2)], pays = PAYS, state = null, modal = false, act = 'log' }) {
-    const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, serviceWorkers: 'block' });
+    const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, serviceWorkers: 'block', timezoneId: 'UTC' }); // day() below is UTC too
     await ctx.route('**/cdn.jsdelivr.net/npm/chart.js**', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: CHART }));
     await ctx.route('**/googletagmanager.com/**', r => r.abort()); await ctx.route('**/clarity.ms/**', r => r.abort());
     await ctx.addInitScript(([d, p, od, st]) => {
@@ -27,6 +27,11 @@ const PAYS = [{ id: 11, debtId: 1, debtName: 'Card A', amount: 250, date: day(9)
       localStorage.setItem('debtfree_last_seen_version', '99.0.0'); localStorage.setItem('debtfree_demo_dismissed', '1');
       localStorage.setItem('debtfree_debts', JSON.stringify(d)); localStorage.setItem('debtfree_payments', JSON.stringify(p));
       localStorage.setItem('debtfree_open_days', JSON.stringify(od));
+      // The sample payments fall in the previous month near a month start, so
+      // the monthly recap (or the Dec 15-Jan 31 year in review) would open on
+      // its own and, rightly, hold the review ask back. Mark both as seen.
+      const _n = new Date(); localStorage.setItem('debtfree_recap_seen', _n.getFullYear() + '-' + String(_n.getMonth() + 1).padStart(2, '0'));
+      localStorage.setItem('debtfree_yir_seen', String(_n.getMonth() === 0 ? _n.getFullYear() - 1 : _n.getFullYear()));
       if (st) localStorage.setItem('debtfree_review_prompt', JSON.stringify(st));
       sessionStorage.setItem('__seeded', '1');
     }, [DEBTS, pays, openDays, state]);
@@ -54,6 +59,13 @@ const PAYS = [{ id: 11, debtId: 1, debtName: 'Card A', amount: 250, date: day(9)
         [...document.querySelectorAll('#celebrate-overlay button')].find(x => x.textContent.trim() === 'Done').click();
         await new Promise(r => setTimeout(r, 1200));
         return { shown: cel && !before && !!document.getElementById('review-prompt'), again: false, st1: {}, opened: 0, ev: window.__ev, days: [] };
+      }
+      // Near a month start the payment can also earn a win card ("Two months
+      // running"); the ask waits for it and comes when the card is closed.
+      const _cel = document.getElementById('celebrate-overlay');
+      if (_cel && !_cel.classList.contains('hidden') && !document.getElementById('review-prompt')) {
+        [..._cel.querySelectorAll('button')].find(x => x.textContent.trim() === 'Done').click();
+        await new Promise(r => setTimeout(r, 1200));
       }
       const shown = !!document.getElementById('review-prompt');
       if (shown && act === 'later') document.getElementById('review-later').click();
