@@ -1,8 +1,8 @@
 {
-  "version": "1.78.2",
-  "releaseDate": "2026-11-29",
+  "version": "1.78.3",
+  "releaseDate": "2026-12-01",
   "releaseName": "Small fix",
   "notes": [
-    "DebtFree now notes, without anything you type, how far a first visit got when it ends before a debt is added: the step, roughly how long, and how many boxes had something in them. It helps find what makes getting started hard."
+    "On iPhone, in the app added to your Home Screen, the bottom tab bar could slip partly below the screen (for example after editing lump sums) and stay there until the app was reopened. It now stays at the bottom of the screen."
   ]
 }

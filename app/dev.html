@@ -5159,7 +5159,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.78.2';
+const APP_VERSION = '1.78.3';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5167,6 +5167,15 @@ const APP_VERSION = '1.78.2';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.78.3',
+    date: 'December 1, 2026',
+    name: 'Small fix',
+    whatsNew: [],
+    fixes: [
+      "On iPhone, in the app added to your Home Screen, the bottom tab bar could slip partly below the screen (for example after editing lump sums) and stay there until the app was reopened. It now stays at the bottom of the screen."
+    ]
+  },
   {
     version: '1.78.2',
     date: 'November 29, 2026',
@@ -16900,6 +16909,27 @@ function _pinBottomBar() {
   document.documentElement.classList.add('bnav-pin');
   var best = {}, lastTop = null, raf = 0;
   var longSide = Math.max(screen.width || 0, screen.height || 0) || 99999;
+  // v1.78.3 — "tallest height seen" also kept a too-tall reading (Kevin, Dec 1:
+  // after adding and removing lump sums, the bar sat half off the screen on
+  // every tab until the app was closed). The screen height now comes from a
+  // probe sized 100lvh, re-read on every placement: the large viewport is the
+  // full screen in the Home Screen app and does not shrink for the keyboard,
+  // so a stale-short viewport can't lift the bar and one odd reading can't
+  // stick. Without lvh support, the old tallest-height rule stays as before.
+  var probe = null;
+  try {
+    if (window.CSS && CSS.supports && CSS.supports('height', '100lvh')) {
+      probe = document.createElement('div');
+      probe.setAttribute('aria-hidden', 'true');
+      probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:100lvh;visibility:hidden;pointer-events:none;';
+      document.body.appendChild(probe);
+    }
+  } catch (e) { probe = null; }
+  function screenH() {
+    var h = probe ? probe.offsetHeight : 0;
+    return (h >= 300 && h <= longSide + 1) ? h : 0;
+  }
+  _pinBottomBar.screenH = screenH;
   function typing() {
     var a = document.activeElement, vv = window.visualViewport;
     if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
@@ -16912,8 +16942,11 @@ function _pinBottomBar() {
     var k = 'w' + (window.innerWidth || 0);
     var cur = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
     var t = typing();
-    if (!t && cur <= longSide) best[k] = Math.max(best[k] || 0, cur);
-    var H = Math.max(best[k] || 0, cur);
+    var H = (_pinBottomBar.screenH || screenH)();
+    if (!H) {
+      if (!t && cur <= longSide) best[k] = Math.max(best[k] || 0, cur);
+      H = Math.max(best[k] || 0, cur);
+    }
     var top = Math.round(H - bar.offsetHeight);
     if (top !== lastTop) { bar.style.top = top + 'px'; lastTop = top; }
     bar.classList.toggle('bnav-hide', t);
