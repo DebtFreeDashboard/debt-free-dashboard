@@ -185,6 +185,7 @@ Besides page views, the site sends:
 | `home_calc_used` | Homepage | Someone typed in the hero calculator (once per page load) |
 | `ios_guide_open`, `ios_guide_safari`, `ios_guide_copy` | Homepage (iPhone/iPad) | The Home Screen guide opened from "Get the free app" (`location`: `hero`, `final`, `sticky`, `link`; `browser`: `safari`, `chrome`, `other`, `inapp`), "Try opening in Safari" tapped, the link copied (`ok`) |
 | `first_debt_exit` | The app (website and Play app, v1.78.2) | The app was put away (switched from or closed) before a first debt was saved. `via` is the stage: `example` (never left the example), `untouched` (form open, nothing typed), `typing`, `error` (a form message on screen). `time_band` (`under_10s` … `over_3min`, from Start with my numbers or page load), `focused` (a form field had focus, so the keyboard was likely up), `fields_filled` (0-4). Once per stage per page load; counts and bands only, never values |
+| `promo_rule` | The app's Strategy card (v1.79.0) | "Pay off 0% promos before they end" switched (`on`: `yes` or `no`). The rule is on unless turned off; per device |
 | `scan_open`, `scan_done`, `scan_saved`, `scan_error` | The app's Add a Debt card (v1.77.0) | Fill from statement opened (`in_setup` yes/no); screenshots read (`pages`, `kind`, `found` = fields filled, `secs`); a debt saved from a filled form; the reader failed (`stage`: `load` or `read`). Counts only, never values |
 | `ios_app_ask_shown`, `ios_app_interest` | The app's dashboard (iPhone/iPad, website only) and the homepage Home Screen guide | The App Store question was shown (`where: app`, `home_screen`, `debt_count`; once per launch); answered (`answer`: `yes`, `no`, `dismiss`; `where`: `app` or `home_guide`, plus `location` on the homepage). One answer per device (`debtfree_ios_ask`, shared by the homepage and the app) |
 | `es_interest` | Spanish pages | Someone tapped "Sí, la quiero en español" (wants the app in Spanish). Once per browser; `location` is `home` or the calculator slug. The Spanish pages' `calc_used`, `calc_handoff` and `arrive_from_*` carry `lang: es` and `calc_page`/`landed_on` starting `es-` / `es/` |
@@ -380,6 +381,30 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2026-12-01** — v1.79.0 "0% promos paid off in time". Kevin's case:
+  Optimize my lump sums split a December bonus so a 0% card (ends Jan 2027,
+  27.99% after) still owed ~$1,018 when the rate rose, because that split was
+  $2.87 cheaper in total interest. Kevin's rule: Optimized and the lump
+  optimizer may spend up to `PROMO_GUARD_MAX` ($100) more total interest so
+  every 0% promo clears by `promoSwitchIndex(promoEnd)`; deferred-interest
+  promos (new debt field `deferredInterest`, Add/Edit checkbox, ticked by Fill
+  from statement) must clear whatever it costs when the money allows; on for
+  everyone, switch `#promo-rule-toggle` on the Strategy card
+  (`debtfree_promo_guard`, device-local, not in backups or sync).
+  `computeOptimizedOrder` and `optimizeLumpAllocation` offer every candidate to
+  `_promoTracker` and choose with `_promoPick` (`mode`: none / cleared /
+  too_costly / not_possible / off); the lump search adds
+  `_clearPromosWithLumps` (tops up a promo on lump dates before its end). Banner
+  gets a "could clear a 0% promo in time" kind (`lumpChangeKind`). Both debt
+  views show "about $X left when 0% ends" from `promoOutlook()`. On Kevin's
+  data: Dec 16 split Discover $8,600 / Amazon $6,400, +$2.87. Event
+  `promo_rule`. Tests: `tools/test-promo-rule.js` (29). Known trade-off: with
+  the $100 allowance, Optimized can cost a little more than Avalanche when
+  Avalanche leaves a promo owing (3 of the 60 random portfolios in
+  `test-avalanche.js`, $18-$59); its card then reads "+$X vs lowest · pays off
+  0% promos in time", and the test now allows exactly that. The monthly-extra
+  sweep still finds no case where more money costs more.
 
 - **2026-11-29** — v1.78.2: `first_debt_exit`. GA4 (platform=play, Nov
   7-29): of 5 outside Play users, 3 saved a first debt (Slidell, North East,
