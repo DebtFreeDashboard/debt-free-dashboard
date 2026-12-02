@@ -382,6 +382,22 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
 
+- **2026-12-01 (evening)** — v1.79.1: Kevin's iPhone Home Screen app opened
+  1.79.0 with the bottom bar ~60-70pt below the screen (a status bar's height),
+  so the v1.78.3 100lvh probe can also read too tall. Not reproducible off the
+  device; best reading: lvh reported the full screen (status bar included)
+  while the app's view sits below the status bar (`status-bar-style: black`).
+  `_pinBottomBar` now treats a probe reading of the full screen height in
+  portrait as wrong and uses `visualViewport.height` (not while typing); any
+  shorter probe reading still wins, so the v1.71.1 stale-short case is
+  unchanged. A bar under 30px tall (hidden or not laid out) isn't placed; also
+  re-placed on `load`. Each placement logs its numbers (`_pinBottomBar.log`,
+  last 12, numbers only), and `bottomBarInfo()` adds them to the Settings
+  feedback email in the Home Screen app, so if it happens again Kevin can tap
+  Send feedback and the email says what the phone measured.
+  `test-bnav-pin.js` (16) now models the status-bar layout (view 790 / screen
+  844); the full-screen-lvh case fails on 1.79.0 and passes now.
+
 - **2026-12-01** — v1.79.0 "0% promos paid off in time". Kevin's case:
   Optimize my lump sums split a December bonus so a 0% card (ends Jan 2027,
   27.99% after) still owed ~$1,018 when the rate rose, because that split was

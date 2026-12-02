@@ -5049,7 +5049,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.79.0';
+const APP_VERSION = '1.79.1';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5057,6 +5057,15 @@ const APP_VERSION = '1.79.0';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.79.1',
+    date: 'December 1, 2026',
+    name: 'Small fix',
+    whatsNew: [],
+    fixes: [
+      "On iPhone, in the app added to your Home Screen, the bottom tab bar could still open partly below the screen (for example the first time the app opened after an update). It now stays at the bottom of the screen."
+    ]
+  },
   {
     version: '1.79.0',
     date: 'December 1, 2026',
@@ -11758,13 +11767,25 @@ function feedbackPlatform() {
     (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   return standalone ? 'Installed web app' : 'Web browser';
 }
+// v1.79.1 — screen sizes for the iPhone Home Screen bottom bar (numbers only),
+// so a report of the bar out of place says what the phone measured.
+function bottomBarInfo() {
+  try {
+    if (!document.documentElement.classList.contains('bnav-pin')) return '';
+    var vv = window.visualViewport;
+    return '\nScreen: ' + screen.width + 'x' + screen.height + ' view ' + (window.innerWidth || 0) + 'x' + (window.innerHeight || 0) +
+      ' vv ' + (vv ? Math.round(vv.height) + '/' + Math.round(vv.offsetTop) : '-') +
+      ' lvh ' + ((_pinBottomBar.screenH && _pinBottomBar.screenH()) || 0) +
+      '\nBar: ' + ((_pinBottomBar.log || []).join(' | ') || '-');
+  } catch (e) { return ''; }
+}
 function buildFeedbackMailto() {
   var ua = (navigator.userAgent || '');
   var device = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iPhone/iPad'
     : /Mac/i.test(ua) ? 'Mac' : /Windows/i.test(ua) ? 'Windows' : /CrOS/i.test(ua) ? 'Chromebook' : 'Other';
   var subject = 'DebtFree feedback (v' + APP_VERSION + ')';
   var body = 'What happened, or what would you change?\n\n\n\n' +
-    '---\nApp version: ' + APP_VERSION + '\nPlatform: ' + feedbackPlatform() + '\nDevice: ' + device +
+    '---\nApp version: ' + APP_VERSION + '\nPlatform: ' + feedbackPlatform() + '\nDevice: ' + device + bottomBarInfo() +
     '\n(Please don’t include real account numbers.)';
   return 'mailto:' + FEEDBACK_EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
 }
@@ -16980,19 +17001,44 @@ function _pinBottomBar() {
     if (/^(checkbox|radio|range|button|submit|color|file)$/i.test(a.type || '')) return false;
     return !vv || vv.height < (window.innerHeight || 0) * 0.85;
   }
+  // v1.79.1 — Kevin, Dec 1: on the first open after an update the bar sat
+  // about a status bar's height below the screen again, so 100lvh can also
+  // read too tall. The Home Screen app sits below the status bar, so in
+  // portrait its view is always shorter than the screen: a probe reading of
+  // the full screen height is wrong, and the visible height (visualViewport)
+  // is used instead while no field is being typed in. Any shorter probe
+  // reading still wins over a stale-short view, as in v1.78.3. Readings are
+  // logged (numbers only) and added to the feedback email.
+  function visibleH() {
+    var vv = window.visualViewport;
+    if (!vv || !(vv.height > 0) || Math.abs((vv.scale || 1) - 1) > 0.02) return 0;
+    return Math.round(vv.height);
+  }
+  _pinBottomBar.visibleH = visibleH;
+  var log = [];
+  _pinBottomBar.log = log;
   function place() {
     raf = 0;
     // Keyed by width: a rotation or an iPad split view is a new screen shape.
     var k = 'w' + (window.innerWidth || 0);
     var cur = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
     var t = typing();
-    var H = (_pinBottomBar.screenH || screenH)();
+    var L = (_pinBottomBar.screenH || screenH)();
+    var V = t ? 0 : (_pinBottomBar.visibleH || visibleH)();
+    var H = L;
     if (!H) {
       if (!t && cur <= longSide) best[k] = Math.max(best[k] || 0, cur);
       H = Math.max(best[k] || 0, cur);
     }
-    var top = Math.round(H - bar.offsetHeight);
-    if (top !== lastTop) { bar.style.top = top + 'px'; lastTop = top; }
+    if (L && L >= longSide - 2 && V >= 300 && V < L) H = V;
+    var barH = bar.offsetHeight;
+    if (barH < 30) return;   // hidden (wide layout) or not laid out yet: the next event places it
+    var top = Math.round(H - barH);
+    if (top !== lastTop) {
+      bar.style.top = top + 'px'; lastTop = top;
+      log.push([Math.round(performance.now() / 100) / 10, L, V, window.innerHeight || 0, document.documentElement.clientHeight || 0, barH, top, t ? 1 : 0].join(' '));
+      if (log.length > 12) log.shift();
+    }
     bar.classList.toggle('bnav-hide', t);
   }
   function soon() { if (!raf) raf = requestAnimationFrame(place); }
@@ -17001,6 +17047,7 @@ function _pinBottomBar() {
   window.addEventListener('orientationchange', later);
   window.addEventListener('scroll', soon, { passive: true });
   window.addEventListener('pageshow', later);
+  window.addEventListener('load', later);
   document.addEventListener('visibilitychange', later);
   document.addEventListener('focusin', later);
   document.addEventListener('focusout', later);
