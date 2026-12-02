@@ -1,0 +1,89 @@
+# Builds the Google Play app (the Trusted Web Activity wrapper in android/).
+#
+# - On a pull request or push that touches android/: runs the unit tests and
+#   builds an UNSIGNED release bundle, just to prove it compiles.
+# - Run by hand (Actions > Android app > Run workflow): builds the SIGNED
+#   bundle to upload to Play Console, from repository secrets that Kevin adds
+#   himself. The upload key never lives in the repo. See android/README.md.
+name: Android app
+
+on:
+  pull_request:
+    paths: ['android/**', '.github/workflows/android.yml']
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'Version code (must be higher than the last bundle uploaded to Play)'
+        required: true
+        default: '100'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest
+      - name: Unsigned release bundle
+        run: ./gradlew --no-daemon bundleRelease
+
+  signed:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check the signing secrets are set
+        env:
+          KS: ${{ secrets.DEBTFREE_KEYSTORE_BASE64 }}
+          KSP: ${{ secrets.DEBTFREE_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.DEBTFREE_KEY_ALIAS }}
+          KP: ${{ secrets.DEBTFREE_KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -n "$KS" ]  || missing="$missing DEBTFREE_KEYSTORE_BASE64"
+          [ -n "$KSP" ] || missing="$missing DEBTFREE_KEYSTORE_PASSWORD"
+          [ -n "$KA" ]  || missing="$missing DEBTFREE_KEY_ALIAS"
+          [ -n "$KP" ]  || missing="$missing DEBTFREE_KEY_PASSWORD"
+          if [ -n "$missing" ]; then echo "::error::Missing repository secrets:$missing (see android/README.md)"; exit 1; fi
+      - name: Signed release bundle
+        env:
+          KS_B64: ${{ secrets.DEBTFREE_KEYSTORE_BASE64 }}
+          DEBTFREE_KEYSTORE_PASSWORD: ${{ secrets.DEBTFREE_KEYSTORE_PASSWORD }}
+          DEBTFREE_KEY_ALIAS: ${{ secrets.DEBTFREE_KEY_ALIAS }}
+          DEBTFREE_KEY_PASSWORD: ${{ secrets.DEBTFREE_KEY_PASSWORD }}
+          DEBTFREE_VERSION_CODE: ${{ inputs.version_code }}
+        run: |
+          case "$DEBTFREE_VERSION_CODE" in ''|*[!0-9]*) echo "::error::Version code must be a whole number"; exit 1;; esac
+          export DEBTFREE_KEYSTORE_FILE="$RUNNER_TEMP/upload.keystore"
+          printf '%s' "$KS_B64" | base64 -d > "$DEBTFREE_KEYSTORE_FILE"
+          ./gradlew --no-daemon testDebugUnitTest bundleRelease
+          rm -f "$DEBTFREE_KEYSTORE_FILE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debtfree-play-bundle-${{ inputs.version_code }}
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
