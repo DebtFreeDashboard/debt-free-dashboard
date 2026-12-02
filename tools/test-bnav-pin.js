@@ -40,30 +40,41 @@ const barBottom = p => p.evaluate(() => { const r = document.querySelector('.bna
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
   {
-    const { ctx, page, errs } = await open(b, IOS, true);
+    // The Home Screen app sits below the status bar: view 790 on an 844 screen.
+    const { ctx, page, errs } = await open(b, IOS, true, { width: 390, height: 790 }, { width: 390, height: 844 });
     const a = await barBottom(page);
-    check('iPhone Home Screen app: bar pinned at the screen bottom', a.pin && a.bottom === 844, JSON.stringify(a));
-    const usesProbe = await page.evaluate(() => _pinBottomBar.screenH() === 844);
-    check('screen height read from the 100lvh probe', usesProbe);
+    check('iPhone Home Screen app: bar pinned at the bottom of the view', a.pin && a.bottom === 790, JSON.stringify(a));
+    const usesProbe = await page.evaluate(() => _pinBottomBar.screenH() === 790);
+    check('view height read from the 100lvh probe', usesProbe);
     // The v1.71.1 bug: iOS reports a shorter viewport after a sheet with typing,
-    // while its lvh (the full screen) stays put. Stand in for iOS's lvh.
-    await page.evaluate(() => { _pinBottomBar.screenH = () => 844; });
-    await page.setViewportSize({ width: 390, height: 760 });
+    // while its lvh stays put. Stand in for iOS's lvh.
+    await page.evaluate(() => { _pinBottomBar.screenH = () => 790; });
+    await page.setViewportSize({ width: 390, height: 700 });
     await page.waitForTimeout(900);
     const b1 = await barBottom(page);
-    check('stale shorter viewport: bar stays at the real bottom', b1.bottom === 844, JSON.stringify(b1));
+    check('stale shorter viewport: bar stays at the real bottom', b1.bottom === 790, JSON.stringify(b1));
     await page.evaluate(() => window.scrollTo(0, 1500)); await page.waitForTimeout(300);
     const b2 = await barBottom(page);
-    check('scrolling does not move it', b2.bottom === 844, JSON.stringify(b2));
+    check('scrolling does not move it', b2.bottom === 790, JSON.stringify(b2));
+    await page.setViewportSize({ width: 390, height: 790 }); await page.waitForTimeout(500);
+    // v1.79.1 (Kevin, Dec 1, first open after an update): lvh read the full
+    // screen (844, status bar included) and the bar sat below the screen.
+    await page.evaluate(() => { _pinBottomBar.screenH = () => 844; window.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(500);
+    const b3 = await barBottom(page);
+    check('lvh reading the full screen: bar stays at the bottom of the view', b3.bottom === 790, JSON.stringify(b3));
+    await page.evaluate(() => window.scrollTo(0, 300)); await page.waitForTimeout(300);
+    check('...and stays there while scrolling', (await barBottom(page)).bottom === 790);
+    const info = await page.evaluate(() => bottomBarInfo());
+    check('feedback email carries the screen numbers', /Screen: 390x\d+ view 390x790 vv 790/.test(info) && /Bar: \S/.test(info), info);
     await page.evaluate(() => { delete _pinBottomBar.screenH; });
-    await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(500);
     // Landscape keeps its own height.
     await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(600);
     const l = await barBottom(page);
-    check('landscape: placed at its own bottom', l.bottom === 390 || l.bottom === 0, JSON.stringify(l));
-    await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(600);
+    check('landscape: placed at its own bottom (or hidden in the wide layout)', l.bottom === 390 || l.bottom === 0, JSON.stringify(l));
+    await page.setViewportSize({ width: 390, height: 790 }); await page.waitForTimeout(600);
     const p2 = await barBottom(page);
-    check('back to portrait: bottom again', p2.bottom === 844, JSON.stringify(p2));
+    check('back to portrait: bottom again', p2.bottom === 790, JSON.stringify(p2));
     check('no page errors', errs.length === 0, errs.join(' | '));
     await ctx.close();
   }
@@ -88,6 +99,7 @@ const barBottom = p => p.evaluate(() => { const r = document.querySelector('.bna
     const { ctx, page } = await open(b, IOS, false);
     const a = await barBottom(page);
     check('iPhone Safari tab: plain CSS, not pinned by script', !a.pin && a.bottom === 844, JSON.stringify(a));
+    check('Safari tab: no screen numbers in the feedback email', await page.evaluate(() => bottomBarInfo() === ''));
     await ctx.close();
   }
   {
