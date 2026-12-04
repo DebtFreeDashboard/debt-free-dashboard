@@ -1,12 +1,19 @@
 /*
- * test-bnav-pin.js — v1.71.1 bottom bar pinned on the iPhone Home Screen app.
- * Simulates the iOS bug (the viewport height going stale and shorter after a
- * sheet with typing) and checks the bar stays at the bottom of the screen;
- * Safari tabs and Android keep the plain CSS.
- * v1.78.3: the height now comes from a 100lvh probe re-read on every placement.
- * Chromium's lvh follows the viewport, so where iOS's lvh would hold the real
- * screen height (keyboard, stale viewport) the test stands in for it through
- * _pinBottomBar.screenH. Also checks that one too-tall reading doesn't stick.
+ * test-bnav-pin.js — the bottom bar in the iPhone Home Screen app.
+ *
+ * History: v1.71.1 (floated after a sheet with typing), v1.78.3 (half off the
+ * screen after one tall reading), v1.79.1 (opened a status bar's height too
+ * low after an update), v1.80.1 (Dec 4: floated ~130pt high after logging a
+ * payment). Each time iOS reported a wrong height for a while, and which
+ * reading was wrong differed. Since v1.80.1 the bar's height comes from the
+ * screen's shape: in portrait the app is the screen's long side minus the
+ * status bar (15-80pt), so readings outside that are ignored and the tallest
+ * fitting one is kept.
+ *
+ * Chromium can't make iOS's wrong readings, so the test feeds them in through
+ * _pinBottomBar.readings: every wrong reading seen so far, random mixes of
+ * them, and real sheets opened, typed in and closed while they are wrong.
+ * The phone: screen 390x844, the app 390x790 below a 54pt status bar.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -16,95 +23,158 @@ const FIXTURE = JSON.parse(fs.readFileSync(path.join(__dirname, '../test-primary
 const results = [];
 const check = (l, ok, d) => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${l}`); if (d && !ok) console.log('      ' + d); };
 const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const VIEW = 790, SCREEN = 844;
 
 async function open(b, ua, standalone, vp, scr) {
-  const ctx = await b.newContext({ viewport: vp || { width: 390, height: 844 }, screen: scr || vp || { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: ua });
+  const ctx = await b.newContext({ viewport: vp || { width: 390, height: VIEW }, screen: scr || { width: 390, height: SCREEN }, isMobile: true, hasTouch: true, userAgent: ua });
   await ctx.route('**/chart.umd.min.js', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: CHART }));
   await ctx.route('**/googletagmanager.com/**', r => r.abort());
   await ctx.route('**/clarity.ms/**', r => r.abort());
+  await ctx.route(/workers\.dev/, r => r.abort());
   await ctx.addInitScript(sa => {
     if (sa) Object.defineProperty(navigator, 'standalone', { get: () => true });
     localStorage.setItem('debtfree_last_seen_version', '99.0.0');
     localStorage.setItem('debtfree_demo_dismissed', '1');
+    localStorage.setItem('debtfree_setup_finish', 'done');
+    const n = new Date(); localStorage.setItem('debtfree_recap_seen', n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0'));
+    localStorage.setItem('debtfree_yir_seen', String(n.getMonth() === 0 ? n.getFullYear() - 1 : n.getFullYear()));
   }, standalone);
   const page = await ctx.newPage();
   const errs = []; page.on('pageerror', e => errs.push(e.message));
-  await page.goto('file://' + path.join(__dirname, 'site/app/dashboard.html'));
+  await page.goto('file://' + path.join(__dirname, '../app/dashboard.html'));
   await page.waitForTimeout(800);
   await page.evaluate(f => { applyBackupPayload(f); render(); document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden')); }, FIXTURE);
   await page.waitForTimeout(300);
   return { ctx, page, errs };
 }
-const barBottom = p => p.evaluate(() => { const r = document.querySelector('.bnav').getBoundingClientRect(); return { bottom: Math.round(r.bottom), pin: document.documentElement.classList.contains('bnav-pin'), hidden: document.querySelector('.bnav').classList.contains('bnav-hide') }; });
+const bar = p => p.evaluate(() => { const e = document.querySelector('.bnav'); const r = e.getBoundingClientRect(); return { bottom: Math.round(r.bottom), pin: document.documentElement.classList.contains('bnav-pin'), hidden: e.classList.contains('bnav-hide') }; });
+// Feed iOS-style readings, then fire the events a real phone would.
+const feed = (p, r) => p.evaluate(r => {
+  _pinBottomBar.readings = function (t) { return { L: r.L, ih: r.ih, ch: r.ch, V: t ? 0 : r.V }; };
+  ['resize', 'scroll'].forEach(ev => window.dispatchEvent(new Event(ev)));
+  document.dispatchEvent(new Event('focusout'));
+  _pinBottomBar.place();
+}, r);
+const real = p => p.evaluate(() => { delete _pinBottomBar.readings; _pinBottomBar.place(); });
+
+// Wrong readings seen on Kevin's iPhone (scaled to this 844pt screen) or modelled from them.
+const BAD = {
+  'full screen everywhere (first open after an update, Dec 1)': { L: 844, ih: 844, ch: 844, V: 844 },
+  'lvh full screen, view right (Dec 1)': { L: 844, ih: 790, ch: 790, V: 790 },
+  'lvh full screen, view stale-short (Dec 4, after logging a payment)': { L: 844, ih: 657, ch: 657, V: 657 },
+  'everything stale-short after the keyboard (v1.71.1)': { L: 657, ih: 657, ch: 657, V: 657 },
+  'view stale-short, lvh right': { L: 790, ih: 700, ch: 700, V: 700 },
+  'only the visual viewport stale': { L: 790, ih: 790, ch: 790, V: 620 },
+  'a little short (within 80pt of the screen)': { L: 770, ih: 770, ch: 770, V: 770 },
+  'nothing readable': { L: 0, ih: 0, ch: 0, V: 0 }
+};
 
 (async () => {
-  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium' });
   {
-    // The Home Screen app sits below the status bar: view 790 on an 844 screen.
-    const { ctx, page, errs } = await open(b, IOS, true, { width: 390, height: 790 }, { width: 390, height: 844 });
-    const a = await barBottom(page);
-    check('iPhone Home Screen app: bar pinned at the bottom of the view', a.pin && a.bottom === 790, JSON.stringify(a));
-    const usesProbe = await page.evaluate(() => _pinBottomBar.screenH() === 790);
-    check('view height read from the 100lvh probe', usesProbe);
-    // The v1.71.1 bug: iOS reports a shorter viewport after a sheet with typing,
-    // while its lvh stays put. Stand in for iOS's lvh.
-    await page.evaluate(() => { _pinBottomBar.screenH = () => 790; });
-    await page.setViewportSize({ width: 390, height: 700 });
-    await page.waitForTimeout(900);
-    const b1 = await barBottom(page);
-    check('stale shorter viewport: bar stays at the real bottom', b1.bottom === 790, JSON.stringify(b1));
-    await page.evaluate(() => window.scrollTo(0, 1500)); await page.waitForTimeout(300);
-    const b2 = await barBottom(page);
-    check('scrolling does not move it', b2.bottom === 790, JSON.stringify(b2));
-    await page.setViewportSize({ width: 390, height: 790 }); await page.waitForTimeout(500);
-    // v1.79.1 (Kevin, Dec 1, first open after an update): lvh read the full
-    // screen (844, status bar included) and the bar sat below the screen.
-    await page.evaluate(() => { _pinBottomBar.screenH = () => 844; window.dispatchEvent(new Event('resize')); });
-    await page.waitForTimeout(500);
-    const b3 = await barBottom(page);
-    check('lvh reading the full screen: bar stays at the bottom of the view', b3.bottom === 790, JSON.stringify(b3));
-    await page.evaluate(() => window.scrollTo(0, 300)); await page.waitForTimeout(300);
-    check('...and stays there while scrolling', (await barBottom(page)).bottom === 790);
-    const info = await page.evaluate(() => bottomBarInfo());
-    check('feedback email carries the screen numbers', /Screen: 390x\d+ view 390x790 vv 790/.test(info) && /Bar: \S/.test(info), info);
-    await page.evaluate(() => { delete _pinBottomBar.screenH; });
-    // Landscape keeps its own height.
-    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(600);
-    const l = await barBottom(page);
-    check('landscape: placed at its own bottom (or hidden in the wide layout)', l.bottom === 390 || l.bottom === 0, JSON.stringify(l));
-    await page.setViewportSize({ width: 390, height: 790 }); await page.waitForTimeout(600);
-    const p2 = await barBottom(page);
-    check('back to portrait: bottom again', p2.bottom === 790, JSON.stringify(p2));
+    const { ctx, page, errs } = await open(b, IOS, true);
+    let a = await bar(page);
+    check('Home Screen app: bar pinned at the bottom of the app', a.pin && a.bottom === VIEW, JSON.stringify(a));
+    for (const [name, r] of Object.entries(BAD)) {
+      await feed(page, r); await page.waitForTimeout(120);
+      a = await bar(page);
+      check('wrong reading — ' + name + ': bar stays at the bottom', a.bottom === VIEW && !a.hidden, JSON.stringify(a));
+    }
+    // Random mixes of every wrong value, 300 placements in a row.
+    const bad = await page.evaluate(vals => {
+      let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      const pick = () => vals[Math.floor(rnd() * vals.length)];
+      const out = [];
+      for (let i = 0; i < 300; i++) {
+        const r = { L: pick(), ih: pick(), ch: pick(), V: pick() };
+        _pinBottomBar.readings = () => r; _pinBottomBar.place();
+        const b = Math.round(document.querySelector('.bnav').getBoundingClientRect().bottom);
+        if (b !== 790) out.push({ r, b });
+      }
+      return out;
+    }, [0, 480, 600, 620, 657, 700, 740, 770, 790, 844]);
+    check('300 random mixes of wrong readings: bar never leaves the bottom', bad.length === 0, JSON.stringify(bad.slice(0, 3)));
+    await real(page);
+    // The phone's real sheets: open, type, close while iOS reports wrong heights.
+    const FLOWS = [
+      ['log a payment (quick log)', 'openQuickLog()', 'closeQuickLog()', '#qlog-amount'],
+      ['log from This Month and save (Dec 4: the lease)', 'logFromDue(debts[0].id)', 'quickLogPayment(); closeQuickLog()', '#qlog-amount'],
+      ['edit a debt', 'openEditModal(debts[0].id)', 'closeEditModal()', 'input[type=number]'],
+      ['add a debt', "showSection('dashboard')", '', '#debt-name'],
+      ['due days', 'openDueSetter()', 'closeDueSetter()', 'input'],
+      ['schedule later', 'openDueLater(debts[0].id)', 'closeDueLater()', 'input'],
+      ['paid as planned', 'openPaidAsPlanned()', 'closePaidAsPlanned()', 'input'],
+      ['What If', "showSection('whatif')", "showSection('dashboard')", '#section-whatif input:not([type=hidden]):not([type=checkbox]):not([type=radio]), [id^=whatif] input, input[id*=whatif], input[id*=lump]'],
+      ['app lock PIN', 'openLockSetup()', 'closeLockSetup()', 'input']
+    ];
+    for (const [name, openJs, closeJs, sel] of FLOWS) {
+      const res = await page.evaluate(async ([openJs, closeJs, sel]) => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        try { await (0, eval)(openJs); } catch (e) { return { skip: e.message }; }
+        await wait(250);
+        const vis = [...document.querySelectorAll(sel)].find(e => e.offsetParent !== null);
+        if (vis) { vis.focus(); vis.dispatchEvent(new Event('focusin', { bubbles: true })); if ('value' in vis && vis.type !== 'checkbox') { vis.value = '12'; vis.dispatchEvent(new Event('input', { bubbles: true })); } }
+        // Keyboard up: iOS shrinks what it reports.
+        _pinBottomBar.readings = t => ({ L: 844, ih: 480, ch: 480, V: t ? 0 : 480 });
+        window.dispatchEvent(new Event('resize')); await wait(200);
+        if (vis) { vis.blur(); document.dispatchEvent(new Event('focusout')); }
+        try { if (closeJs) (0, eval)(closeJs); } catch (e) {}
+        document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden'));
+        // Keyboard gone, but iOS still reports the Dec 4 heights.
+        _pinBottomBar.readings = t => ({ L: 844, ih: 657, ch: 657, V: t ? 0 : 657 });
+        document.body.click(); window.dispatchEvent(new Event('resize')); window.dispatchEvent(new Event('scroll'));
+        await wait(900);
+        const e = document.querySelector('.bnav'); const r = e.getBoundingClientRect();
+        delete _pinBottomBar.readings; _pinBottomBar.place();
+        return { bottom: Math.round(r.bottom), hidden: e.classList.contains('bnav-hide'), typedIn: !!vis };
+      }, [openJs, closeJs, sel]);
+      check('after "' + name + '" with wrong heights: bar at the bottom and showing', !res.skip && res.typedIn && res.bottom === VIEW && !res.hidden, JSON.stringify(res));
+    }
     check('no page errors', errs.length === 0, errs.join(' | '));
+    const info = await page.evaluate(() => bottomBarInfo());
+    check('feedback email carries the screen numbers', /Screen: 390x\d+ view 390x790/.test(info) && /Bar: \S/.test(info), info);
+    // Landscape keeps its own height (the bar is hidden in the wide layout).
+    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(600);
+    const l = await bar(page);
+    check('landscape: placed at its own bottom (or hidden in the wide layout)', l.bottom === 390 || l.bottom === 0, JSON.stringify(l));
+    await page.setViewportSize({ width: 390, height: VIEW }); await page.waitForTimeout(600);
+    check('back to portrait: bottom again', (await bar(page)).bottom === VIEW);
     await ctx.close();
   }
   {
-    // Dec 1 bug: the app sits below the status bar, so its view (878) is
-    // shorter than the screen (932). One reading at full screen height (e.g.
-    // while a date picker was open) was kept as the "tallest height seen" and
-    // pushed the bar half off the screen on every tab until the app restarted.
-    const { ctx, page, errs } = await open(b, IOS, true, { width: 390, height: 878 }, { width: 390, height: 932 });
-    const a = await barBottom(page);
-    check('below the status bar: bar at the bottom of the app view', a.pin && a.bottom === 878, JSON.stringify(a));
-    await page.setViewportSize({ width: 390, height: 932 }); await page.waitForTimeout(500);
-    await page.setViewportSize({ width: 390, height: 878 }); await page.waitForTimeout(700);
-    await page.evaluate(() => document.querySelectorAll('.bnav-item')[1].click()); await page.waitForTimeout(400);
-    await page.evaluate(() => document.querySelectorAll('.bnav-item')[0].click()); await page.waitForTimeout(400);
-    const tall = await barBottom(page);
-    check('after one full-screen-height reading, the bar comes back to the bottom', tall.bottom === 878, JSON.stringify(tall));
-    check('no page errors (status-bar case)', errs.length === 0, errs.join(' | '));
+    // A small phone in landscape (667x375): narrow enough for the bar.
+    const { ctx, page, errs } = await open(b, IOS, true, { width: 667, height: 375 }, { width: 375, height: 667 });
+    let a = await bar(page);
+    check('small phone, landscape: bar at the bottom', a.bottom === 375, JSON.stringify(a));
+    await feed(page, { L: 375, ih: 300, ch: 300, V: 300 }); await page.waitForTimeout(120);
+    a = await bar(page);
+    check('small phone, landscape, stale-short view: bar stays at the bottom', a.bottom === 375, JSON.stringify(a));
+    check('no page errors (landscape)', errs.length === 0, errs.join(' | '));
     await ctx.close();
   }
   {
-    const { ctx, page } = await open(b, IOS, false);
-    const a = await barBottom(page);
+    // A phone where the app is drawn under the status bar (top safe-area
+    // inset): the app is the full screen and that reading is the right one.
+    const { ctx, page } = await open(b, IOS, true, { width: 390, height: SCREEN }, { width: 390, height: SCREEN });
+    await page.evaluate(() => { _pinBottomBar.safeTop = () => 47; });
+    await feed(page, { L: 844, ih: 844, ch: 844, V: 844 }); await page.waitForTimeout(120);
+    let a = await bar(page);
+    check('under the status bar: full-screen reading is used', a.bottom === SCREEN, JSON.stringify(a));
+    await feed(page, { L: 844, ih: 657, ch: 657, V: 657 }); await page.waitForTimeout(120);
+    a = await bar(page);
+    check('under the status bar, stale-short view: bar stays at the bottom', a.bottom === SCREEN, JSON.stringify(a));
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open(b, IOS, false, { width: 390, height: 844 }, { width: 390, height: 844 });
+    const a = await bar(page);
     check('iPhone Safari tab: plain CSS, not pinned by script', !a.pin && a.bottom === 844, JSON.stringify(a));
     check('Safari tab: no screen numbers in the feedback email', await page.evaluate(() => bottomBarInfo() === ''));
     await ctx.close();
   }
   {
-    const { ctx, page } = await open(b, 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36', false);
-    const a = await barBottom(page);
+    const { ctx, page } = await open(b, 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36', false, { width: 390, height: 844 }, { width: 390, height: 844 });
+    const a = await bar(page);
     check('Android: plain CSS', !a.pin && a.bottom === 844, JSON.stringify(a));
     await ctx.close();
   }

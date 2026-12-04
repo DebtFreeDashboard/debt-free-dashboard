@@ -394,6 +394,26 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
 
+- **2026-12-04** — v1.80.1: the iPhone Home Screen bar floated ~130pt high
+  after Kevin logged his lease payment (quick log, typed, saved, closed).
+  Reproduced: v1.79.1 trusted `visualViewport.height` whenever the 100lvh
+  probe read the full screen, and after the keyboard closes iOS keeps the
+  visual viewport short for a while (fed lvh 844 / view 657 on a 790 app, the
+  1.80.0 bar ended at 657, ~130pt high, matching his screenshot). So v1.79.1
+  caused this one. Fix by rule, not by reading: the app's height is set by the
+  screen's shape. Portrait below the status bar (`status-bar-style: black`):
+  long side minus 15-80pt; with a top safe-area inset (drawn under the status
+  bar): the long side; landscape: the short side. `fits()` keeps only readings
+  in that range (lvh, innerHeight, clientHeight, visualViewport) and the tallest
+  fitting one this session per width wins (`good[k]`), so stale-short and
+  full-screen readings are both ignored; with none yet, the v1.78.3 rule. The
+  feedback email's screen line adds the top inset. `test-bnav-pin.js` rewritten
+  (31): every wrong reading seen so far, 300 random mixes, nine real sheets
+  (quick log + save, edit, add, due days, later, paid as planned, What If, app
+  lock) opened, typed in and closed while heights are wrong, small-phone
+  landscape, under-status-bar layout, Safari tab and Android untouched.
+  Assumes iPhone status bars stay within 15-80pt (20-62pt today).
+
 - **2026-12-01 (night)** — v1.80.0: California age signal (AB 1043). New `android/`
   wrapper (same package, minSdk 24 instead of 23, versionCode 100, versionName
   2.0.0) asks Play Age Signals (0.0.6, beta) for an age range where Play says a
