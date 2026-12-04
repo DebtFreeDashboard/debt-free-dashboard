@@ -5081,7 +5081,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.80.0';
+const APP_VERSION = '1.80.1';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5089,6 +5089,15 @@ const APP_VERSION = '1.80.0';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.80.1',
+    date: 'December 4, 2026',
+    name: 'Small fix',
+    whatsNew: [],
+    fixes: [
+      "On iPhone, in the app added to your Home Screen, the bottom tab bar could float above the bottom of the screen after logging a payment or typing in a form. It now always sits at the bottom."
+    ]
+  },
   {
     version: '1.80.0',
     date: 'December 1, 2026',
@@ -11817,6 +11826,7 @@ function bottomBarInfo() {
     return '\nScreen: ' + screen.width + 'x' + screen.height + ' view ' + (window.innerWidth || 0) + 'x' + (window.innerHeight || 0) +
       ' vv ' + (vv ? Math.round(vv.height) + '/' + Math.round(vv.offsetTop) : '-') +
       ' lvh ' + ((_pinBottomBar.screenH && _pinBottomBar.screenH()) || 0) +
+      ' top ' + ((_pinBottomBar.safeTop && _pinBottomBar.safeTop()) || 0) +
       '\nBar: ' + ((_pinBottomBar.log || []).join(' | ') || '-');
   } catch (e) { return ''; }
 }
@@ -17056,42 +17066,71 @@ function _pinBottomBar() {
     if (/^(checkbox|radio|range|button|submit|color|file)$/i.test(a.type || '')) return false;
     return !vv || vv.height < (window.innerHeight || 0) * 0.85;
   }
-  // v1.79.1 — Kevin, Dec 1: on the first open after an update the bar sat
-  // about a status bar's height below the screen again, so 100lvh can also
-  // read too tall. The Home Screen app sits below the status bar, so in
-  // portrait its view is always shorter than the screen: a probe reading of
-  // the full screen height is wrong, and the visible height (visualViewport)
-  // is used instead while no field is being typed in. Any shorter probe
-  // reading still wins over a stale-short view, as in v1.78.3. Readings are
-  // logged (numbers only) and added to the feedback email.
+  // v1.80.1 — one rule instead of patching each wrong reading (Kevin: Dec 1
+  // the bar opened a status bar's height too low; Dec 4, after logging a
+  // payment in a sheet, it floated ~130pt too high). iOS reports a wrong
+  // height for a while at launch and after the keyboard closes, and which
+  // reading is wrong (innerHeight, 100lvh, visualViewport) varies. But the
+  // right answer is fixed by the screen: in portrait the Home Screen app sits
+  // below the status bar (status-bar-style black), so its height is the
+  // screen's long side minus 15-80pt; with a top safe-area inset (drawn under
+  // the status bar) it is the long side itself; in landscape the status bar
+  // is hidden and it is the short side. Only readings that fit count, and the
+  // tallest one seen this session for this width is kept: a stale-short
+  // reading can't lift the bar and a full-screen one can't drop it. With no
+  // fitting reading yet (an unusual device), the v1.78.3 rule applies.
+  var topProbe = null;
+  try {
+    topProbe = document.createElement('div');
+    topProbe.setAttribute('aria-hidden', 'true');
+    topProbe.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:0;padding-top:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none;';
+    document.body.appendChild(topProbe);
+  } catch (e) { topProbe = null; }
+  function safeTop() { return topProbe ? topProbe.offsetHeight : 0; }
+  _pinBottomBar.safeTop = safeTop;
+  var shortSide = Math.min(screen.width || 0, screen.height || 0) || 0;
+  function fits(x) {
+    if (!(x > 0)) return false;
+    var w = window.innerWidth || 0;
+    if (shortSide && w > shortSide + 2) return x >= shortSide - 2 && x <= shortSide + 1;            // landscape
+    if ((_pinBottomBar.safeTop || safeTop)() > 0) return x >= longSide - 2 && x <= longSide + 1;      // under the status bar
+    return x >= longSide - 80 && x <= longSide - 15;                                                  // below the status bar
+  }
+  _pinBottomBar.fits = fits;
   function visibleH() {
     var vv = window.visualViewport;
     if (!vv || !(vv.height > 0) || Math.abs((vv.scale || 1) - 1) > 0.02) return 0;
     return Math.round(vv.height);
   }
-  _pinBottomBar.visibleH = visibleH;
-  var log = [];
+  function readings(t) {
+    return { L: (_pinBottomBar.screenH || screenH)(), ih: window.innerHeight || 0,
+             ch: document.documentElement.clientHeight || 0, V: t ? 0 : visibleH() };
+  }
+  _pinBottomBar.readings = readings;
+  var good = {}, log = [];
   _pinBottomBar.log = log;
   function place() {
     raf = 0;
     // Keyed by width: a rotation or an iPad split view is a new screen shape.
     var k = 'w' + (window.innerWidth || 0);
-    var cur = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
     var t = typing();
-    var L = (_pinBottomBar.screenH || screenH)();
-    var V = t ? 0 : (_pinBottomBar.visibleH || visibleH)();
-    var H = L;
+    var r = (_pinBottomBar.readings || readings)(t);
+    [r.L, r.ih, r.ch, r.V].forEach(function (x) { x = Math.round(x || 0); if (fits(x) && x > (good[k] || 0)) good[k] = x; });
+    var H = good[k] || 0;
     if (!H) {
-      if (!t && cur <= longSide) best[k] = Math.max(best[k] || 0, cur);
-      H = Math.max(best[k] || 0, cur);
+      var cur = Math.max(r.ih, r.ch);
+      H = r.L;
+      if (!H) {
+        if (!t && cur <= longSide) best[k] = Math.max(best[k] || 0, cur);
+        H = Math.max(best[k] || 0, cur);
+      }
     }
-    if (L && L >= longSide - 2 && V >= 300 && V < L) H = V;
     var barH = bar.offsetHeight;
     if (barH < 30) return;   // hidden (wide layout) or not laid out yet: the next event places it
     var top = Math.round(H - barH);
     if (top !== lastTop) {
       bar.style.top = top + 'px'; lastTop = top;
-      log.push([Math.round(performance.now() / 100) / 10, L, V, window.innerHeight || 0, document.documentElement.clientHeight || 0, barH, top, t ? 1 : 0].join(' '));
+      log.push([Math.round(performance.now() / 100) / 10, r.L, r.V, r.ih, r.ch, barH, top, good[k] ? 1 : 0, t ? 1 : 0].join(' '));
       if (log.length > 12) log.shift();
     }
     bar.classList.toggle('bnav-hide', t);
