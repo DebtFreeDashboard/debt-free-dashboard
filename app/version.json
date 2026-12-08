@@ -1,8 +1,9 @@
 {
-  "version": "1.80.1",
-  "releaseDate": "2026-12-04",
+  "version": "1.80.2",
+  "releaseDate": "2026-12-08",
   "releaseName": "Small fix",
   "notes": [
+    "On phones, the yellow Start with my numbers button that follows you down the example now sits above the bottom bar. It was behind the bar, so tapping its words opened What If or Wins instead.",
     "On iPhone, in the app added to your Home Screen, the bottom tab bar could float above the bottom of the screen after logging a payment or typing in a form. It now always sits at the bottom.",
     "Ready for a new California rule starting January 1: the Google Play app can now get an age range (adult or under 18) from Google Play when the law requires it. Only that is used, it stays on your phone for the session, and it is never sent to us or anyone else. Anyone under 18 sees a short note that DebtFree is made for adults."
   ]
