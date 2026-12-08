@@ -394,6 +394,23 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
 
+- **2026-12-08** — v1.80.2: on phones the example's floating "Start with my
+  numbers" button sat under the bottom bar. A tap on its left third hit the
+  bar's + (which in the example also starts the form, logged as via fab); a tap
+  on its words or right side opened What If or Wins in the example. Cause: the base `.fab-log` rule (bottom 20px) comes later in the page
+  than the phone rule (bottom 86px) and won on equal weight; true since v1.74.0
+  (Nov 18). The phone rule is now `body .fab-log`. The banner's own Start
+  button was never covered, so people could still start from there. Found while
+  breaking down `first_debt_exit` for Nov 30 to Dec 8 (GA4, 13 events, 5
+  users): every exit was on the example or on the untouched empty form, none
+  while typing or on an error; one Play user (Galaxy Z Fold4, folded 344px
+  wide) opened the form from the floating button on day one and came back three
+  times without typing. `time_band`, `focused` and `fields_filled` are still not
+  registered as custom dimensions, so whether the keyboard opened is unknown.
+  New `test-fab-above-bar.js` (13): 344 and 384px Play phones, button above the
+  bar and every tap point reaches it, tap leaves the example; desktop keeps 20px.
+  Calculators and the calc engine not rebuilt (still 1.78.2, as on main).
+
 - **2026-12-04** — v1.80.1: the iPhone Home Screen bar floated ~130pt high
   after Kevin logged his lease payment (quick log, typed, saved, closed).
   Reproduced: v1.79.1 trusted `visualViewport.height` whenever the 100lvh

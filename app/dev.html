@@ -608,7 +608,10 @@ html.bnav-pin .bnav { bottom:auto; }
   .tab-nav { display:none; }
   .bnav { display:flex; }
   .hdr-gear { display:inline-flex; }
-  .fab-log { bottom:calc(86px + env(safe-area-inset-bottom)); }
+  /* v1.80.2 — body adds weight: the base .fab-log rule (bottom: 20px) comes
+     later in the page and was winning, so on phones the example's floating
+     Start with my numbers sat under the bottom bar and taps hit the bar. */
+  body .fab-log { bottom:calc(86px + env(safe-area-inset-bottom)); }
   body:not(.is-demo) .fab-log { display:none !important; }
   .toast { bottom:calc(88px + env(safe-area-inset-bottom)); }
 }
@@ -5204,7 +5207,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.80.1';
+const APP_VERSION = '1.80.2';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5212,6 +5215,15 @@ const APP_VERSION = '1.80.1';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.80.2',
+    date: 'December 8, 2026',
+    name: 'Small fix',
+    whatsNew: [],
+    fixes: [
+      "On phones, the yellow Start with my numbers button that follows you down the example now sits above the bottom bar. It was behind the bar, so tapping its words opened What If or Wins instead."
+    ]
+  },
   {
     version: '1.80.1',
     date: 'December 4, 2026',
