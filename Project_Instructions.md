@@ -394,6 +394,25 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
 
+- **2026-12-11** — v1.80.3: no lender logos in the iPhone App Store build.
+  App Store Connect Content Rights is answered "no third-party content", and
+  App Review can reject other companies' logos, so `issuerTileHtml` draws the
+  lender's initials on its brand colour (`_issuerInitials`: the catalogue
+  `mark`, else initials of the name; white brands fall back to the debt-type
+  colour) whenever `_noBrandLogos()` (`IS_IOS_BUILD` or Capacitor platform
+  ios). Website and Play app keep the logos. The hero by-lender bar and CSV
+  were already logo-free. Privacy policy: new "The iPhone app" section (Apple
+  handles payment, reminders scheduled on the phone, Face ID handled by iOS,
+  native storage copy, no Drive backup or Clarity, matches the App Privacy
+  label) and Clarity noted as web-only. Test: `tools/test-ios-no-logos.js`
+  (16; both debt views, iPhone and web). Full suite: same 5 old failures as
+  main (amort, money, privacy, play, calculators), none new. Same evening, App
+  Store Connect listing saved: name "DebtFree: Debt Payoff Tracker", subtitle,
+  promotional text, description (Premium list checked against the code),
+  keywords, support/marketing URLs, copyright, review notes, sign-in not
+  required. Still needed: review contact phone + email (Kevin), iPhone
+  screenshots, IAP review screenshot, build 2 from K-Mac.
+
 - **2026-12-08** — v1.80.2: on phones the example's floating "Start with my
   numbers" button sat under the bottom bar. A tap on its left third hit the
   bar's + (which in the example also starts the form, logged as via fab); a tap
