@@ -5207,7 +5207,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.80.2';
+const APP_VERSION = '1.80.3';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5215,6 +5215,15 @@ const APP_VERSION = '1.80.2';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.80.3',
+    date: 'December 11, 2026',
+    name: 'Small update',
+    whatsNew: [],
+    fixes: [
+      "Behind the scenes, getting ready for an iPhone app from the App Store. Nothing changes in the web app or the Google Play app."
+    ]
+  },
   {
     version: '1.80.2',
     date: 'December 8, 2026',
@@ -9043,12 +9052,38 @@ function issuerOptionsHtml() {
 
 // Tile shown beside a debt's name. No issuer = the debt's initial on a
 // neutral tile tinted by type, so a list stays visually even.
+// v1.80.3 — the iPhone App Store build shows no lender logos: Apple's
+// Content Rights answer for the app is "no third-party content", and App
+// Review can reject other companies' logos. There each lender gets its
+// initials on its brand colour instead (the style already used for lenders
+// with no logo). The website and the Play app keep the logos.
+function _noBrandLogos() {
+  try {
+    if (typeof IS_IOS_BUILD !== 'undefined' && IS_IOS_BUILD) return true;
+    var C = window.Capacitor;
+    return !!(C && typeof C.getPlatform === 'function' && C.getPlatform() === 'ios');
+  } catch (e) { return false; }
+}
+function _issuerInitials(i) {
+  if (i.mark) return i.mark;
+  var w = String(i.name || '').replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/)
+    .filter(function (x) { return x && !/^(of|the|and)$/i.test(x); });
+  if (!w.length) return '?';
+  if (w.length >= 2) return (w[0].charAt(0) + w[1].charAt(0)).toUpperCase();
+  return w[0].charAt(0).toUpperCase() + w[0].charAt(1).toLowerCase();
+}
 function issuerTileHtml(d, size) {
   var cls = 'iss-tile' + (size === 'sm' ? ' iss-sm' : (size === 'xs' ? ' iss-xs' : ''));
   var i = ISSUER_BY_ID[d && d.issuer];
   if (!i) {
     var ch = String((d && d.name) || '?').trim().charAt(0).toUpperCase() || '?';
     return '<span class="' + cls + ' iss-none debt-type-' + badgeClass(d && d.type).replace('badge-', '') + '" aria-hidden="true">' + escapeHtml(ch) + '</span>';
+  }
+  if (_noBrandLogos()) {
+    var mk = _issuerInitials(i);
+    var bgc = (i.brand && !/^#f{6}$/i.test(i.brand)) ? i.brand : typeColor(d.type);
+    return '<span class="' + cls + '" style="background:' + bgc + ';color:#fff" title="' + escapeHtml(i.name) + '" role="img" aria-label="' + escapeHtml(i.name) + '">' +
+      '<span class="iss-mark' + (mk.length >= 4 ? ' iss-mark-long' : (mk.length === 3 ? ' iss-mark-3' : '')) + '">' + escapeHtml(mk) + '</span></span>';
   }
   var light = /^#f{6}$/i.test(i.bg) && !i.full;
   var style = 'background:' + i.bg + ';color:' + i.fg;
