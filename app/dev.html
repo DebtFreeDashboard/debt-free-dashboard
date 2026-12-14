@@ -1760,6 +1760,25 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
   }
 
   .btn-full { width: 100%; margin-top: 12px; padding: 14px; font-size: 0.9rem; }
+  /* v1.80.4 — deleted-debts card and delete-debt confirm */
+  .orphan-card { border-color: rgba(var(--problem-rgb),0.35); padding: 16px 18px; }
+  .orphan-card .oc-head { display: flex; gap: 12px; align-items: flex-start; }
+  .orphan-card .oc-icon { flex: 0 0 22px; height: 22px; border-radius: 50%; background: rgba(var(--problem-rgb),0.14); color: var(--accent3); font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; }
+  .orphan-card .oc-title { font-weight: 700; color: var(--text); font-size: 0.92rem; line-height: 1.35; }
+  .orphan-card .oc-text { color: var(--text-muted); font-size: 0.82rem; line-height: 1.45; margin-top: 4px; }
+  .orphan-card .oc-toggle { background: none; border: none; padding: 10px 0 0 34px; color: var(--accent4); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+  .orphan-card .oc-list { list-style: none; margin: 10px 0 0; padding: 0 4px 0 0; max-height: 40vh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; border-top: 1px solid var(--border); }
+  .orphan-card .oc-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.82rem; }
+  .orphan-card .oc-l-name { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .orphan-card .oc-l-amt { color: var(--text); font-variant-numeric: tabular-nums; }
+  .orphan-card .oc-l-sub { grid-column: 1 / -1; color: var(--text-muted); font-size: 0.74rem; }
+  .orphan-card .oc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .orphan-card .oc-actions .btn { font-size: 0.76rem; padding: 9px 14px; }
+  .orphan-card .oc-confirm p { margin: 12px 0 0; font-size: 0.82rem; line-height: 1.45; color: var(--text); }
+  .dd-body { margin: 0 0 16px; font-size: 0.9rem; line-height: 1.5; color: var(--text); }
+  .dd-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .dd-actions .btn { font-size: 0.8rem; padding: 10px 16px; }
+
 
   /* ─── DEBT LIST ─── */
   .debt-list { display: flex; flex-direction: column; gap: 10px; }
@@ -3558,6 +3577,10 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
       <a class="demo-banner-play android-web-only" data-play-badge="app_demo" href="https://play.google.com/store/apps/details?id=com.mydebtdashboard.app&amp;referrer=utm_source%3Dmydebtdashboard%26utm_medium%3Dbadge%26utm_campaign%3Dapp_demo" target="_blank" rel="noopener"><img src="/assets/badges/google-play-badge.png" alt="Get it on Google Play" width="104" height="40"><span>On Android? Get the app.</span></a>
     </div>
 
+    <!-- v1.80.4 — payments or lump sums left over from deleted debts.
+         Filled by renderOrphanCard(); a normal card in the page flow. -->
+    <div class="card orphan-card" id="orphan-card" hidden role="region" aria-label="Entries for deleted debts"></div>
+
     <!-- v1.48.0 — the hero. Total Owed alone at the top, with Debt-Free
          Progress folded into the same card: the balance and the progress
          against that balance are one fact, and saying it in two cards is what
@@ -5207,7 +5230,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.80.3';
+const APP_VERSION = '1.80.4';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5215,6 +5238,16 @@ const APP_VERSION = '1.80.3';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.80.4',
+    date: 'December 13, 2026',
+    name: 'Small fix',
+    whatsNew: [],
+    fixes: [
+      "Payments left over from a deleted debt now show as one short card at the top of Home, with the full list behind Show details. Before, the list could fill the whole screen on a phone and cover the top bar.",
+      "Deleting a debt that has payments logged now asks first, and removes its payment history with it, so nothing is left behind."
+    ]
+  },
   {
     version: '1.80.3',
     date: 'December 11, 2026',
@@ -11070,10 +11103,52 @@ function renderAddSession() {
 // ═══════════════════════════════════════════
 //  REMOVE DEBT
 // ═══════════════════════════════════════════
+// v1.80.4 — a debt with payments or lump sums asks first, and deleting it
+// takes that history with it. Before, the debt went and its payments stayed,
+// pointing at nothing (the "deleted debts" card). A debt with no history
+// still deletes in one tap, as before.
+function _debtHistory(id) {
+  return {
+    payments: payments.filter(function (p) { return p.debtId === id; }),
+    lumps: lumpSums.filter(function (l) { return l.debtId === id; })
+  };
+}
 function removeDebt(id) {
+  var h = _debtHistory(id);
+  if (h.payments.length || h.lumps.length) { openDeleteDebt(id, h); return; }
+  _removeDebtNow(id);
+}
+function _removeDebtNow(id) {
   debts = debts.filter(d => d.id !== id);
+  payments = payments.filter(function (p) { return p.debtId !== id; });
+  lumpSums = lumpSums.filter(function (l) { return l.debtId !== id; });
+  accruals = accruals.filter(function (a) { return a.debtId !== id; });
+  adjustments = adjustments.filter(function (a) { return a.debtId !== id; });
   if (typeof _resetRedistDismiss === 'function') _resetRedistDismiss();
   save(); render();
+}
+var _delDebtId = null;
+function openDeleteDebt(id, h) {
+  var d = debts.find(function (x) { return x.id === id; });
+  var m = document.getElementById('delete-debt-modal');
+  if (!d || !m) { _removeDebtNow(id); return; }
+  _delDebtId = id;
+  h = h || _debtHistory(id);
+  document.getElementById('dd-title').textContent = 'Delete ' + d.name + '?';
+  document.getElementById('dd-body').textContent = 'Its payment history goes with it: ' + _orphanCounts(h)
+    + '. Your other debts aren\u2019t changed. A backup made before now still has them.';
+  m.classList.remove('hidden');
+}
+function closeDeleteDebt(evt) {
+  if (evt && evt.currentTarget && evt.target !== evt.currentTarget) return;
+  var m = document.getElementById('delete-debt-modal');
+  if (m) m.classList.add('hidden');
+  _delDebtId = null;
+}
+function confirmDeleteDebt() {
+  var id = _delDebtId;
+  closeDeleteDebt();
+  if (id != null) _removeDebtNow(id);
 }
 
 // ═══════════════════════════════════════════
@@ -14713,6 +14788,7 @@ function render() {
   renderPaymentLog();
   renderMilestones();
   populateDebtSelects();
+  try { renderOrphanCard(); } catch (e) {}   // v1.80.4
   populateLumpDebtSelect();
   applyPremiumState();     // v1.13.0 — show/hide gated features + teasers
   applyDataCardVisibility(); // v1.14.0 — cash-flow + roadmap cards/teasers
@@ -22900,71 +22976,88 @@ function initDragDrop() {
 }
 
 // ═══════════════════════════════════════════
-//  INTEGRITY BANNER  (added in v1.3.9)
+//  INTEGRITY CARD  (v1.3.9 banner, reworked v1.80.4)
 // ═══════════════════════════════════════════
-// Surfaces orphan lumpSums / payments to the user with two actions:
-//   - "Remove orphans" → filters them out, saves, re-renders
-//   - "Keep & dismiss" → hides the banner for this session only;
-//                        it returns on next load until resolved.
-function showOrphanBanner() {
-  const orphans = findOrphans();
-  if (!orphans.lumps.length && !orphans.payments.length) return;
-  // Don't double-render
-  if (document.getElementById('orphan-banner')) return;
-
-  const lumpDesc = orphans.lumps.map(function(l) {
-    return escapeHtml(l.debtName) + ' $' + (l.amount || 0).toFixed(2) + ' (' + l.date + ')';
-  }).join(', ');
-  const payDesc  = orphans.payments.map(function(p) {
-    return escapeHtml(p.debtName) + ' $' + (p.amount || 0).toFixed(2) + ' (' + p.date + ')';
-  }).join(', ');
-
-  const parts = [];
-  if (orphans.lumps.length)    parts.push(orphans.lumps.length + ' lump sum' + (orphans.lumps.length>1?'s':'') + ': ' + lumpDesc);
-  if (orphans.payments.length) parts.push(orphans.payments.length + ' payment' + (orphans.payments.length>1?'s':'') + ': ' + payDesc);
-
-  const banner = document.createElement('div');
-  banner.id = 'orphan-banner';
-  banner.style.cssText = 'position:sticky;top:0;z-index:100;background:#3a1a1a;border-bottom:1px solid rgba(var(--problem-rgb),0.4);padding:12px 16px;color:#f0d4d4;font-family:Sora,sans-serif;font-size:0.85rem;line-height:1.4;';
-  // Build DOM nodes (no innerHTML interpolation of debt names — XSS-safe)
-  const title = document.createElement('div');
-  title.style.cssText = 'font-weight:700;margin-bottom:6px;color:#ff9090;';
-  title.textContent = '⚠ We found data referencing deleted debts';
-  const detail = document.createElement('div');
-  detail.style.cssText = 'margin-bottom:10px;color:#d8b8b8;';
-  detail.textContent = parts.join(' — ');
-  const explain = document.createElement('div');
-  explain.style.cssText = 'margin-bottom:12px;font-size:0.78rem;color:#b89898;';
-  explain.textContent = 'These were inflating your projections. Remove them to see accurate Freedom Date and Interest Saved numbers.';
-  const actions = document.createElement('div');
-  actions.style.cssText = 'display:flex;gap:8px;';
-  const removeBtn = document.createElement('button');
-  removeBtn.className = 'btn';
-  removeBtn.style.cssText = 'background:var(--hl);color:var(--on-hl);border:none;padding:8px 14px;border-radius:6px;font-family:inherit;font-size:0.75rem;font-weight:700;cursor:pointer;';
-  removeBtn.textContent = 'Remove orphans';
-  removeBtn.onclick = function() {
-    const validIds = new Set(debts.map(function(d) { return d.id; }));
-    lumpSums = lumpSums.filter(function(l) { return validIds.has(l.debtId); });
-    payments = payments.filter(function(p) { return validIds.has(p.debtId); });
-    save();
-    render();
-    banner.remove();
-  };
-  const dismissBtn = document.createElement('button');
-  dismissBtn.className = 'btn';
-  dismissBtn.style.cssText = 'background:transparent;color:#d8b8b8;border:1px solid rgba(216,184,184,0.3);padding:8px 14px;border-radius:6px;font-family:inherit;font-size:0.75rem;cursor:pointer;';
-  dismissBtn.textContent = 'Keep & dismiss';
-  dismissBtn.onclick = function() { banner.remove(); };
-  actions.appendChild(removeBtn);
-  actions.appendChild(dismissBtn);
-  banner.appendChild(title);
-  banner.appendChild(detail);
-  banner.appendChild(explain);
-  banner.appendChild(actions);
-
-  // Insert at top of <body>
-  document.body.insertBefore(banner, document.body.firstChild);
+// Payments and lump sums whose debt no longer exists. Until v1.80.4 this was
+// a sticky banner inserted above the header that listed every entry in full;
+// with a real payment history (a restored backup, then every debt deleted)
+// it grew taller than a phone screen and pinned itself over the page. Now it
+// is a normal card at the top of Home: one summary line, the list behind
+// "Show details" in a scrolling box, and removal behind a confirm step.
+// "Keep for now" hides it for the browser session (sessionStorage).
+var _ORPHAN_KEEP = 'debtfree_orphan_keep';
+function _orphanCounts(o) {
+  var parts = [];
+  if (o.payments.length) parts.push(o.payments.length + (o.payments.length === 1 ? ' payment' : ' payments'));
+  if (o.lumps.length) parts.push(o.lumps.length + (o.lumps.length === 1 ? ' planned lump sum' : ' planned lump sums'));
+  return parts.join(' and ');
 }
+function _orphanTotal(o) { return o.payments.length + o.lumps.length; }
+function renderOrphanCard() {
+  var card = document.getElementById('orphan-card');
+  if (!card) return;
+  var o = (typeof _demoMode !== 'undefined' && _demoMode) ? { lumps: [], payments: [] } : findOrphans();
+  var kept = false;
+  try { kept = sessionStorage.getItem(_ORPHAN_KEEP) === '1'; } catch (e) {}
+  if (!_orphanTotal(o) || kept) { card.hidden = true; card.innerHTML = ''; return; }
+  var n = _orphanTotal(o);
+  var nDebts = new Set(o.payments.map(function (p) { return p.debtId; }).concat(o.lumps.map(function (l) { return l.debtId; }))).size;
+  var rows = o.payments.map(function (p) { return { name: p.debtName, amt: p.amount, date: p.date, kind: p.pending ? 'Scheduled payment' : 'Payment' }; })
+    .concat(o.lumps.map(function (l) { return { name: l.debtName, amt: l.amount, date: l.date, kind: 'Planned lump sum' }; }))
+    .sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+  var list = rows.map(function (r) {
+    return '<li><span class="oc-l-name">' + escapeHtml(r.name || 'Deleted debt') + '</span>'
+      + '<span class="oc-l-amt">' + fmtDec(Number(r.amt) || 0) + '</span>'
+      + '<span class="oc-l-sub">' + escapeHtml(r.kind) + (r.date ? ' &middot; ' + escapeHtml(r.date) : '') + '</span></li>';
+  }).join('');
+  var open = card.getAttribute('data-open') === '1';
+  var confirming = card.getAttribute('data-confirm') === '1';
+  card.innerHTML =
+    '<div class="oc-head"><span class="oc-icon" aria-hidden="true">!</span>'
+    + '<div><div class="oc-title">' + _orphanCounts(o) + (n === 1 ? ' belongs' : ' belong') + (nDebts > 1 ? ' to deleted debts' : ' to a deleted debt') + '</div>'
+    + '<div class="oc-text">' + (n === 1 ? 'It isn&rsquo;t' : 'They aren&rsquo;t') + ' linked to any debt in your plan. Payments for deleted debts still count in your total paid.</div></div></div>'
+    + '<button type="button" class="oc-toggle" aria-expanded="' + (open ? 'true' : 'false') + '" onclick="orphanToggle()">' + (open ? 'Hide details' : 'Show details') + '</button>'
+    + (open ? '<ul class="oc-list" tabindex="0" aria-label="Entries for deleted debts">' + list + '</ul>' : '')
+    + (confirming
+      ? '<div class="oc-confirm" role="group" aria-label="Confirm removal"><p>Remove ' + (n === 1 ? 'this entry' : 'these ' + n + ' entries') + ' from the payment log on this device? Your debts aren&rsquo;t changed. A backup made before now still has ' + (n === 1 ? 'it' : 'them') + '.</p>'
+        + '<div class="oc-actions"><button type="button" class="btn btn-danger oc-yes" onclick="orphanRemove()">Yes, remove</button>'
+        + '<button type="button" class="btn btn-ghost" onclick="orphanConfirm(false)">Cancel</button></div></div>'
+      : '<div class="oc-actions"><button type="button" class="btn btn-ghost oc-rm" onclick="orphanConfirm(true)">' + (n === 1 ? 'Remove this entry' : 'Remove these entries') + '</button>'
+        + '<button type="button" class="btn btn-ghost" onclick="orphanKeep()">Keep for now</button></div>');
+  card.hidden = false;
+}
+function orphanToggle() {
+  var c = document.getElementById('orphan-card'); if (!c) return;
+  c.setAttribute('data-open', c.getAttribute('data-open') === '1' ? '0' : '1');
+  renderOrphanCard();
+}
+function orphanConfirm(on) {
+  var c = document.getElementById('orphan-card'); if (!c) return;
+  c.setAttribute('data-confirm', on ? '1' : '0');
+  renderOrphanCard();
+}
+function orphanKeep() {
+  try { sessionStorage.setItem(_ORPHAN_KEEP, '1'); } catch (e) {}
+  renderOrphanCard();
+}
+// Removes everything that still points at a deleted debt, including the
+// interest accruals and balance corrections behind it (never shown, but they
+// would otherwise stay in monthly recaps). Goes through save(), so sync
+// records each removal as a tombstone.
+function orphanRemove() {
+  var o = findOrphans(), n = _orphanTotal(o);
+  var ids = new Set(debts.map(function (d) { return d.id; }));
+  lumpSums = lumpSums.filter(function (l) { return ids.has(l.debtId); });
+  payments = payments.filter(function (p) { return ids.has(p.debtId); });
+  accruals = accruals.filter(function (a) { return ids.has(a.debtId); });
+  adjustments = adjustments.filter(function (a) { return a.debtId == null || ids.has(a.debtId); });
+  var c = document.getElementById('orphan-card');
+  if (c) { c.setAttribute('data-confirm', '0'); c.setAttribute('data-open', '0'); }
+  save(); render();
+  try { _infoToast(n === 1 ? 'Removed 1 entry.' : 'Removed ' + n + ' entries.'); } catch (e) {}
+}
+// Kept for anything that still calls the old name.
+function showOrphanBanner() { renderOrphanCard(); }
 
 // ═══════════════════════════════════════════
 //  INIT
@@ -23068,8 +23161,8 @@ try { _bootAuto = processAutopay(); } catch (e) { _bootAuto = []; }
 if (_bootDue || _bootAcc || _bootAuto.length) render();
 if (_bootAuto.length) setTimeout(function () { try { _autopayToast(_bootAuto); } catch (e) {} }, 1500);
 
-// Integrity check — surface any orphan lumps/payments before they cause confusion
-showOrphanBanner();
+// Integrity check — payments or lump sums left over from deleted debts
+renderOrphanCard();
 
 // Initialize What If sliders with cross-platform events
 initWiSliders();
@@ -23483,6 +23576,19 @@ if (isInStandaloneMode() ||
      balance elsewhere be reclassified, instead of being counted as a debt you
      beat. Fixes historical data too: the only way to record a transfer used to
      be "log a payoff", which inflated progress and fired a false celebration. -->
+<div class="modal-overlay hidden" id="delete-debt-modal" onclick="closeDeleteDebt(event)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dd-title" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 id="dd-title">Delete debt?</h3>
+      <button class="modal-close" onclick="closeDeleteDebt()" aria-label="Close">&times;</button>
+    </div>
+    <p id="dd-body" class="dd-body"></p>
+    <div class="dd-actions">
+      <button type="button" class="btn btn-ghost" onclick="closeDeleteDebt()">Cancel</button>
+      <button type="button" class="btn btn-danger dd-yes" onclick="confirmDeleteDebt()">Delete debt and history</button>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay hidden" id="closed-debt-modal" onclick="closeClosedDebtModal(event)">
   <div class="modal" onclick="event.stopPropagation()">
     <div class="modal-header">

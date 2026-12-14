@@ -394,6 +394,29 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
 
+- **2026-12-13** — v1.80.4: deleted-debt leftovers. Found on the iPhone app
+  (request written on K-Mac): a restored backup, then every debt deleted,
+  left 40+ payments pointing at no debt, and the v1.3.9 integrity banner
+  (`position:sticky; top:0; z-index:100`, inserted as the first child of
+  `<body>`) listed each one, grew taller than the screen and pushed the
+  sticky header down. Now `renderOrphanCard()` fills `#orphan-card`, a normal
+  card at the top of Home (after the demo banner): one summary line ("N
+  payments and N planned lump sums belong to deleted debts"; payments for
+  deleted debts still count in `totalPaid()` via `payInPlan`), Show details
+  (list, newest first, max-height 40vh, scrolls), Remove these entries →
+  confirm (`orphanRemove()` also drops orphan accruals and adjustments; via
+  `save()`, so sync tombstones them) and Keep for now (sessionStorage
+  `debtfree_orphan_keep`, back next launch). Also called from `render()`, so
+  an import shows it at once; never during the example. `showOrphanBanner()`
+  remains as an alias. At the source: `removeDebt(id)` used to delete in one
+  tap and leave the debt's payments behind; a debt with payments or lump sums
+  now opens `#delete-debt-modal` ("Delete X? Its payment history goes with
+  it: …", Cancel / Delete debt and history) and `_removeDebtNow()` removes the
+  debt with its payments, lump sums, accruals and adjustments. A debt with no
+  history still deletes in one tap. Test: `tools/test-orphan-card.js` (37:
+  400px phone, desktop, Home Screen layout, header stays at top on scroll,
+  details box, confirm/cancel, keep, delete flow, escaping, example screen).
+
 - **2026-12-11** — v1.80.3: no lender logos in the iPhone App Store build.
   App Store Connect Content Rights is answered "no third-party content", and
   App Review can reject other companies' logos, so `issuerTileHtml` draws the
