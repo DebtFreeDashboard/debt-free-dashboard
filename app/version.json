@@ -1,11 +1,12 @@
 {
-  "version": "1.80.3",
-  "releaseDate": "2026-12-11",
-  "releaseName": "Small update",
+  "version": "1.80.4",
+  "releaseDate": "2026-12-13",
+  "releaseName": "Small fix",
   "notes": [
+    "Payments left over from a deleted debt now show as one short card at the top of Home, with the full list behind Show details. Before, the list could fill the whole screen on a phone and cover the top bar.",
+    "Deleting a debt that has payments logged now asks first, and removes its payment history with it, so nothing is left behind.",
     "Behind the scenes, getting ready for an iPhone app from the App Store. Nothing changes in the web app or the Google Play app.",
     "On phones, the yellow Start with my numbers button that follows you down the example now sits above the bottom bar. It was behind the bar, so tapping its words opened What If or Wins instead.",
-    "On iPhone, in the app added to your Home Screen, the bottom tab bar could float above the bottom of the screen after logging a payment or typing in a form. It now always sits at the bottom.",
-    "Ready for a new California rule starting January 1: the Google Play app can now get an age range (adult or under 18) from Google Play when the law requires it. Only that is used, it stays on your phone for the session, and it is never sent to us or anyone else. Anyone under 18 sees a short note that DebtFree is made for adults."
+    "On iPhone, in the app added to your Home Screen, the bottom tab bar could float above the bottom of the screen after logging a payment or typing in a form. It now always sits at the bottom."
   ]
 }
