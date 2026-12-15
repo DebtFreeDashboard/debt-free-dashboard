@@ -394,6 +394,32 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
 
+- **2026-12-15** — v1.80.5. (1) iPhone Home Screen bar ~68pt high after
+  logging a payment from +. Kevin's feedback email (the `_pinBottomBar.log`
+  from v1.79.1 paid off): app 812 on a 874 screen, the bar PLACED for 812
+  (`good` set, top 720), but `visualViewport` stuck at 744/0 after the keyboard
+  closed and iOS DREW the bar 68pt higher, the exact gap. A known iOS 26 bug
+  (WebKit 297779, Apple forums 800125): fixed elements follow a stale visual
+  viewport. `lagOf()` adds the gap (`innerHeight - (vv.offsetTop + vv.height)`,
+  only when not typing, not zoomed and 5-220pt; bigger gaps are a keyboard or
+  picker) to the bar's `top`, so iOS draws it at the bottom; it drops back to 0
+  when the viewport recovers. `readings()` gains `O` (vv offsetTop); the log
+  gains O and lag. Dec 4's case (innerHeight stale too) has no gap and is
+  unchanged. `test-bnav-pin.js` (37) now checks where iOS would draw the bar
+  (placed minus the gap) and adds the Dec 15 readings. Not reproducible off the
+  device: if it recurs, Send feedback again; the log shows the lag used.
+  (2) `trueCostOf()`: inPromo compared the exact end date while
+  `accrualRateFor()` runs a promo through its end month, and `laterApr` was
+  read ON the end date (still 0%). Every trap warning said "jumps to 0% (about
+  $0.00/day)", the "includes the jump" note never showed, and a promo that
+  ended earlier this month returned `perDayAfter: null`, which `fmtDec` threw
+  on and stopped `render()` (found when test-primary.json's Furniture promo
+  reached its Dec 15 end). Now both use the month rule (later rate from the
+  1st of the next month) and `fmtDec` never throws. Two directive phrases in
+  those warnings ("Pay this down before then", "Every extra dollar here
+  counts") made neutral. New `tools/test-promo-month.js` (8: ends from 40 days
+  ago to 40 ahead, both tiers).
+
 - **2026-12-13** — v1.80.4: deleted-debt leftovers. Found on the iPhone app
   (request written on K-Mac): a restored backup, then every debt deleted,
   left 40+ payments pointing at no debt, and the v1.3.9 integrity banner

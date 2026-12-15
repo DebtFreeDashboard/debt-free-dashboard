@@ -14,6 +14,11 @@
  * _pinBottomBar.readings: every wrong reading seen so far, random mixes of
  * them, and real sheets opened, typed in and closed while they are wrong.
  * The phone: screen 390x844, the app 390x790 below a 54pt status bar.
+ *
+ * v1.80.5: iOS 26 can also DRAW the bar higher than placed, by the gap
+ * between the app and a stale visual viewport (Dec 15: 812 vs 744, 68pt).
+ * Chromium draws where placed, so checks compare where iOS would draw it:
+ * placed bottom minus that gap (lagOf, the same rule the app uses).
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -50,12 +55,14 @@ async function open(b, ua, standalone, vp, scr) {
 const bar = p => p.evaluate(() => { const e = document.querySelector('.bnav'); const r = e.getBoundingClientRect(); return { bottom: Math.round(r.bottom), pin: document.documentElement.classList.contains('bnav-pin'), hidden: e.classList.contains('bnav-hide') }; });
 // Feed iOS-style readings, then fire the events a real phone would.
 const feed = (p, r) => p.evaluate(r => {
-  _pinBottomBar.readings = function (t) { return { L: r.L, ih: r.ih, ch: r.ch, V: t ? 0 : r.V }; };
+  _pinBottomBar.readings = function (t) { return { L: r.L, ih: r.ih, ch: r.ch, V: t ? 0 : r.V, O: r.O || 0 }; };
   ['resize', 'scroll'].forEach(ev => window.dispatchEvent(new Event(ev)));
   document.dispatchEvent(new Event('focusout'));
   _pinBottomBar.place();
 }, r);
 const real = p => p.evaluate(() => { delete _pinBottomBar.readings; _pinBottomBar.place(); });
+// Where iOS 26 draws a fixed bar: its placed bottom, raised by the stale gap.
+const gapOf = r => { if (!(r.V > 0) || !(r.ih > 0)) return 0; const g = Math.round(r.ih - (r.V + (r.O || 0))); return g > 4 && g <= 220 ? g : 0; };
 
 // Wrong readings seen on Kevin's iPhone (scaled to this 844pt screen) or modelled from them.
 const BAD = {
@@ -78,7 +85,8 @@ const BAD = {
     for (const [name, r] of Object.entries(BAD)) {
       await feed(page, r); await page.waitForTimeout(120);
       a = await bar(page);
-      check('wrong reading — ' + name + ': bar stays at the bottom', a.bottom === VIEW && !a.hidden, JSON.stringify(a));
+      const drawn = a.bottom - gapOf(r);
+      check('wrong reading — ' + name + ': bar drawn at the bottom', drawn === VIEW && !a.hidden, JSON.stringify(Object.assign(a, { drawn })));
     }
     // Random mixes of every wrong value, 300 placements in a row.
     const bad = await page.evaluate(vals => {
@@ -89,11 +97,32 @@ const BAD = {
         const r = { L: pick(), ih: pick(), ch: pick(), V: pick() };
         _pinBottomBar.readings = () => r; _pinBottomBar.place();
         const b = Math.round(document.querySelector('.bnav').getBoundingClientRect().bottom);
-        if (b !== 790) out.push({ r, b });
+        const g = Math.round(r.ih - r.V); const gap = r.V > 0 && r.ih > 0 && g > 4 && g <= 220 ? g : 0;
+        if (b - gap !== 790) out.push({ r, b, gap });
       }
       return out;
     }, [0, 480, 600, 620, 657, 700, 740, 770, 790, 844]);
-    check('300 random mixes of wrong readings: bar never leaves the bottom', bad.length === 0, JSON.stringify(bad.slice(0, 3)));
+    check('300 random mixes of wrong readings: bar always drawn at the bottom', bad.length === 0, JSON.stringify(bad.slice(0, 3)));
+    // Dec 15 (v1.80.5), scaled to this phone: app right (790), visual viewport
+    // stuck 68pt short after the keyboard. Placed 68 lower, so iOS draws it at
+    // the bottom; back to normal once the viewport recovers.
+    await feed(page, { L: 844, ih: 790, ch: 790, V: 722 }); await page.waitForTimeout(120);
+    let d = await bar(page);
+    check('Dec 15: stale visual viewport (68pt): placed 68 lower, drawn at the bottom', d.bottom === VIEW + 68 && !d.hidden, JSON.stringify(d));
+    check('Dec 15: the feedback email logs the gap', /\b0 68$/.test(await page.evaluate(() => _pinBottomBar.log[_pinBottomBar.log.length - 1])), await page.evaluate(() => _pinBottomBar.log.slice(-1)[0]));
+    await feed(page, { L: 844, ih: 790, ch: 790, V: 790 }); await page.waitForTimeout(120);
+    check('viewport recovers: bar placed back at the bottom', (await bar(page)).bottom === VIEW);
+    await feed(page, { L: 844, ih: 790, ch: 790, V: 722, O: 0 });
+    await page.evaluate(() => { const i = document.createElement('input'); i.id = '__t'; document.body.appendChild(i); i.focus(); _pinBottomBar.readings = t => ({ L: 844, ih: 790, ch: 790, V: t ? 0 : 450 }); _pinBottomBar.place(); });
+    d = await bar(page);
+    check('typing (keyboard up): readings while typing never shift the bar', d.bottom === VIEW, JSON.stringify(d));
+    await page.evaluate(() => { document.getElementById('__t').remove(); });
+    await feed(page, { L: 844, ih: 790, ch: 790, V: 450 }); await page.waitForTimeout(120);
+    d = await bar(page);
+    check('a keyboard-sized gap (340pt) with nothing focused: not treated as the bug', d.bottom === VIEW, JSON.stringify(d));
+    await page.evaluate(() => { window.__vvScale = true; });
+    await feed(page, { L: 844, ih: 790, ch: 790, V: 760, O: 20 }); await page.waitForTimeout(120);
+    check('offsetTop counted: 790 - (760 + 20) = 10pt gap', (await bar(page)).bottom === VIEW + 10);
     await real(page);
     // The phone's real sheets: open, type, close while iOS reports wrong heights.
     const FLOWS = [
