@@ -109,6 +109,7 @@ const BAD = {
     await feed(page, { L: 844, ih: 790, ch: 790, V: 722 }); await page.waitForTimeout(120);
     let d = await bar(page);
     check('Dec 15: stale visual viewport (68pt): placed 68 lower, drawn at the bottom', d.bottom === VIEW + 68 && !d.hidden, JSON.stringify(d));
+    check('Home Screen app: no rubber-band on the page (html and body overscroll none)', await page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY === 'none' && getComputedStyle(document.body).overscrollBehaviorY === 'none'));
     check('Dec 15: the feedback email logs the gap', /\b0 68$/.test(await page.evaluate(() => _pinBottomBar.log[_pinBottomBar.log.length - 1])), await page.evaluate(() => _pinBottomBar.log.slice(-1)[0]));
     await feed(page, { L: 844, ih: 790, ch: 790, V: 790 }); await page.waitForTimeout(120);
     check('viewport recovers: bar placed back at the bottom', (await bar(page)).bottom === VIEW);
@@ -198,6 +199,7 @@ const BAD = {
     const { ctx, page } = await open(b, IOS, false, { width: 390, height: 844 }, { width: 390, height: 844 });
     const a = await bar(page);
     check('iPhone Safari tab: plain CSS, not pinned by script', !a.pin && a.bottom === 844, JSON.stringify(a));
+    check('iPhone Safari tab: keeps its rubber-band', await page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY) === 'auto');
     check('Safari tab: no screen numbers in the feedback email', await page.evaluate(() => bottomBarInfo() === ''));
     await ctx.close();
   }

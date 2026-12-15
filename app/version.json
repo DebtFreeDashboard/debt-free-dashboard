@@ -1,12 +1,12 @@
 {
-  "version": "1.80.5",
+  "version": "1.80.6",
   "releaseDate": "2026-12-15",
   "releaseName": "Small fix",
   "notes": [
+    "On iPhone, in the app added to your Home Screen, pulling past the top of the page no longer drags the whole screen down. The top and bottom bars stay where they are.",
     "On iPhone, in the app added to your Home Screen, the bottom tab bar could sit too high after logging a payment. iOS sometimes keeps a wrong screen size after the keyboard closes; the app now allows for it.",
     "Debt cards with a 0% promo now show the rate that starts when the promo ends. They said it jumps to 0%, and a promo that ended earlier this month could stop the page from loading.",
     "Payments left over from a deleted debt now show as one short card at the top of Home, with the full list behind Show details. Before, the list could fill the whole screen on a phone and cover the top bar.",
-    "Deleting a debt that has payments logged now asks first, and removes its payment history with it, so nothing is left behind.",
-    "Behind the scenes, getting ready for an iPhone app from the App Store. Nothing changes in the web app or the Google Play app."
+    "Deleting a debt that has payments logged now asks first, and removes its payment history with it, so nothing is left behind."
   ]
 }
