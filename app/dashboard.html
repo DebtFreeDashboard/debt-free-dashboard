@@ -5107,7 +5107,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.80.4';
+const APP_VERSION = '1.80.5';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5115,6 +5115,16 @@ const APP_VERSION = '1.80.4';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.80.5',
+    date: 'December 15, 2026',
+    name: 'Small fix',
+    whatsNew: [],
+    fixes: [
+      "On iPhone, in the app added to your Home Screen, the bottom tab bar could sit too high after logging a payment. iOS sometimes keeps a wrong screen size after the keyboard closes; the app now allows for it.",
+      "Debt cards with a 0% promo now show the rate that starts when the promo ends. They said it jumps to 0%, and a promo that ended earlier this month could stop the page from loading."
+    ]
+  },
   {
     version: '1.80.4',
     date: 'December 13, 2026',
@@ -7638,7 +7648,7 @@ function fmt(n) {
   return '$' + n.toFixed(0);
 }
 
-function fmtDec(n) { return '$' + n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fmtDec(n) { n = Number(n); if (!isFinite(n)) n = 0; return '$' + n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }   // v1.80.5: never throws on a missing number
 
 // v1.73.0 — the headline figures (Total Owed, the paid-off ring and bar,
 // progress %, Interest/mo, recaps, share cards, progress wins) describe the
@@ -8829,9 +8839,18 @@ function trueCostOf(debt) {
   const perDay = bal * (curApr / 100 / 365);
 
   const min = debt.minPayment || 0;
-  const inPromo = !!(debt.hasPromo && debt.promoEnd && new Date(debt.promoEnd) > now);
+  // v1.80.5 — same rule as accrualRateFor(): a promo runs THROUGH the month
+  // it ends in, and the later rate starts on the 1st of the next month. Before,
+  // inPromo compared the exact end date (so a promo ending earlier this month
+  // counted as over while the projection still ran it at 0%), and laterApr was
+  // read ON the end date, still inside the promo, so every warning said the
+  // rate "jumps to 0% (about $0.00/day)" and the "includes the jump" note never
+  // showed.
+  const _pe = (debt.hasPromo && debt.promoEnd) ? new Date(debt.promoEnd) : null;
+  const inPromo = !!(_pe && !isNaN(_pe) &&
+    (_pe.getFullYear() * 12 + _pe.getMonth()) >= (now.getFullYear() * 12 + now.getMonth()));
   const laterApr = inPromo
-    ? accrualRateFor(debt, new Date(debt.promoEnd.length ? debt.promoEnd : now))
+    ? accrualRateFor(debt, new Date(_pe.getFullYear(), _pe.getMonth() + 1, 1))
     : curApr;
   const perDayAfter = inPromo ? bal * (laterApr / 100 / 365) : null;
 
@@ -8846,14 +8865,18 @@ function trueCostOf(debt) {
     // The minimum can't cover this month's interest — the balance grows.
     if (min <= i + 0.01 && rate > 0) {
       if (trapMonth === null) trapMonth = months;
+      // v1.80.5 — a trap that starts later always carries the later rate (the
+      // card's warning formatted a null here and threw, which stopped the rest
+      // of the screen drawing for a promo that ended earlier this month).
+      const lateApr = inPromo ? laterApr : (trapMonth > 0 ? accrualRateFor(debt, m) : null);
       return {
         perDay: perDay,
-        perDayAfter: perDayAfter,
+        perDayAfter: perDayAfter != null ? perDayAfter : (lateApr != null ? bal * (lateApr / 100 / 365) : null),
         promoApr: inPromo ? curApr : null,
-        postPromoApr: inPromo ? laterApr : null,
+        postPromoApr: lateApr,
         neverPaysOff: true,
         trapMonth: trapMonth,     // 0 = already trapped; >0 = trap starts when promo ends
-        promoEnd: inPromo ? debt.promoEnd : null,
+        promoEnd: inPromo ? debt.promoEnd : (trapMonth > 0 && debt.promoEnd ? debt.promoEnd : null),
         lifetimeInterest: null,
         months: null
       };
@@ -9152,10 +9175,10 @@ function debtCardHtml(d, idx, total, preview) {
     const promoEndLabel = tc.promoEnd ? new Date(tc.promoEnd).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '';
     if (tc.neverPaysOff && tc.trapMonth > 0) {
       trueCostStrip = '<div class="truecost-strip warn"><span class="tc-day">' + fmtDec(tc.perDay) + '<span>/day</span></span>' +
-        '<span class="tc-life">\u26a0\ufe0f <strong>0% ends ' + promoEndLabel + '.</strong> After that it jumps to ' + tc.postPromoApr + '% (about ' + fmtDec(tc.perDayAfter) + '/day), and the ' + fmtDec(d.minPayment || 0) + ' minimum won\u2019t even cover the interest \u2014 the balance would start growing. Pay this down before then.</span></div>';
+        '<span class="tc-life">\u26a0\ufe0f <strong>0% ends ' + promoEndLabel + '.</strong> After that it jumps to ' + tc.postPromoApr + '% (about ' + fmtDec(tc.perDayAfter) + '/day), and the ' + fmtDec(d.minPayment || 0) + ' minimum won\u2019t even cover the interest \u2014 the balance would start growing from then.</span></div>';
     } else if (tc.neverPaysOff) {
       trueCostStrip = '<div class="truecost-strip warn"><span class="tc-day">' + fmtDec(tc.perDay) + '<span>/day</span></span>' +
-        '<span class="tc-life">\u26a0\ufe0f The ' + fmtDec(d.minPayment || 0) + ' minimum doesn\u2019t cover the interest \u2014 at minimums alone this balance would <strong>never</strong> be paid off. Every extra dollar here counts.</span></div>';
+        '<span class="tc-life">\u26a0\ufe0f The ' + fmtDec(d.minPayment || 0) + ' minimum doesn\u2019t cover the interest \u2014 at minimums alone this balance would <strong>never</strong> be paid off. Only payments above the minimum bring it down.</span></div>';
     } else {
       const yrs = Math.floor(tc.months / 12), mos = tc.months % 12;
       const dur = (yrs ? yrs + 'y ' : '') + (mos ? mos + 'mo' : (yrs ? '' : '0mo'));
@@ -17226,9 +17249,26 @@ function _pinBottomBar() {
     return Math.round(vv.height);
   }
   function readings(t) {
+    var vv = window.visualViewport;
     return { L: (_pinBottomBar.screenH || screenH)(), ih: window.innerHeight || 0,
-             ch: document.documentElement.clientHeight || 0, V: t ? 0 : visibleH() };
+             ch: document.documentElement.clientHeight || 0, V: t ? 0 : visibleH(),
+             O: vv ? Math.round(vv.offsetTop || 0) : 0 };
   }
+  // v1.80.5 — iOS 26 bug (WebKit 297779, Apple forums 800125): after the
+  // keyboard closes, iOS can keep the visual viewport shorter than the app
+  // and draw fixed elements against it, so a bar placed at the right height
+  // shows up by that difference too high. Kevin, Dec 15, after logging a
+  // payment from +: app 812, placed for 812 (right), visual viewport stuck at
+  // 744, bar drawn 68pt high, the exact gap. While that gap exists (and
+  // nothing is being typed, and the page isn't zoomed) the bar is placed
+  // lower by the gap, which iOS then draws at the bottom. Gaps over 220pt are
+  // left alone: that is a keyboard or a picker, not this bug.
+  function lagOf(r, t) {
+    if (t || !(r.V > 0) || !(r.ih > 0)) return 0;
+    var gap = Math.round(r.ih - (r.V + (r.O || 0)));
+    return (gap > 4 && gap <= 220) ? gap : 0;
+  }
+  _pinBottomBar.lagOf = lagOf;
   _pinBottomBar.readings = readings;
   var good = {}, log = [];
   _pinBottomBar.log = log;
@@ -17250,10 +17290,11 @@ function _pinBottomBar() {
     }
     var barH = bar.offsetHeight;
     if (barH < 30) return;   // hidden (wide layout) or not laid out yet: the next event places it
-    var top = Math.round(H - barH);
+    var lag = lagOf(r, t);
+    var top = Math.round(H - barH + lag);
     if (top !== lastTop) {
       bar.style.top = top + 'px'; lastTop = top;
-      log.push([Math.round(performance.now() / 100) / 10, r.L, r.V, r.ih, r.ch, barH, top, good[k] ? 1 : 0, t ? 1 : 0].join(' '));
+      log.push([Math.round(performance.now() / 100) / 10, r.L, r.V, r.ih, r.ch, barH, top, good[k] ? 1 : 0, t ? 1 : 0, r.O || 0, lag].join(' '));
       if (log.length > 12) log.shift();
     }
     bar.classList.toggle('bnav-hide', t);
