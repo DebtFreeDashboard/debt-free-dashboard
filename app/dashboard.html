@@ -463,6 +463,12 @@
 /* v1.71.1 — iPhone Home Screen app: the bar is placed from the top of the
    screen by script (see _pinBottomBar), so a stale viewport can't lift it. */
 html.bnav-pin .bnav { bottom:auto; }
+/* v1.80.6 — no rubber-band in the iPhone Home Screen app. Pulling past the
+   top (or bottom) of the page stretched the whole page, header and bottom bar
+   with it, until the bar left the screen (Kevin, Dec 15). There is no
+   pull-to-refresh in an installed app, so nothing is lost. The App Store build
+   already does this natively (bounces off). Safari tabs keep their bounce. */
+html.bnav-pin, html.bnav-pin body { overscroll-behavior-y: none; }
 .bnav.bnav-hide { visibility:hidden; }
 .bnav-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; background:none; border:none; cursor:pointer;
   color:var(--text-muted); font-family:var(--font-mono); font-size:0.58rem; letter-spacing:0.01em; text-transform:none; padding:4px 0; }
@@ -5107,7 +5113,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.80.5';
+const APP_VERSION = '1.80.6';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5115,6 +5121,15 @@ const APP_VERSION = '1.80.5';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.80.6',
+    date: 'December 15, 2026',
+    name: 'Small fix',
+    whatsNew: [],
+    fixes: [
+      "On iPhone, in the app added to your Home Screen, pulling past the top of the page no longer drags the whole screen down. The top and bottom bars stay where they are."
+    ]
+  },
   {
     version: '1.80.5',
     date: 'December 15, 2026',

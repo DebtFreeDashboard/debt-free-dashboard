@@ -394,6 +394,18 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
 
+- **2026-12-15 (evening)** — v1.80.6: with the bar fixed, Kevin found that
+  pulling far past the top of Home in the iPhone Home Screen app dragged the
+  whole page down (header and bottom bar with it) until the bar left the
+  screen: iOS rubber-band overscroll. The App Store build already turns bounce
+  off natively (`bounces=false`, plus `overscroll-behavior: none` in
+  ios-native.js), which is why it felt solid. Now `html.bnav-pin` (iOS Home
+  Screen only) sets `overscroll-behavior-y: none` on html and body. Safari
+  tabs and Android keep their bounce; an installed app has no pull-to-refresh
+  to lose. Inner scroll boxes (sheets, the orphan list) are unaffected.
+  `test-bnav-pin.js` (39) checks both. Chromium can't show iOS bounce, so this
+  needs Kevin's phone to confirm.
+
 - **2026-12-15** — v1.80.5. (1) iPhone Home Screen bar ~68pt high after
   logging a payment from +. Kevin's feedback email (the `_pinBottomBar.log`
   from v1.79.1 paid off): app 812 on a 874 screen, the bar PLACED for 812
