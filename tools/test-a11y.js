@@ -49,7 +49,7 @@ const audit = p => p.evaluate(async () => {
     const sheets = {
       plus: () => bnavPlus(), quicklog: () => openQuickLog(), later: () => openDueLater(debts.find(d => d.balance > 0).id),
       stmt: () => { _stmtFound = { lender: 'x', balance: 10, minimum: 5 }; _stmtReview(debts.find(d => d.balance > 0).id); },
-      range: () => openRangeSheet(), explain: () => explain('freedom'), scan: () => openScan(), edit: () => openEditModal(debts.find(d => d.balance > 0).id),
+      range: () => openRangeSheet(), explain: () => explain('freedom'), askList: () => openAsk(null, null, 'test'), askQuestion: () => openAsk('minimums', { from: 2, months: 1 }, 'test', 'Shown as a month of minimum payments only.'), scan: () => openScan(), edit: () => openEditModal(debts.find(d => d.balance > 0).id),
       paychecks: () => { showSection('dashboard'); setPaySchedule({ freq: 'biweekly', anchor: '2026-12-04' }); setTmView('pay'); },
       calendar: () => setTmView('cal'), ask: () => { showSection('whatif'); askPick('windfall'); }, recap: () => openMonthRecap(_lastMonthYm()), setup: () => { showSection('dashboard'); setupGo(2); }
     };
@@ -57,7 +57,7 @@ const audit = p => p.evaluate(async () => {
       await hide(p); await p.evaluate(fn); await p.waitForTimeout(350);
       const v = await audit(p); if (v.length) bad[k] = v;
     }
-    ok(Object.keys(bad).length === 0, 'axe: no violations on 5 tabs and 13 sheets/views', bad);
+    ok(Object.keys(bad).length === 0, 'axe: no violations on 5 tabs and 15 sheets/views', bad);
     ok(errs.length === 0, 'no page errors', errs);
     await ctx.close();
   }

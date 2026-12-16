@@ -74,7 +74,7 @@ async function open(b, o) {
   await p.waitForTimeout(2500);
   v = await p.evaluate(() => { const el = document.getElementById('stat-range'), tile = el.closest('.ministat').getBoundingClientRect(), r = el.getBoundingClientRect();
     return { h: el.hidden, t: el.textContent, fits: r.right <= tile.right + 0.5 && r.left >= tile.left - 0.5, docW: document.documentElement.scrollWidth }; });
-  ok(!v.h && /Holds if a month slips/.test(v.t), 'minimums only: "Holds if a month slips"', v);
+  ok(!v.h && /Holds in a tight month/.test(v.t), 'minimums only: "Holds in a tight month"', v);
   ok(v.fits && v.docW <= 344, 'fits the narrow tile at 344px', v);
   await p.evaluate(() => document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(m => m.classList.add('hidden')));
   await p.click('#stat-range');

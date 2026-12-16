@@ -67,7 +67,7 @@ async function open(b, premium, vp) {
   ok(k.more.monthsDiff < 0 && k.more.interestDiff < 0, '$150 more a month: sooner, less interest', k.more);
   ok(k.windfall.monthsDiff <= 0 && k.windfall.interestDiff < 0, '$2,500 extra money: sooner or same, less interest', k.windfall);
   ok(k.windfallDebt.interestDiff < 0 && k.windfallDebt.interestDiff > k.windfall.interestDiff - 0.01, 'toward the 7.9% car loan saves less than the plan’s order', [k.windfallDebt.interestDiff, k.windfall.interestDiff]);
-  ok(k.minimums.monthsDiff >= 0 && k.minimums.interestDiff > 0 && /Minimums only/.test(k.minimums.notes.join()), 'minimums only for 3 months: later, more interest, says what it assumes', k.minimums);
+  ok(k.minimums.monthsDiff >= 0 && k.minimums.interestDiff > 0 && /paying just the minimums/.test(k.minimums.notes.join()) && /late fee/.test(k.minimums.notes.join()), 'minimums only for 3 months: later, more interest, says what it assumes (and that a missed payment is different)', k.minimums);
   ok(k.rate.interestDiff > 0, 'car loan rate 7.9% to 14.9%: more interest', k.rate.interestDiff);
   ok(k.rateHuge.diverged === true, 'a 99% rate the minimum can’t cover: answer says balances stop going down');
   ok(k.bigCut.notes.length === 1 && /minimum payments still get paid/.test(k.bigCut.notes[0]), 'a cut bigger than the extra: says minimums are assumed to be paid', k.bigCut.notes);
@@ -94,16 +94,16 @@ async function open(b, premium, vp) {
   const c2 = await p.evaluate(() => _ask.last && _ask.last.scn.amount);
   ok(c2 === 400, 'typing a new amount updates the answer');
   const ev = await p.evaluate(() => window.__events.map(x => x[0] + ':' + JSON.stringify(x[1])));
-  ok(ev.some(x => /^ask_open:\{"kind":"cut"\}$/.test(x)) && ev.some(x => /^ask_answer:\{"kind":"cut"\}$/.test(x)) && !ev.some(x => /400|amount/.test(x)), 'analytics: question kind only, never amounts', ev);
+  ok(ev.some(x => /^ask_open:\{"kind":"cut","via":"card"\}$/.test(x)) && ev.some(x => /^ask_answer:\{"kind":"cut"\}$/.test(x)) && !ev.some(x => /400|amount/.test(x)), 'analytics: question kind only, never amounts', ev);
 
   console.log('Keeping an answer (free)');
-  await p.click('.ask-chip:has-text("I get extra money")'); await p.waitForTimeout(400);
+  await p.click('.ask-clear'); await p.click('.ask-chip:has-text("I get extra money")'); await p.waitForTimeout(400);
   c = await p.evaluate(() => ({ btn: (document.querySelector('.ask-act button') || {}).textContent }));
   ok(/Add this to my plan/.test(c.btn || '') && /Premium/.test(c.btn || ''), 'extra money: "Add this to my plan" marked Premium', c.btn);
   await p.evaluate(() => { window.__unlock = 0; window.goToUnlock = function () { window.__unlock++; }; });
   await p.click('.ask-act button'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => window.__unlock === 1 && lumpSums.length === 0), 'free: goes to the Premium unlock, adds nothing');
-  await p.click('.ask-chip:has-text("I pay more each month")'); await p.waitForTimeout(400);
+  await p.click('.ask-clear'); await p.click('.ask-chip:has-text("I pay more each month")'); await p.waitForTimeout(400);
   const want = await p.evaluate(() => ({ m: _ask.last.after.months, i: _ask.last.after.interest, btn: document.querySelector('.ask-act button').textContent }));
   ok(/Use \$100 more a month in my plan/.test(want.btn), 'paying more from now on: free "Use $100 more a month in my plan"', want.btn);
   await p.click('.ask-act button'); await p.waitForTimeout(600);
@@ -127,7 +127,7 @@ async function open(b, premium, vp) {
   const celebrated = await p.evaluate(() => [...document.querySelectorAll('.modal-overlay:not(.hidden)')].map(m => m.id));
   console.log('      (overlays after keeping: ' + (celebrated.join(', ') || 'none') + ')');
   await p.evaluate(() => document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(m => m.classList.add('hidden')));
-  await p.click('.ask-chip:has-text("I get extra money")'); await p.waitForTimeout(300);
+  await p.evaluate(() => askClose()); await p.click('.ask-chip:has-text("I get extra money")'); await p.waitForTimeout(300);
   await p.selectOption('#ask-debt', '2'); await p.fill('#ask-amt', '1000'); await p.waitForTimeout(400);
   const w2 = await p.evaluate(() => ({ m: _ask.last.after.months, i: _ask.last.after.interest }));
   await p.click('.ask-act button'); await p.waitForTimeout(600);
@@ -139,11 +139,11 @@ async function open(b, premium, vp) {
   const d = await p.evaluate(() => {
     const r = DFAsk.run({ kind: 'cut', amount: 300, from: 3, months: 4 });
     const shown = DFAsk.show({ kind: 'rate', debtId: 3, apr: 34.99, from: 2 });
-    return { r: r && [r.monthsDiff >= 0, r.interestDiff > 0], kinds: DFAsk.kinds(), debts: DFAsk.debts().map(x => x.name), shown, onTab: document.getElementById('section-whatif').classList.contains('active') || getComputedStyle(document.getElementById('section-whatif')).display !== 'none', apr: document.getElementById('ask-apr') && document.getElementById('ask-apr').value, bad: DFAsk.show({ kind: 'nonsense' }) };
+    return { r: r && [r.monthsDiff >= 0, r.interestDiff > 0], kinds: DFAsk.kinds(), debts: DFAsk.debts().map(x => x.name), shown, onTab: !document.getElementById('ask-sheet').classList.contains('hidden'), apr: document.getElementById('ask-apr') && document.getElementById('ask-apr').value, bad: DFAsk.show({ kind: 'nonsense' }) };
   });
   ok(d.r && d.r[0] && d.r[1], 'DFAsk.run returns the numbers for a typed question', d.r);
-  ok(d.kinds.join() === 'cut,windfall,minimums,rate,more' && d.debts.length === 3, 'DFAsk lists question kinds and debts');
-  ok(d.shown === true && d.onTab && d.apr === '34.99' && d.bad === false, 'DFAsk.show opens What If with the question filled in; unknown kinds refused', d);
+  ok(d.kinds.slice().sort().join() === 'cut,minimums,more,rate,windfall' && d.debts.length === 3, 'DFAsk lists question kinds and debts');
+  ok(d.shown === true && d.onTab && d.apr === '34.99' && d.bad === false, 'DFAsk.show opens the Ask sheet with the question filled in; unknown kinds refused', d);
   await ctx.close();
 
   console.log('Example screen and empty states');

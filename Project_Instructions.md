@@ -200,7 +200,7 @@ Besides page views, the site sends:
 | `promo_rule` | The app's Strategy card (v1.79.0) | "Pay off 0% promos before they end" switched (`on`: `yes` or `no`). The rule is on unless turned off; per device |
 | `scan_open`, `scan_done`, `scan_saved`, `scan_error` | The app's Add a Debt card (v1.77.0) | Fill from statement opened (`in_setup` yes/no); screenshots read (`pages`, `kind`, `found` = fields filled, `secs`); a debt saved from a filled form; the reader failed (`stage`: `load` or `read`). Counts only, never values |
 | `ios_app_ask_shown`, `ios_app_interest` | The app's dashboard (iPhone/iPad, website only) and the homepage Home Screen guide | The App Store question was shown (`where: app`, `home_screen`, `debt_count`; once per launch); answered (`answer`: `yes`, `no`, `dismiss`; `where`: `app` or `home_guide`, plus `location` on the homepage). One answer per device (`debtfree_ios_ask`, shared by the homepage and the app) |
-| `ask_open`, `ask_answer`, `ask_keep` | The app's What If tab (v1.81.0) | Ask your plan: a question picked, its first answer shown, "Add this to my plan" / "Use $X more" used. `kind` only (`cut`, `windfall`, `minimums`, `rate`, `more`); amounts never sent. Free users tapping the Premium keep also send `teaser_click` with `placement: ask` |
+| `ask_open`, `ask_answer`, `ask_keep` | The app: What If card (v1.81.0) and the Ask sheet from anywhere (v1.85.0) | Ask your plan: a question picked (or the sheet opened, `kind: none`), its first answer shown, "Add this to my plan" / "Use $X more" used. `kind` (`cut`, `windfall`, `minimums`, `rate`, `more`); `ask_open` also has `via`: `card`, `plus`, `header`, `explain_total`, `explain_interest`, `explain_freedom`, `explain_saved`, `range`, `statement`, `paychecks`, `native`. Amounts never sent. Free users tapping the Premium keep also send `teaser_click` with `placement: ask` |
 | `pay_set`, `pay_clear` | The app's This Month Paychecks view and setup step 2 (v1.82.0) | A pay schedule set (`freq`: `weekly`, `biweekly`, `semimonthly`, `monthly`; `via`: `setup` or `view`; `first` yes/no) or removed. `tm_view` gains `view: pay`; `setup_finish_done` gains `pay` (freq or `none`). No dates or amounts sent |
 | `range_open` | The app's Freedom Date tile (v1.83.0) | "Very likely by …" tapped, explanation opened. No values |
 | `stmt_open`, `stmt_saved` | The app (v1.83.0) | Update from a statement opened (`via`: `plus`, `row`, `share`); changes saved (`fields` = how many, `balance` yes/no). Counts only, never values. The reader also sends `scan_done` / `scan_error` |
@@ -399,6 +399,31 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2026-12-16 (late morning)** — v1.85.0 "Ask from anywhere" (Kevin: Ask
+  your plan felt buried in What If; ideas 1-4 approved, desktop included,
+  natural wording). The questions render in one of two hosts at a time
+  (`_ask.host`): the What If card or `#ask-sheet`, a dialog over the current
+  screen (`openAsk(kind, preset, via, hint)`, `renderAskSheet()`,
+  `closeAskSheet()`; `_askInnerHtml()` shared, so field ids stay unique; with
+  a question open only that question shows, "Ask something else" brings the
+  list back). Entry points: + sheet "Ask your plan" (phones); header button
+  `#ask-hdr-btn` (over 700px, only with debts); question links
+  (`_askLinksHtml()`) in the ? explanations (`_explainAsks()`), the likely-date
+  sheet ("What if I miss or skip a month?" = one month of minimums, with a
+  hint saying so; "$100 more"), the statement review when the APR goes up
+  (rate question at the new rate for that debt, over the review, nothing
+  saved), and Paychecks when paid more often than monthly ("What if I add $25
+  a paycheck?" -> monthly equivalent, hint). Keeping from the sheet works as
+  from the card and closes it. `DFAsk.show()` now opens the sheet over the
+  current tab (iPhone handoff updated). Wording: questions are full "What
+  if …?" sentences (`ASK_KINDS` order: more, windfall, minimums, cut, rate);
+  the minimums note says it shows paying just the minimums and that a fully
+  missed payment usually brings a late fee and can raise the rate, which the
+  app can't predict; likely date "Holds in a tight month" (was "Holds if a
+  month slips") and plainer sheet copy. `ask_open` gains `via`. Tests:
+  `tools/test-ask-anywhere.js` (37), `test-ask.js` (39, updated),
+  `test-range.js` (24, wording), `test-a11y.js` (sheet added: 15 sheets).
 
 - **2026-12-16 (late night)** — v1.84.1: `window.DFNative`, the contract the
   iPhone app (1.1) uses for Siri / Shortcuts, widgets, the share sheet and

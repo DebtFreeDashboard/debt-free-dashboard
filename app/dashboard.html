@@ -496,6 +496,18 @@
 .tmc-day { margin-top:12px; }
 .tmc-day-title { font-family:var(--font-mono); font-size:0.66rem; letter-spacing:0.01em; text-transform:none; color:var(--text-muted); font-weight:700; }
 .tmc-none { font-size:0.8rem; color:var(--text-muted); padding:8px 0; }
+/* v1.85.0 — Ask your plan from anywhere */
+.ask-modal { max-width:520px; }
+.ask-hint { font-size:0.8rem; color:var(--text-muted); margin:10px 0 0; }
+.ask-links { margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
+.ask-links-k { font-size:0.74rem; color:var(--text-muted); font-weight:600; }
+.ask-link { background:none; border:1px solid var(--border2); border-radius:12px; padding:8px 14px; min-height:40px; font:inherit; font-size:0.84rem;
+  color:var(--text); text-align:left; cursor:pointer; line-height:1.35; }
+.ask-link::before { content:'?'; display:inline-block; width:18px; height:18px; margin-right:8px; border-radius:50%; background:var(--hl); color:var(--on-hl);
+  font-size:0.68rem; font-weight:700; line-height:18px; text-align:center; vertical-align:1px; }
+.ask-hdr-btn { margin-left:auto; margin-right:10px; }
+@media (min-width:701px) { header .install-link { margin-left:20px; } }
+@media (max-width:700px) { .ask-hdr-btn { display:none !important; } }
 .stmt-pick-l { display:block; font-size:0.84rem; font-weight:600; color:var(--text); margin-bottom:6px; }
 #stmt-pick { width:100%; font:inherit; font-size:0.92rem; padding:10px; border-radius:8px; border:1px solid var(--border2); background:var(--surface2); color:var(--text); }
 .stmt-read { font-size:0.76rem; color:var(--text-muted); margin:6px 0 4px; }
@@ -1734,8 +1746,8 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
   .btn-full { width: 100%; margin-top: 12px; padding: 14px; font-size: 0.9rem; }
   /* v1.81.0 — Ask your plan */
   .ask-sub { margin: -4px 0 12px; color: var(--text-muted); font-size: 0.86rem; line-height: 1.45; }
-  .ask-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .ask-chip { border: 1px solid var(--border2); background: var(--surface2); color: var(--text); border-radius: 999px; padding: 9px 14px; font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; min-height: 40px; }
+  .ask-chips { display: flex; flex-direction: column; gap: 8px; }
+  .ask-chip { display: block; width: 100%; text-align: left; border: 1px solid var(--border2); background: var(--surface2); color: var(--text); border-radius: 12px; padding: 11px 14px; font: inherit; font-size: 0.9rem; font-weight: 600; line-height: 1.35; cursor: pointer; min-height: 44px; }
   .ask-chip.on { background: var(--hl); color: var(--on-hl); border-color: var(--hl); }
   .ask-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
   .ask-f { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--text-muted); font-weight: 700; }
@@ -3511,6 +3523,10 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
        changes not in your backup" does. -->
   <!-- v1.67.0 — on phones Settings lives here; the bottom bar holds the rest. -->
   <button class="hdr-gear" type="button" aria-label="Settings" onclick="showSection('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  <!-- v1.85.0 — Ask your plan from every tab (desktop and tablets; phones use the + button). -->
+  <button class="guide-hdr-btn ask-hdr-btn" id="ask-hdr-btn" type="button" hidden onclick="openAsk(null, null, 'header')">
+    <span class="guide-hdr-icon" aria-hidden="true">?</span><span class="guide-hdr-text">Ask your plan</span>
+  </button>
   <!-- v1.51.0 — "What's next?" guide, reachable from every tab. -->
   <button class="guide-hdr-btn" id="guide-btn" type="button" aria-label="What's next?" onclick="openGuide('header')">
     <span class="guide-hdr-icon" aria-hidden="true">&#10003;</span><span class="guide-hdr-text">Next</span><span class="guide-badge" id="guide-badge" hidden></span>
@@ -5090,6 +5106,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     <button type="button" class="plus-btn" onclick="plusDo('log')"><b aria-hidden="true">&#10003;</b><div>Log a payment<span>One payment to one debt</span></div></button>
     <button type="button" class="plus-btn" id="plus-batch" onclick="plusDo('batch')"><b aria-hidden="true">&#9776;</b><div>Paid as planned<span>Everything your plan has left this month</span></div></button>
     <button type="button" class="plus-btn" onclick="plusDo('add')"><b aria-hidden="true">+</b><div>Add a debt<span>A card, loan or anything else you owe</span></div></button>
+    <button type="button" class="plus-btn" onclick="plusDo('ask')"><b aria-hidden="true">?</b><div>Ask your plan<span>&ldquo;What if I pay more?&rdquo; &ldquo;What if I get a bonus?&rdquo;</span></div></button>
     <button type="button" class="plus-btn" onclick="plusDo('stmt')"><b aria-hidden="true">&#128196;</b><div>Update from a statement<span>Read balance, minimum and rate from screenshots</span></div></button>
   </div>
 </div>
@@ -5263,7 +5280,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.84.1';
+const APP_VERSION = '1.85.0';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5271,6 +5288,17 @@ const APP_VERSION = '1.84.1';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.85.0',
+    date: 'December 16, 2026',
+    name: 'Ask from anywhere',
+    whatsNew: [
+      "Ask your plan, from anywhere. Questions like \"What if I pay more each month?\" or \"What if I miss or skip a month?\" now open right where you are: from the + button on phones, the Ask your plan button at the top on bigger screens, the ? next to your numbers, the \"Very likely by\" date, and Paychecks.",
+      "When a statement shows a higher rate, you can see what the new rate does to your debt-free date before you save it.",
+      "The questions are worded the way people actually ask them."
+    ],
+    fixes: []
+  },
   {
     version: '1.84.1',
     date: 'December 16, 2026',
@@ -14628,14 +14656,15 @@ function calculateLumpAllocation(totalAmount, targetDate) {
 // 'rate', amount, from (plan month, 1 = this month), months (0 = from then
 // on), debtId (windfall: null = the plan's order), apr (rate) }.
 // ══════════════════════════════════════════════════════════════════════
+// v1.85.0 — asked the way people ask them.
 var ASK_KINDS = [
-  { k: 'cut',      label: 'My income drops' },
-  { k: 'windfall', label: 'I get extra money' },
-  { k: 'minimums', label: 'Minimums only for a while' },
-  { k: 'rate',     label: 'A rate goes up' },
-  { k: 'more',     label: 'I pay more each month' }
+  { k: 'more',     label: 'What if I pay more each month?' },
+  { k: 'windfall', label: 'What if I get extra money, like a bonus or tax refund?' },
+  { k: 'minimums', label: 'What if money’s tight and I can only pay the minimums?' },
+  { k: 'cut',      label: 'What if my income drops?' },
+  { k: 'rate',     label: 'What if one of my rates goes up?' }
 ];
-var _ask = { kind: null, scn: null };
+var _ask = { kind: null, scn: null, host: 'card', hint: null };
 function _askDefaults(kind) {
   var act = _activePlanDebts();
   var first = act[0] || {};
@@ -14697,7 +14726,7 @@ function askPlan(scnIn) {
     if (scn.kind === 'cut' && scn.amount > extra + 0.005) {
       notes.push('That is more than the ' + fmt(extra) + ' a month your plan puts on top of minimums. The answer assumes the minimum payments still get paid, so it shows the most this could change.');
     }
-    if (scn.kind === 'minimums') notes.push('Minimums only: the plan’s extra pauses, and money freed by debts already paid off keeps going to the next one.');
+    if (scn.kind === 'minimums') notes.push('This shows paying just the minimums: the plan’s extra pauses, and money freed by debts already paid off keeps going to the next one. Missing a payment completely usually brings a late fee and can raise the rate, which the app can’t predict.');
   } else if (scn.kind === 'windfall') {
     var lumps = _askLumps(scn);
     if (!lumps.length) return null;
@@ -14756,10 +14785,10 @@ function _askFieldsHtml(s) {
   var sel = function (id, label, opts) {
     return '<label class="ask-f"><span>' + label + '</span><select id="' + id + '" onchange="askRead()">' + opts + '</select></label>';
   };
-  if (s.kind === 'cut') return money('ask-amt', 'Less for debts each month', s.amount) + sel('ask-from', 'Starting', _askMonthOpts(s.from)) + sel('ask-len', 'How long', _askLenOpts(s.months, true));
-  if (s.kind === 'more') return money('ask-amt', 'More each month', s.amount) + sel('ask-from', 'Starting', _askMonthOpts(s.from)) + sel('ask-len', 'How long', _askLenOpts(s.months, true));
+  if (s.kind === 'cut') return money('ask-amt', 'How much less I could put toward debt each month', s.amount) + sel('ask-from', 'Starting', _askMonthOpts(s.from)) + sel('ask-len', 'How long', _askLenOpts(s.months, true));
+  if (s.kind === 'more') return money('ask-amt', 'How much more each month', s.amount) + sel('ask-from', 'Starting', _askMonthOpts(s.from)) + sel('ask-len', 'How long', _askLenOpts(s.months, true));
   if (s.kind === 'minimums') return sel('ask-from', 'Starting', _askMonthOpts(s.from)) + sel('ask-len', 'How long', _askLenOpts(s.months, false));
-  if (s.kind === 'windfall') return money('ask-amt', 'Amount', s.amount) + sel('ask-from', 'When', _askMonthOpts(s.from)) + sel('ask-debt', 'Toward', _askDebtOpts(s.debtId, true));
+  if (s.kind === 'windfall') return money('ask-amt', 'How much', s.amount) + sel('ask-from', 'When I\u2019d get it', _askMonthOpts(s.from)) + sel('ask-debt', 'Put it toward', _askDebtOpts(s.debtId, true));
   if (s.kind === 'rate') return sel('ask-debt', 'Which debt', _askDebtOpts(s.debtId, false)) +
     '<label class="ask-f"><span>New rate</span><span class="ask-money"><input id="ask-apr" type="text" inputmode="decimal" value="' + s.apr + '" oninput="askRead()" aria-label="New rate, percent"><span aria-hidden="true">%</span></span></label>' +
     sel('ask-from', 'Starting', _askMonthOpts(s.from));
@@ -14768,11 +14797,12 @@ function _askFieldsHtml(s) {
 function askPick(kind) {
   var s = _askDefaults(kind);
   if (!s) return;
-  _ask = { kind: kind, scn: s };
-  renderAskCard(true);
-  if (typeof trackShare === 'function') trackShare('ask_open', { kind: kind });
+  _ask = { kind: kind, scn: s, host: _ask.host || 'card', via: _ask.via, hint: null };
+  _askRender(true);
+  if (typeof trackShare === 'function') trackShare('ask_open', { kind: kind, via: _ask.host === 'sheet' ? (_ask.via || 'sheet') : 'card' });
 }
-function askClose() { _ask = { kind: null, scn: null }; renderAskCard(); }
+function askClose() { _ask = { kind: null, scn: null, host: _ask.host || 'card', via: _ask.via, hint: null }; _askRender(); }
+function _askRender(focusFirst) { if (_ask.host === 'sheet') renderAskSheet(focusFirst); else renderAskCard(focusFirst); }
 function askRead() {
   var s = _ask.scn; if (!s) return;
   var v = function (id) { var e = document.getElementById(id); return e ? e.value : null; };
@@ -14824,24 +14854,42 @@ function _askAnswer() {
 function askKeep() {
   var r = _ask.last; if (!r) return;
   if (r.scn.kind === 'windfall') {
-    if (!isPremium) { if (typeof trackTeaserClick === 'function') trackTeaserClick('ask'); goToUnlock(); return; }
+    if (!isPremium) { if (typeof trackTeaserClick === 'function') trackTeaserClick('ask'); if (_ask.host === 'sheet') closeAskSheet(); goToUnlock(); return; }
     var lumps = _askLumps(r.scn); if (!lumps.length) return;
     var gid = Date.now();
     lumps.forEach(function (l, i) {
       lumpSums.push({ id: gid + i, debtId: l.debtId, debtName: l.debtName, amount: l.amount, date: l.date,
         mode: r.scn.debtId == null ? 'auto' : 'manual', groupId: r.scn.debtId == null ? gid : undefined });
     });
-    save(); askClose(); render();
+    save(); if (_ask.host === 'sheet') closeAskSheet(); else askClose(); render();
     try { _infoToast('Added to your plan as a lump sum.'); } catch (e) {}
   } else if (r.scn.kind === 'more') {
     var f = document.getElementById('extra-payment');
     var now = parseAmount(f ? f.value : '') || 0;
     if (f) f.value = String(Math.round(now + r.scn.amount));
-    askClose();
+    if (_ask.host === 'sheet') closeAskSheet(); else askClose();
     if (typeof recalculate === 'function') recalculate();
     try { _infoToast('Your plan now puts ' + fmt(r.scn.amount) + ' more a month toward debt.'); } catch (e) {}
   }
   if (typeof trackShare === 'function') trackShare('ask_keep', { kind: r.scn.kind });
+}
+// The questions and their answer. Drawn in one place at a time: the What If
+// card, or the Ask sheet that opens over any screen (v1.85.0), so the field
+// ids inside stay unique.
+function _askInnerHtml(active) {
+  // With a question open, only that question shows; "Ask something else" brings the list back.
+  var chips = ASK_KINDS.filter(function (o) { return !(active && _ask.scn) || _ask.kind === o.k; }).map(function (o) {
+    var on = active && _ask.kind === o.k;
+    return '<button type="button" class="ask-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="askPick(\'' + o.k + '\')">' + o.label + '</button>';
+  }).join('');
+  var body = '';
+  if (active && _ask.scn) {
+    body = (_ask.hint ? '<p class="ask-hint">' + escapeHtml(_ask.hint) + '</p>' : '')
+      + '<div class="ask-form">' + _askFieldsHtml(_ask.scn) + '</div>'
+      + '<div id="ask-answer" class="ask-answer" aria-live="polite"></div>'
+      + '<button type="button" class="ask-clear" onclick="askClose()">' + (_ask.host === 'sheet' ? 'Ask something else' : 'Clear question') + '</button>';
+  }
+  return '<div class="ask-chips" role="group" aria-label="Questions">' + chips + '</div>' + body;
 }
 function renderAskCard(focusFirst) {
   var card = document.getElementById('ask-card');
@@ -14849,23 +14897,59 @@ function renderAskCard(focusFirst) {
   var act = _activePlanDebts();
   if (!act.length) { card.hidden = true; return; }
   card.hidden = false;
-  var chips = ASK_KINDS.map(function (o) {
-    var on = _ask.kind === o.k;
-    return '<button type="button" class="ask-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="askPick(\'' + o.k + '\')">' + o.label + '</button>';
-  }).join('');
-  var body = '';
-  if (_ask.scn) {
-    body = '<div class="ask-form">' + _askFieldsHtml(_ask.scn) + '</div>'
-      + '<div id="ask-answer" class="ask-answer" aria-live="polite"></div>'
-      + '<button type="button" class="ask-clear" onclick="askClose()">Clear question</button>';
-  }
+  var here = _ask.host !== 'sheet';
   card.innerHTML = '<div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Ask your plan</div>'
     + '<p class="ask-sub">Pick a question. The answer uses your own numbers and changes nothing unless you choose to keep it.</p>'
-    + '<div class="ask-chips" role="group" aria-label="Questions">' + chips + '</div>' + body;
-  if (_ask.scn) {
+    + _askInnerHtml(here);
+  if (here && _ask.scn) {
     _askAnswer();
     if (focusFirst) { var f = card.querySelector('.ask-form input, .ask-form select'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
   }
+}
+// v1.85.0 — Ask from anywhere: the same questions in a sheet over the current
+// screen. openAsk(kind, preset, via, hint): kind null shows the questions;
+// with a kind, the question opens already filled in (preset overrides the
+// defaults) and answered. `via` says where it came from (ask_open).
+function openAsk(kind, preset, via, hint) {
+  var m = document.getElementById('ask-sheet');
+  if (!m || !_activePlanDebts().length) return false;
+  _ask = { kind: null, scn: null, host: 'sheet', via: via || 'sheet', hint: null };
+  if (kind && _askDefaults(kind)) {
+    var s = _askNorm(Object.assign(_askDefaults(kind), preset || {}));
+    _ask.kind = kind; _ask.scn = Object.assign(_askDefaults(kind), s); _ask.hint = hint || null;
+  }
+  _askFrom = document.activeElement;
+  m.classList.remove('hidden');
+  renderAskSheet(!!kind);
+  renderAskCard();
+  if (typeof trackShare === 'function') trackShare('ask_open', { kind: kind || 'none', via: _ask.via });
+  if (!kind) try { var c = m.querySelector('.ask-chip'); if (c) c.focus({ preventScroll: true }); } catch (e) {}
+  return true;
+}
+var _askFrom = null;
+function renderAskSheet(focusFirst) {
+  var box = document.getElementById('ask-sheet-body');
+  if (!box) return;
+  box.innerHTML = '<p class="ask-sub">' + (_ask.scn ? 'Your own numbers. Nothing changes unless you choose to keep it.' : 'Pick a question. The answer uses your own numbers and changes nothing unless you choose to keep it.') + '</p>' + _askInnerHtml(true);
+  if (_ask.scn) {
+    _askAnswer();
+    if (focusFirst) { var f = box.querySelector('.ask-form input, .ask-form select'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
+  }
+}
+function closeAskSheet(evt) {
+  if (evt && evt.target && evt.target !== evt.currentTarget) return;
+  var m = document.getElementById('ask-sheet');
+  if (m) m.classList.add('hidden');
+  _ask = { kind: null, scn: null, host: 'card', hint: null };
+  renderAskCard();
+  try { if (_askFrom && _askFrom.focus && document.body.contains(_askFrom)) _askFrom.focus({ preventScroll: true }); } catch (e) {}
+}
+// The ask buttons that appear next to numbers (?-sheets, the likely date).
+function _askLinksHtml(list, via) {
+  if (!_activePlanDebts().length) return '';
+  return '<div class="ask-links"><div class="ask-links-k">Ask your plan</div>' + list.map(function (q) {
+    return '<button type="button" class="ask-link" onclick="' + q.go + '">' + q.label + '</button>';
+  }).join('') + '</div>';
 }
 window.DFAsk = {
   kinds: function () { return ASK_KINDS.map(function (o) { return o.k; }); },
@@ -14873,9 +14957,8 @@ window.DFAsk = {
   run: function (scn) { var r = askPlan(scn); return r ? JSON.parse(JSON.stringify(r)) : null; },
   show: function (scn) {
     var s = _askNorm(scn); if (!s || !_askDefaults(s.kind)) return false;
-    _ask = { kind: s.kind, scn: Object.assign(_askDefaults(s.kind), s) };
-    if (typeof showSection === 'function') try { showSection('whatif'); } catch (e) {}
-    renderAskCard(); return true;
+    // v1.85.0 — opens the Ask sheet over whatever is on screen.
+    return openAsk(s.kind, s, 'native');
   }
 };
 
@@ -15166,6 +15249,7 @@ function deletePayment(paymentId) {
 //  RENDER
 // ═══════════════════════════════════════════
 function render() {
+  try { var _ah = document.getElementById('ask-hdr-btn'); if (_ah) _ah.hidden = !_activePlanDebts().length; } catch (e) {}
   try { writeSnapshot(); } catch (e) {}   // v1.84.1 — widget numbers, written after this render settles
   // v1.54.4 — Optimized is re-derived on every render (cached on its inputs,
   // so this is cheap when nothing changed). Before, the order was computed
@@ -17499,6 +17583,7 @@ function plusDo(what) {
   else if (what === 'batch') { showSection('dashboard'); openPaidAsPlanned(); }
   else if (what === 'add') { showSection('dashboard'); goAddDebt(); }
   else if (what === 'stmt') openStmtUpdate(null, 'plus');
+  else if (what === 'ask') openAsk(null, null, 'plus');
 }
 
 // ── Calendar view of This Month ──────────────────────────────────────
@@ -17719,6 +17804,10 @@ function _stmtReview(debtId) {
         + (r.sub ? '<span class="stmt-row-s">' + escapeHtml(r.sub) + '</span>' : '') + '</span></label>';
     });
     h += '</div><div class="stmt-note">Check each number against your statement. Untick anything that&rsquo;s off.</div>';
+    // v1.85.0 — a higher rate raises the obvious next question.
+    var upr = rows.find(function (r) { return r.k === 'apr' && r.now > r.was + 0.005; });
+    if (upr && d.includeInStrategy !== false) h += _askLinksHtml([{ label: 'What does the new rate do to my debt-free date?',
+      go: "openAsk('rate', {debtId:" + d.id + ", apr:" + upr.now + ", from:1}, 'statement')" }]);
   }
   var missing = [];
   if (f.balance == null) missing.push('balance');
@@ -17913,9 +18002,9 @@ function _rangeShow(el, r) {
   }
   el.innerHTML = r.p90 > r.plan
     ? 'Very likely by ' + _rangeLabel(r.p90) + ' <span aria-hidden="true">&#9432;</span>'
-    : 'Holds if a month slips <span aria-hidden="true">&#9432;</span>';
+    : 'Holds in a tight month <span aria-hidden="true">&#9432;</span>';
   el.setAttribute('aria-label', (r.p90 > r.plan ? 'Very likely debt-free by ' + planMonthDate(r.p90).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-    : 'The date holds if a month slips') + '. How sure is this date?');
+    : 'The date holds even in a tight month') + '. How sure is this date?');
   el.hidden = false;
 }
 // ══════════════════════════════════════════════════════════════════════
@@ -17956,11 +18045,24 @@ var EXPLAIN = {
     + '<p>It compares two plans for the future. It isn&rsquo;t money you have today, and it grows or shrinks as your plan changes.</p>']
 };
 var _explainFrom = null;
+// v1.85.0 — the questions people tend to have next to each number.
+function _explainAsks(key) {
+  var close = "closeExplain();";
+  var L = {
+    total: [{ label: 'What if I get extra money, like a bonus or tax refund?', go: close + "openAsk('windfall', null, 'explain_total')" }],
+    interest: [{ label: 'What if one of my rates goes up?', go: close + "openAsk('rate', null, 'explain_interest')" },
+               { label: 'What if I pay $100 more each month?', go: close + "openAsk('more', {amount:100, from:1, months:0}, 'explain_interest')" }],
+    freedom: [{ label: 'What if I pay $100 more each month?', go: close + "openAsk('more', {amount:100, from:1, months:0}, 'explain_freedom')" },
+              { label: 'What if I miss or skip a month?', go: close + "openAsk('minimums', {from:2, months:1}, 'explain_freedom', 'Shown as a month of minimum payments only.')" }],
+    saved: [{ label: 'What if I pay more each month?', go: close + "openAsk('more', null, 'explain_saved')" }]
+  };
+  return L[key] ? _askLinksHtml(L[key]) : '';
+}
 function explain(key) {
   var e = EXPLAIN[key]; if (!e) return;
   _explainFrom = document.activeElement;
   document.getElementById('ex-title').textContent = e[0];
-  document.getElementById('ex-body').innerHTML = e[1];
+  document.getElementById('ex-body').innerHTML = e[1] + _explainAsks(key);
   var m = document.getElementById('explain-modal'); m.classList.remove('hidden');
   try { m.querySelector('.modal-close').focus(); } catch (x) {}
   trackShare('explain_open', { _category: 'engagement', what: key });
@@ -18153,14 +18255,18 @@ function openRangeSheet() {
     var pos = function (m) { return Math.round((m - r.plan) / span * 100); };
     box.innerHTML = '<p>Your Freedom Date, <b>' + L(r.plan) + '</b>, assumes every month goes to plan: minimums plus '
       + (r.extra >= 1 ? '<b>' + fmt(r.extra) + '</b> extra' : 'nothing extra') + '.</p>'
-      + '<p>Real months slip. The app ran your plan ' + r.runs + ' times, each time letting about one month in twelve, picked at random, go to minimums only.</p>'
+      + '<p>Life doesn&rsquo;t always go to plan. The app ran your plan ' + r.runs + ' times, and in each run about one month in twelve, picked at random, got only the minimum payments.</p>'
       + (r.worst > r.plan && isFinite(r.p90) ? '<div class="rg-bar" aria-hidden="true"><i class="rg-band" style="left:0;width:' + pos(r.p90) + '%"></i>'
         + '<i class="rg-mark rg-plan" style="left:0"></i><i class="rg-mark" style="left:' + pos(r.p50) + '%"></i><i class="rg-mark rg-90" style="left:' + pos(r.p90) + '%"></i></div>' : '')
       + '<dl class="rg-list">' + rows.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl>'
       + (r.stuck ? '<p>In ' + r.stuck + ' of ' + r.runs + ' runs the balances stopped going down: in those months the minimums don&rsquo;t cover the interest.</p>' : '')
-      + (r.p90 === r.plan ? '<p>Here a slipped month doesn&rsquo;t move the date: '
+      + (r.p90 === r.plan ? '<p>Here a tight month doesn&rsquo;t move the date: '
         + (r.extra >= 1 ? 'the extra is small next to the minimums.' : 'the plan is minimums only, so there is no extra to slip.') + '</p>' : '')
-      + '<p class="rg-note">Debts already paid off keep passing their freed minimum to the next one in every run. Rates, balances and planned lump sums are as you entered them. This is what the math shows for those assumptions, not a promise.</p>';
+      + '<p class="rg-note">Debts already paid off keep passing their freed minimum to the next one in every run. Rates, balances and planned lump sums are as you entered them. This is what the math shows for those assumptions, not a promise.</p>'
+      + _askLinksHtml([
+        { label: 'What if I miss or skip a month?', go: "closeRangeSheet();openAsk('minimums', {from:2, months:1}, 'range', 'Shown as a month of minimum payments only.')" },
+        { label: 'What if I pay $100 more each month?', go: "closeRangeSheet();openAsk('more', {amount:100, from:1, months:0}, 'range')" }
+      ]);
   }
   var m = document.getElementById('range-modal');
   if (m) m.classList.remove('hidden');
@@ -18453,6 +18559,13 @@ function _tmPaychecksHtml() {
         + '<div class="due-row-right"><div class="due-row-amt">' + fmt(it.amount) + '</div><button type="button" class="due-row-log" onclick="logFromDue(' + it.id + ')" aria-label="Log a payment to ' + escapeHtml(it.name) + '">Log</button></div></div>';
     });
     h += '</section>';
+  }
+  // v1.85.0 — the paycheck-sized version of "what if I pay more?"
+  var _pf = _payFreq(paySchedule.freq);
+  if (_pf && _pf.perYear > 12) {
+    var _per = 25, _mo = Math.round(_per * _pf.perYear / 12);
+    h += _askLinksHtml([{ label: 'What if I add $' + _per + ' a paycheck?',
+      go: "openAsk('more', {amount:" + _mo + ", from:1, months:0}, 'paychecks', '$" + _per + " a paycheck is about $" + _mo + " a month.')" }]);
   }
   h += '<div class="pay-foot"><span>' + escapeHtml(_payDescribe(paySchedule)) + '</span><button type="button" class="tm-link tm-link-quiet" onclick="payChange()">Change</button></div>';
   return h;
@@ -24919,6 +25032,16 @@ if (isInStandaloneMode() ||
     </div>
     <div id="ex-body" class="rg-body"></div>
     <div class="dd-actions"><button type="button" class="btn btn-primary" onclick="closeExplain()">Got it</button></div>
+  </div>
+</div>
+<!-- v1.85.0 — Ask your plan, over any screen -->
+<div class="modal-overlay hidden" id="ask-sheet" role="dialog" aria-modal="true" aria-labelledby="ask-sheet-title" onclick="closeAskSheet(event)">
+  <div class="modal ask-modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title" id="ask-sheet-title">Ask your plan</div>
+      <button class="modal-close" onclick="closeAskSheet()" aria-label="Close">&times;</button>
+    </div>
+    <div id="ask-sheet-body"></div>
   </div>
 </div>
 <!-- v1.83.0 — how sure is the Freedom Date -->
