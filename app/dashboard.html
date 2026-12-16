@@ -48,7 +48,16 @@
   html.is-android:not(.play-build) .android-web-only { display: inline-flex !important; }
 </style>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="viewport" id="vp-meta" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script>
+// v1.84.0 — pinch zoom stays available (low vision). Only iPhone/iPad get
+// maximum-scale=1, and only because iOS ignores it for pinch zoom while it
+// still stops Safari zooming the page on every small text field.
+(function () { try {
+  var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (ios) document.getElementById('vp-meta').setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover');
+} catch (e) {} })();
+</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -64,6 +73,12 @@
       var _tc = document.querySelector('meta[name="theme-color"]');
       if (_tc) _tc.setAttribute('content', '#f1f2f0');
     }
+  } catch (e) {}
+  // v1.84.0 — text size, before the first paint. Nearly every size is in rem,
+  // so the root size scales the whole app.
+  try {
+    var _ts = localStorage.getItem('debtfree_text_size');
+    if (_ts === 'lg' || _ts === 'xl') document.documentElement.setAttribute('data-text', _ts);
   } catch (e) {}
   // v1.67.0 — app lock: hide the numbers before the first paint.
   try {
@@ -98,7 +113,7 @@
     --border2: rgba(237,237,234,0.14);
     --text: #ededea;
     --text-muted: #a3a6aa;
-    --text-dim: #6a6d72;
+    --text-dim: #9a9da2;      /* v1.84.0 — was #6a6d72 (2.6:1); now 4.5:1+ */
     --accent: #f5d000;
     --accent2: #a3a6aa;
     --accent3: #f07360;
@@ -235,7 +250,7 @@
     font-size:clamp(2.1rem, 11vw, 2.9rem);
   }
   .hero-sub { font-size:0.78rem; color:var(--text-muted); margin-top:6px; }
-  .hero-excl { font-size:0.72rem; color:var(--text-muted); margin-top:3px; opacity:0.85; }
+  .hero-excl { font-size:0.72rem; color:var(--text-muted); margin-top:3px; }
   .hero-prog-row { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:10px; }
   .hero-prog-line { font-size:clamp(0.7rem, 3.1vw, 0.78rem); color:var(--text); min-width:0; }
   .hero-prog-line b { color:var(--good); font-weight:700; }
@@ -285,6 +300,25 @@
   }
   /* --text-dim fails contrast on the light ground; --text-muted passes. */
   .ministat-sub { font-size:0.57rem; color:var(--text-muted); margin-top:3px; line-height:1.3; }
+  /* v1.84.0 — accessibility */
+  html[data-text="lg"] { font-size:112.5%; }
+  html[data-text="xl"] { font-size:125%; }
+  .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+  .explain-btn { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; margin-left:2px; padding:0;
+    border-radius:50%; border:1px solid var(--border2); background:none; color:var(--text-muted); font:inherit; font-size:0.62rem; font-weight:700;
+    line-height:1; cursor:pointer; vertical-align:middle; position:relative; }
+  .explain-btn::after { content:''; position:absolute; inset:-10px; }   /* 38px touch target */
+  .hero-label-row { display:flex; align-items:center; gap:4px; }
+  .ts-seg { display:flex; gap:6px; flex-wrap:wrap; }
+  .ts-seg button { flex:1; min-width:90px; min-height:44px; border:1px solid var(--border2); background:var(--surface2); color:var(--text);
+    border-radius:10px; font:inherit; font-weight:600; cursor:pointer; }
+  .ts-seg button[data-ts="lg"] { font-size:1.06rem; } .ts-seg button[data-ts="xl"] { font-size:1.18rem; }
+  .ts-seg button[aria-checked="true"] { background:var(--hl); color:var(--on-hl); border-color:var(--hl); }
+  button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focus-visible, label:focus-within > input[type=checkbox]:focus-visible {
+    outline:3px solid var(--accent4); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important; }
+  }
   /* v1.83.0 — likely-date line under the Freedom Date */
   .ministat-range { display:block; width:100%; text-align:left; background:none; border:none; padding:5px 0 0; margin:0;
     font:inherit; font-size:0.6rem; line-height:1.3; color:var(--text); font-weight:700; cursor:pointer; text-decoration:underline;
@@ -494,7 +528,7 @@
 .pay-sum { font-size:0.82rem; color:var(--text-muted); line-height:1.5; margin:2px 0 8px; }
 .pay-win { border:1px solid var(--border); border-radius:12px; padding:2px 12px; margin:8px 0; }
 .pay-win.pay-now { border-color:var(--accent); box-shadow:inset 3px 0 0 var(--hl); }
-.pay-win.pay-past { opacity:0.72; }
+.pay-win.pay-past { background:var(--surface2); }
 .pay-win-h { display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:9px 0 6px; border-bottom:1px solid var(--border); }
 .pay-win-d { font-weight:700; font-size:0.88rem; color:var(--text); }
 .pay-win-t { font-family:var(--font-mono); font-weight:700; font-size:0.9rem; color:var(--text); white-space:nowrap; }
@@ -613,6 +647,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 .money-plan-label { display:block; font-size:0.78rem; color:var(--text-muted); margin-bottom:6px; }
 .money-plan-stepper { width:100%; max-width:260px; }
 .money-plan-match { font-size:0.7rem; padding:6px 10px; margin-top:8px; }
+.btn.money-plan-match { white-space:normal; max-width:100%; text-align:left; line-height:1.35; }   /* v1.84.0 — wraps at large text */
 .plan-budget-breakdown { font-family:var(--font-mono); font-size:0.68rem; color:var(--text-muted);
   margin-top:10px; line-height:1.5; }
 .plan-budget-line { font-size:0.8rem; margin-top:6px; line-height:1.5; }
@@ -670,10 +705,10 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     text-transform:none; color: var(--text-muted);
   }
   .plan-row-note {
-    text-transform: none; letter-spacing: 0.01em; opacity: 0.7;
+    text-transform: none; letter-spacing: 0.01em; color: var(--text-muted);
     font-size: 0.7rem; margin-left: 6px;
   }
-  .card-title .tag { font-size: 0.66rem; opacity: 0.9; }
+  .card-title .tag { font-size: 0.66rem; }
 /* v1.45.0 — the Drive card lives inside the sheet; strip the standalone card
    chrome so it reads as sheet content rather than a card within a card. */
 .modal .drive-card { margin:0; padding:0; background:transparent; border:0; border-left:0; }
@@ -982,10 +1017,10 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     --border2: rgba(28,30,33,0.18);
     --text: #1c1e21;
     --text-muted: #5d6166;
-    --text-dim: #a0a4a8;
+    --text-dim: #62666b;      /* v1.84.0 — was #a0a4a8 (2.1:1 on cards); now 4.5:1+ */
     --accent: #1c1e21;       /* graphite: yellow is never text on light */
     --accent2: #6e747b;
-    --accent3: #c2362b;
+    --accent3: #a82c22;       /* v1.84.0 — was #c2362b; 4.5:1 on tinted problem rows */
     --accent4: #2d5ca6;
     --accent5: #1e6b47;
     --hl: #f5d000;
@@ -997,7 +1032,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     --problem-rgb: 194,54,43;
     --headsup-rgb: 45,92,166;
     --muted-rgb: 93,97,102;
-    --t-cc: #b03a78; --t-student: #7a4fc4; --t-auto: #c2621a; --t-personal: #18877f; --t-mortgage: #5d636b; --t-other: #8f959c;
+    --t-cc: #b03a78; --t-student: #7a4fc4; --t-auto: #c2621a; --t-personal: #18877f; --t-mortgage: #5d636b; --t-other: #61676e;
     --glow: transparent;
     --danger-glow: transparent;
     --header-bg: #f1f2f0;
@@ -2173,7 +2208,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
   /* ─── v1.40.0 · BADGE TRACKS ─── */
   .btrack + .btrack { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--border); }
   .btrack-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .btrack-head h4 { font-size: 0.9rem; font-weight: 700; margin: 0; }
+  .btrack-head h3 { font-size: 0.9rem; font-weight: 700; margin: 0; }
   .btrack-count {
     font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted);
     font-variant-numeric: tabular-nums; white-space: nowrap;
@@ -2602,7 +2637,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
   .pf-promo.promo-ok strong    { color: var(--accent2); }
   .pf-promo.promo-tight { background: rgba(var(--headsup-rgb),0.10); border: 1px solid rgba(var(--headsup-rgb),0.38); color: var(--text-muted); }
   .pf-promo.promo-tight strong { color: var(--accent4); }
-  .pf-promo.promo-risk  { background: rgba(var(--problem-rgb),0.10); border: 1px solid rgba(var(--problem-rgb),0.40); color: var(--text-muted); }
+  .pf-promo.promo-risk  { background: rgba(var(--problem-rgb),0.10); border: 1px solid rgba(var(--problem-rgb),0.40); color: var(--text); }
   .pf-promo.promo-risk strong  { color: var(--accent3); }
   .pf-promo.promo-over  { background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--text-muted); }
 
@@ -2938,7 +2973,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
   }
 
   .tag-accent { background: rgba(var(--hl-rgb),0.1); color: var(--accent); border: 1px solid rgba(var(--accent-rgb),0.2); }
-  .tag-muted { background: var(--surface3); color: var(--text-dim); }
+  .tag-muted { background: var(--surface3); color: var(--text-muted); }
   .tag-warn { background: rgba(var(--headsup-rgb),0.12); color: var(--accent4); border: 1px solid rgba(var(--headsup-rgb),0.35); }
 
   .empty-state {
@@ -3366,7 +3401,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     text-align: center;
   }
 
-  .comparison-card h4 {
+  .comparison-card h3 {
     font-family: var(--font-display);
     font-size: 0.8rem;
     margin-bottom: 10px;
@@ -3391,7 +3426,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     background: rgba(var(--hl-rgb),0.04);
   }
 
-  .comparison-card.best h4 { color: var(--accent); }
+  .comparison-card.best h3 { color: var(--accent); }
 
 /* v1.35.0 — Google Drive backup */
 .drive-hdr-btn{background:none;border:0;padding:6px 8px;cursor:pointer;display:flex;align-items:center;gap:6px;
@@ -3497,7 +3532,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 </nav>
 </div><!-- /sticky-top -->
 
-<div class="app">
+<div class="app" role="main" id="main">
 
 <!-- v1.25.0 — in-app browser warning. ~60% of sessions arrive inside the
      Instagram/TikTok webview, whose storage is a sandbox separate from Safari:
@@ -3569,7 +3604,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
          split by lender, and the red-to-green progress bar. Same ids as before. -->
     <div class="card hero-card" id="hero-card">
       <div class="hero-head">
-        <div class="hero-label" id="hero-label">Total Owed</div>
+        <div class="hero-label-row"><div class="hero-label" id="hero-label">Total Owed</div><button type="button" class="explain-btn" onclick="explain('total')" aria-label="What does this total mean?">?</button></div>
         <button id="share-progress-btn" class="btn btn-ghost pc-share" onclick="shareProgress()" style="display:none">Share</button>
       </div>
       <div class="hero-main">
@@ -3609,19 +3644,19 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
          and the Focus card they were getting lost. -->
     <div class="stat-strip" id="stat-grid">
       <div class="ministat warn">
-        <div class="ministat-label">Interest/mo</div>
+        <div class="ministat-label"><span aria-hidden="true">Interest/mo</span><span class="sr-only">Interest per month</span> <button type="button" class="explain-btn" onclick="explain('interest')" aria-label="What does interest per month mean?">?</button></div>
         <div class="ministat-value" id="stat-interest">$0</div>
         <div class="ministat-sub">you're paying now</div>
       </div>
       <div class="ministat info">
-        <div class="ministat-label">Freedom Date</div>
+        <div class="ministat-label">Freedom Date <button type="button" class="explain-btn" onclick="explain('freedom')" aria-label="What does Freedom Date mean?">?</button></div>
         <div class="ministat-value" id="stat-date">&mdash;</div>
         <div class="ministat-sub" id="stat-months">add debts</div>
         <!-- v1.83.0 — how sure the date is -->
         <button type="button" class="ministat-range" id="stat-range" hidden onclick="openRangeSheet()"></button>
       </div>
       <div class="ministat good">
-        <div class="ministat-label">Interest saved</div>
+        <div class="ministat-label">Interest saved <button type="button" class="explain-btn" onclick="explain('saved')" aria-label="What does interest saved mean?">?</button></div>
         <div class="ministat-value" id="stat-saved">$0</div>
         <div class="ministat-sub">vs. minimums only</div>
       </div>
@@ -3675,7 +3710,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
          rather than Strategy because this is a daily action, not a planning
          tool (the same split v1.30.0 applied when the budget card moved). -->
     <div class="card" id="upcoming-card" style="display:none">
-      <div class="card-title" style="display:flex;align-items:center;"><div class="dot"></div> This Month
+      <div class="card-title" role="heading" aria-level="2" style="display:flex;align-items:center;"><div class="dot"></div> This Month
         <span class="tm-viewtog" role="group" aria-label="View"><button type="button" id="tmv-list" onclick="setTmView('list')">List</button><button type="button" id="tmv-cal" onclick="setTmView('cal')">Calendar</button><button type="button" id="tmv-pay" onclick="setTmView('pay')">Paychecks</button></span></div>
       <div id="tm-head"></div>
       <div id="upcoming-body"></div>
@@ -3723,7 +3758,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
       <button id="collapse-all-btn" class="collapse-all-btn" onclick="toggleAllCollapse()">Collapse all</button>
     </div>
     <div class="card" id="chart-card" data-collapse="chart" data-collapse-default="open" style="display:none">
-      <div class="card-title"><div class="dot"></div> Payoff Timeline</div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Payoff Timeline</div>
       <div class="chart-wrap">
         <canvas id="payoffChart"></canvas>
       </div>
@@ -3743,7 +3778,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
          exists, so a new user still meets the add form first. -->
     <!-- Debt List -->
     <div class="card" id="debt-list-card" data-collapse="debts" data-collapse-default="open">
-      <div class="card-title"><div class="dot"></div> Your Debts <span class="tag tag-muted" id="debt-count" style="margin-left:4px">0 accounts</span></div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Your Debts <span class="tag tag-muted" id="debt-count" style="margin-left:4px">0 accounts</span></div>
       <div class="debt-list" id="debt-list">
         <div class="empty-state">
           <div class="icon">💳</div>
@@ -3753,7 +3788,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     </div>
 
     <div class="card" id="payment-log-card" data-collapse="paylog" data-collapse-default="closed" style="display:none">
-      <div class="card-title"><div class="dot"></div> Payment Log</div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Payment Log</div>
       <div id="payment-log-future-warn" class="alert warning" style="display:none;margin-bottom:12px;gap:8px;align-items:center;">
         <span>&#9888;</span><span>Future-dated payment saved but will not affect your current balance or calculations until that date arrives. Use Planned Lump Sums above to model future payments in your payoff simulation.</span>
       </div>
@@ -3785,7 +3820,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     </div>
     <!-- Add Debt Form -->
     <div class="card" id="add-debt-card" data-collapse="adddebt" data-collapse-default="dynamic">
-      <div class="card-title"><div class="dot"></div> <span id="add-card-title">Add a Debt</span></div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> <span id="add-card-title">Add a Debt</span></div>
       <!-- v1.72.0 — first setup runs as three steps inside this card. -->
       <div id="setup-steps" class="setup-steps" hidden aria-label="Setup steps"><span data-s="1">1 Debts</span><span data-s="2">2 Monthly plan</span><span data-s="3">3 Reminders</span></div>
       <div id="setup-s1">
@@ -4018,12 +4053,12 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 
   <!-- ══════════════════════ STRATEGY ══════════════════════ -->
   <div class="section" id="section-strategy">
-    <div class="page-title">Payoff Strategy</div>
+    <div class="page-title" role="heading" aria-level="2">Payoff Strategy</div>
     <div class="page-subtitle">Pick your method. See the full payoff order and timeline.</div>
 
     <div id="optimized-note" class="optimized-note" style="display:none;"></div>
         <div class="card" id="picker-card" data-collapse="picker" data-collapse-default="closed">
-      <div class="card-title"><div class="dot"></div> Strategy <span class="tag" id="picker-tag">&mdash;</span></div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Strategy <span class="tag" id="picker-tag">&mdash;</span></div>
       <div class="strategy-grid">
       <div class="strategy-card" id="card-optimized" onclick="selectStrategy('optimized')">
         <div class="strategy-icon">&#129504;</div>
@@ -4060,7 +4095,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 
     <!-- Comparison -->
     <div class="card" id="comparison-card" data-collapse="compare" data-collapse-default="closed">
-      <div class="card-title"><div class="dot"></div> Strategy Comparison <span class="tag" id="cmp-tag">&mdash;</span></div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Strategy Comparison <span class="tag" id="cmp-tag">&mdash;</span></div>
       <!-- v1.28.3 — say plainly which strategy is running before showing any
            numbers. Users were reading the comparison without realising which
            card was their own plan. -->
@@ -4071,19 +4106,19 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
       <div class="comparison-note" id="comparison-note"></div>
       <div class="comparison-grid" id="comparison-grid">
         <div class="comparison-card" id="cmp-card-av">
-          <h4>🏔️ Avalanche</h4>
+          <h3>🏔️ Avalanche</h3>
           <div class="big" id="cmp-av-months">—</div>
           <div class="sub">months to freedom</div>
           <div style="margin-top:8px; font-family:var(--font-mono); font-size:0.75rem; color:var(--text-muted)" id="cmp-av-int">$— interest</div>
         </div>
         <div class="comparison-card" id="cmp-card-sb">
-          <h4>⛄ Snowball</h4>
+          <h3>⛄ Snowball</h3>
           <div class="big" id="cmp-sb-months">—</div>
           <div class="sub">months to freedom</div>
           <div style="margin-top:8px; font-family:var(--font-mono); font-size:0.75rem; color:var(--text-muted)" id="cmp-sb-int">$— interest</div>
         </div>
         <div class="comparison-card" id="cmp-card-min">
-          <h4>📊 Min Payments Only</h4>
+          <h3>📊 Min Payments Only</h3>
           <div class="big" id="cmp-min-months">—</div>
           <div class="sub">months to freedom</div>
           <div style="margin-top:8px; font-family:var(--font-mono); font-size:0.75rem; color:var(--text-muted)" id="cmp-min-int">$— interest</div>
@@ -4107,7 +4142,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 
     <!-- v1.30.0 — moved from Dashboard: these are planning tools, not daily actions -->
 <div class="card" id="budget-card" data-collapse="budget" data-collapse-default="open">
-      <div class="card-title"><div class="dot"></div> Your Monthly Plan</div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Your Monthly Plan</div>
 
       <div class="plan-row">
         <label class="plan-row-label" for="extra-payment">Extra per month
@@ -4153,7 +4188,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     </div>
 
     <div class="card" id="monthly-summary-card" data-collapse="summary" data-collapse-default="closed" style="display:none">
-      <div class="card-title"><div class="dot"></div> Monthly Payment Summary</div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Monthly Payment Summary</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:4px;">
         <div class="summary-stat">
           <div class="stat-mini-label">Min Payments</div>
@@ -4184,7 +4219,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 
     <!-- Payoff order -->
     <div class="card" id="payoff-order-card" data-collapse="order" data-collapse-default="open">
-      <div class="card-title"><div class="dot"></div> Payoff Order</div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Payoff Order</div>
       <div id="hybrid-order-note" style="display:none; margin-bottom:12px;">
         <div class="alert warning">
           <span>🎯</span>
@@ -4233,7 +4268,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 
       <div class="po-sub" id="roadmap-teaser" data-teaser data-teaser-managed style="display:none" onclick="trackTeaserClick('roadmap');goToUnlock()">
         <div class="blur-teaser">
-          <div class="blur-content">
+          <div class="blur-content" aria-hidden="true" inert>
             <div class="roadmap-step"><div class="roadmap-node"></div><div class="roadmap-step-body"><div class="roadmap-step-title">Rewards card paid off</div><div class="roadmap-step-sub">Aug 2026 · $145/mo rolls over</div></div></div>
             <div class="roadmap-step"><div class="roadmap-node"></div><div class="roadmap-step-body"><div class="roadmap-step-title">Car Loan paid off</div><div class="roadmap-step-sub">Mar 2027 · $310/mo rolls over</div></div></div>
             <div class="roadmap-step"><div class="roadmap-node roadmap-node--final"></div><div class="roadmap-step-body"><div class="roadmap-step-title">Freedom Date 🎉</div><div class="roadmap-step-sub">Nov 2027</div></div></div>
@@ -4249,7 +4284,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     </div>
 
     <div class="card" id="lump-sum-card" data-collapse="lumps" data-collapse-default="closed" style="display:none">
-      <div class="card-title"><div class="dot"></div> Planned Lump Sum Payments</div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Planned Lump Sum Payments</div>
 
       <div id="lump-optimizer-panel" class="lump-opt-panel" style="display:none;">
       <div class="lump-opt-head">
@@ -4297,9 +4332,9 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     </div>
 
     <div class="card" id="lump-sum-teaser" style="display:none" onclick="goToUnlock()">
-      <div class="card-title"><div class="dot"></div> Planned Lump Sum Payments <span class="premium-tag">Premium</span></div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Planned Lump Sum Payments <span class="premium-tag">Premium</span></div>
       <div class="blur-teaser">
-        <div class="blur-content">
+        <div class="blur-content" aria-hidden="true" inert>
           <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px;line-height:1.5;">Schedule future one-time payments like bonuses or tax refunds. These feed into your payoff simulation so your Freedom Date reflects your real plan.</p>
           <div style="display:flex;justify-content:space-between;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:8px;">
             <div><div style="font-weight:600;">Tax Refund</div><div style="font-size:0.72rem;color:var(--text-muted);">Apr 2026 · Strategy decides</div></div>
@@ -4320,7 +4355,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     </div>
 
     <div class="card" id="bills-card" data-collapse="bills" data-collapse-default="closed" data-premium data-premium-managed style="display:none">
-      <div class="card-title"><div class="dot"></div> Recurring Bills <span class="premium-tag">Premium</span></div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Recurring Bills <span class="premium-tag">Premium</span></div>
       <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px;line-height:1.5;">Money that leaves every month besides your debts. Add a due day and it shows up alongside your payments in Coming Up.</p>
       <div id="bills-list"></div>
       <div id="bills-total" style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted);margin:8px 0 14px;"></div>
@@ -4334,9 +4369,9 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     </div>
 
     <div class="card" id="bills-teaser" data-teaser data-teaser-managed style="display:none" onclick="trackTeaserClick('bills');goToUnlock()">
-      <div class="card-title"><div class="dot"></div> Recurring Bills <span class="premium-tag">Premium</span></div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Recurring Bills <span class="premium-tag">Premium</span></div>
       <div class="blur-teaser">
-        <div class="blur-content">
+        <div class="blur-content" aria-hidden="true" inert>
           <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px;line-height:1.5;">Money that leaves every month besides your debts.</p>
           <div class="bill-row"><div class="bill-name-static">Rent</div><div class="bill-amt-static">$1,200</div><div class="bill-day-static">1st</div></div>
           <div class="bill-row"><div class="bill-name-static">Car insurance</div><div class="bill-amt-static">$142</div><div class="bill-day-static">12th</div></div>
@@ -4352,7 +4387,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     </div>
 
     <div class="card" id="funds-card" data-collapse="funds" data-collapse-default="closed" data-premium data-premium-managed style="display:none">
-      <div class="card-title"><div class="dot"></div> Sinking Funds <span class="premium-tag">Premium</span></div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Sinking Funds <span class="premium-tag">Premium</span></div>
       <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px;line-height:1.5;">Money set aside each month for costs you know are coming. A fund marked &ldquo;in the plan&rdquo; is money not going to debt, so your payoff dates account for it.</p>
       <div id="funds-list"></div>
       <div id="funds-note" style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted);margin:10px 0 14px;line-height:1.5;"></div>
@@ -4367,9 +4402,9 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     </div>
 
     <div class="card" id="funds-teaser" data-teaser data-teaser-managed style="display:none" onclick="trackTeaserClick('funds');goToUnlock()">
-      <div class="card-title"><div class="dot"></div> Sinking Funds <span class="premium-tag">Premium</span></div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Sinking Funds <span class="premium-tag">Premium</span></div>
       <div class="blur-teaser">
-        <div class="blur-content">
+        <div class="blur-content" aria-hidden="true" inert>
           <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px;line-height:1.5;">Money set aside each month for costs you know are coming.</p>
           <div class="fund-row"><div class="fund-head"><div class="fund-name-static">Car repairs</div></div>
             <div class="fund-bar"><div class="fund-bar-fill" style="width:62%"></div></div>
@@ -4387,7 +4422,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     </div>
 
     <div class="card" id="amort-card" data-collapse="amort" data-collapse-default="closed" data-premium data-premium-managed style="display:none">
-      <div class="card-title"><div class="dot"></div> Amortization Schedule <span class="premium-tag">Premium</span></div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Amortization Schedule <span class="premium-tag">Premium</span></div>
       <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px;line-height:1.5;">Month by month, what your payment covers in interest and what actually comes off the balance.</p>
       <div style="margin-bottom:12px;">
         <select id="amort-debt" onchange="setAmortDebt(this.value)" aria-label="Choose which debt to show"></select>
@@ -4408,9 +4443,9 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     </div>
 
     <div class="card" id="amort-teaser" data-teaser data-teaser-managed style="display:none" onclick="trackTeaserClick('amort');goToUnlock()">
-      <div class="card-title"><div class="dot"></div> Amortization Schedule <span class="premium-tag">Premium</span></div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Amortization Schedule <span class="premium-tag">Premium</span></div>
       <div class="blur-teaser">
-        <div class="blur-content">
+        <div class="blur-content" aria-hidden="true" inert>
           <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px;line-height:1.5;">Month by month, what your payment covers in interest and what actually comes off the balance.</p>
           <table class="amort-table">
             <thead><tr><th>Month</th><th>Payment</th><th>Interest</th><th>Principal</th><th>Balance</th></tr></thead>
@@ -4448,14 +4483,14 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
       </span>
       <span class="dial-entry-arrow">&rarr;</span>
     </button>
-    <div class="page-title">What If?</div>
+    <div class="page-title" role="heading" aria-level="2">What If?</div>
     <div class="page-subtitle">Model different scenarios. See exactly how much time and money you can save.</div>
 
     <!-- v1.81.0 — Ask your plan (renderAskCard). -->
     <div class="card ask-card" id="ask-card" hidden></div>
 
     <div class="card">
-      <div class="card-title"><div class="dot"></div> Scenario Modeler</div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Scenario Modeler</div>
 
       <div class="range-wrap">
         <div class="range-label" style="align-items:center;">
@@ -4468,7 +4503,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
         </div>
         <!-- v1.39.0 — $50 notches (was $25: 80 stops across a phone-width track
              is ~4px each). The box and the nudge buttons handle anything finer. -->
-        <input type="range" id="wi-extra" class="wi-slider" min="0" max="2000" step="50" value="0" />
+        <input type="range" id="wi-extra" class="wi-slider" min="0" max="2000" step="50" value="0" aria-label="Extra each month, in dollars" />
         <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.62rem;color:var(--text-muted);margin-top:-6px;">
           <span>$0</span><span id="wi-extra-t1">$500</span><span id="wi-extra-t2">$1,000</span><span id="wi-extra-t3">$1,500</span><span id="wi-extra-t4">$2,000</span>
         </div>
@@ -4495,7 +4530,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
             <button type="button" class="wi-nudge" onclick="wiNudge('lump', 1)" aria-label="$250 more">+</button>
           </span>
         </div>
-        <input type="range" id="wi-lump" class="wi-slider lump" min="0" max="20000" step="500" value="0" />
+        <input type="range" id="wi-lump" class="wi-slider lump" min="0" max="20000" step="500" value="0" aria-label="One-time lump sum, in dollars" />
         <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.62rem;color:var(--text-muted);margin-top:-6px;">
           <span>$0</span><span id="wi-lump-t1"></span><span id="wi-lump-t2"></span><span id="wi-lump-t3"></span><span id="wi-lump-t4"></span>
         </div>
@@ -4513,12 +4548,12 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
       </div>
       <!-- Teaser shown to free users in place of the lump slider (blur style) -->
       <div class="blur-teaser" data-teaser style="margin-top:16px" onclick="goToUnlock()">
-        <div class="blur-content">
+        <div class="blur-content" aria-hidden="true" inert>
           <div class="range-label">
             <span>Lump Sum Paydown</span>
             <span style="color:var(--accent4); font-weight:500">$5,000</span>
           </div>
-          <input type="range" class="wi-slider lump" min="0" max="20000" step="250" value="5000" disabled style="pointer-events:none;" />
+          <input type="range" class="wi-slider lump" min="0" max="20000" step="250" value="5000" disabled style="pointer-events:none;" aria-hidden="true" tabindex="-1" />
           <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.62rem;color:var(--text-muted);margin-top:2px;">
             <span>$0</span><span>$5k</span><span>$10k</span><span>$15k</span><span>$20k</span>
           </div>
@@ -4566,7 +4601,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
          offers hurt people, and a calculator that buries that is worse than
          no calculator at all. -->
     <div class="card" id="transfer-card" data-collapse="transfer" data-collapse-default="closed">
-      <div class="card-title"><div class="dot"></div> &#128179; Balance Transfer Modeler</div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> &#128179; Balance Transfer Modeler</div>
 
       <div id="transfer-real">
         <p class="xfer-intro">
@@ -4602,7 +4637,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
       </div>
 
       <div id="transfer-teaser" class="blur-teaser" style="display:none; cursor:default;">
-        <div class="blur-content">
+        <div class="blur-content" aria-hidden="true" inert>
           <div class="xfer-result-card">
             <div class="xfer-headline">Saves $1,240 in interest</div>
             <div class="xfer-sub">after the transfer fee &mdash; cleared 2 months before 0% ends</div>
@@ -4629,7 +4664,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 
   <!-- ══════════════════════ MILESTONES ══════════════════════ -->
   <div class="section" id="section-milestones">
-    <div class="page-title">Wins &amp; Milestones</div>
+    <div class="page-title" role="heading" aria-level="2">Wins &amp; Milestones</div>
     <div class="page-subtitle">Every step forward counts. Track your momentum here.</div>
     <div class="rc-links" id="rc-links"></div>
 
@@ -4653,7 +4688,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 
     <!-- v1.50.0 — the real record of cleared debts sits above the 65 badges. -->
     <div class="card" id="paid-off-card" data-collapse="paidoff" data-collapse-default="open" style="display:none">
-      <div class="card-title">
+      <div class="card-title" role="heading" aria-level="2">
         <div class="dot"></div> &#127942; Paid Off Debts
         <span class="tag tag-muted" id="paid-off-count" style="margin-left:4px">0</span>
       </div>
@@ -4663,7 +4698,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     </div>
 
     <div class="card">
-      <div class="card-title"><div class="dot"></div> Achievement Badges
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Achievement Badges
         <span class="tag tag-muted" id="badge-total" style="margin-left:6px;font-size:0.58rem;"></span>
       </div>
       <div id="badge-note" style="font-size:0.74rem;line-height:1.45;color:var(--text-muted);margin:-2px 0 12px;">Badges are worked out from your numbers each time you open this page. A badge lights when your numbers reach it and can switch off if they move back, for example when interest posts or a balance is corrected. Streak and on-plan badges count your longest run.</div>
@@ -4678,12 +4713,12 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
   <div class="section" id="section-settings">
 <!-- v1.67.0 — app lock -->
 <div class="card" id="applock-card">
-      <div class="card-title"><div class="dot"></div> App lock</div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> App lock</div>
       <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:12px;line-height:1.5;">Ask for a PIN, or Face ID / fingerprint, before showing your numbers. It&rsquo;s a screen lock: your data stays on this device as it always has, and the lock doesn&rsquo;t encrypt it.</p>
       <div id="applock-settings"></div>
 </div>
 <div class="card" id="backup-card" data-collapse="backup" data-collapse-default="open">
-      <div class="card-title"><div class="dot"></div> Backup &amp; Restore</div>
+      <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Backup &amp; Restore</div>
       <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:16px;line-height:1.5;">Keep your app up to date and your data safe. Updates back up and restore your data automatically.</p>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
         <button id="update-btn" class="btn btn-primary" onclick="checkForUpdates()" style="flex:2;min-width:180px;">&#10231; Check for Updates</button>
@@ -4705,6 +4740,16 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
             <span style="font-size:0.75rem;color:var(--text-muted);line-height:1.4;">Switch between the default dark theme and a light theme.</span>
           </span>
         </label>
+      </div>
+      <!-- v1.84.0 — text size (free) -->
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+        <div id="ts-label" style="font-size:0.85rem;font-weight:600;">Text size</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);line-height:1.4;margin:2px 0 8px;">Makes every number and word in the app bigger. Pinch to zoom works too.</div>
+        <div class="ts-seg" role="radiogroup" aria-labelledby="ts-label">
+          <button type="button" role="radio" data-ts="md" onclick="setTextSize('md')">Standard</button>
+          <button type="button" role="radio" data-ts="lg" onclick="setTextSize('lg')">Larger</button>
+          <button type="button" role="radio" data-ts="xl" onclick="setTextSize('xl')">Largest</button>
+        </div>
       </div>
       <!-- v1.13.0 — Estimated interest (premium) -->
       <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
@@ -4784,7 +4829,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     </div>
   </div>
 
-  <div id="whatsnew-modal" class="modal-overlay hidden" onclick="closeWhatsNewModal(event)">
+  <div id="whatsnew-modal" class="modal-overlay hidden" onclick="closeWhatsNewModal(event)" role="dialog" aria-modal="true" aria-label="What's new">
     <div class="modal" style="max-width:560px;max-height:85vh;overflow-y:auto;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px;">
         <div style="font-family:var(--font-display);font-size:1.5rem;font-weight:900;color:var(--accent);">What’s New</div>
@@ -4798,7 +4843,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
   </div>
 
   <!-- Debt Free Celebration Modal -->
-  <div id="debt-free-modal" class="modal-overlay hidden" onclick="closeDebtFreeModal(event)">
+  <div id="debt-free-modal" class="modal-overlay hidden" onclick="closeDebtFreeModal(event)" role="dialog" aria-modal="true" aria-label="Debt free">
     <div class="modal" style="max-width:480px;text-align:center;padding:40px 32px;">
       <div style="font-size:3rem;margin-bottom:12px;">🎉</div>
       <div style="font-family:var(--font-display);font-size:1.6rem;font-weight:900;color:var(--accent);margin-bottom:8px;">All Debts Paid Off!</div>
@@ -4819,7 +4864,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 </div><!-- /app -->
 
 <!-- v1.21.0 — Dial-a-Date modal -->
-<div id="dialdate-modal" class="modal-overlay hidden" onclick="closeDialDate(event)">
+<div id="dialdate-modal" class="modal-overlay hidden" onclick="closeDialDate(event)" role="dialog" aria-modal="true" aria-label="Hit a target date">
   <div class="modal" style="max-width:460px;" onclick="event.stopPropagation()">
     <div class="modal-header">
       <div class="modal-title">&#127919; Hit a Target Date</div>
@@ -4844,7 +4889,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
          unblurred fake result with unstyled lock text. -->
     <div id="dialdate-teaser" style="display:none;">
       <div class="blur-teaser" style="cursor:default;">
-        <div class="blur-content">
+        <div class="blur-content" aria-hidden="true" inert>
           <div class="dialdate-result-card">
             <div class="ddr-label">Extra payment needed</div>
             <div class="ddr-big">$438<span>/mo</span></div>
@@ -4865,8 +4910,8 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 </div>
 
 <!-- v1.18.0 — confetti + celebration overlay -->
-<canvas id="confetti-canvas" style="position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;pointer-events:none;z-index:1200;"></canvas>
-<div id="celebrate-overlay" class="modal-overlay hidden" style="z-index:1210;" onclick="closeCelebrate(event)">
+<canvas id="confetti-canvas" aria-hidden="true" style="position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;pointer-events:none;z-index:1200;"></canvas>
+<div id="celebrate-overlay" class="modal-overlay hidden" style="z-index:1210;" onclick="closeCelebrate(event)" role="dialog" aria-modal="true" aria-label="A win">
   <div class="modal celebrate-modal" style="max-width:420px;text-align:center;" onclick="event.stopPropagation()">
     <div id="celebrate-emoji" style="font-size:4rem;line-height:1;margin-bottom:8px;">\uD83C\uDF89</div>
     <div id="celebrate-headline" style="font-family:var(--font-display);font-weight:800;font-size:1.5rem;margin-bottom:6px;"></div>
@@ -4885,7 +4930,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     <button class="btn btn-ghost" style="margin-top:10px;width:100%;" onclick="closeCelebrate(true)">Done</button>
   </div>
 </div>
-<canvas id="share-card-canvas" style="display:none;"></canvas>
+<canvas id="share-card-canvas" aria-hidden="true" style="display:none;"></canvas>
 
 <!-- v1.17.0 — undo toast root -->
 <!-- v1.65.0 — This Month: later/skip, paid as planned, calendar reminders -->
@@ -5110,12 +5155,12 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     </div>
   </div>
 </div>
-<div id="toast-root"></div>
+<div id="toast-root" role="status" aria-live="polite"></div>
 
 <!-- v1.45.0 — Google Drive sheet. Opened by the header cloud button, so backup
      AND restore are reachable from every tab; before this, Restore existed only
      on the Dashboard. -->
-<div id="drive-modal" class="modal-overlay hidden" onclick="closeDriveSheet(event)">
+<div id="drive-modal" class="modal-overlay hidden" onclick="closeDriveSheet(event)" role="dialog" aria-modal="true" aria-label="Google Drive backup">
   <div class="modal" style="max-width:420px;">
     <div class="modal-header">
       <div class="modal-title">Google Drive backup</div>
@@ -5145,7 +5190,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 </nav>
 
 <!-- v1.51.0 — What's next? -->
-<div id="guide-modal" class="modal-overlay hidden" onclick="closeGuide(event)">
+<div id="guide-modal" class="modal-overlay hidden" onclick="closeGuide(event)" role="dialog" aria-modal="true" aria-label="What&rsquo;s next?">
   <div class="modal" style="max-width:460px;">
     <div class="modal-header">
       <div class="modal-title">What&rsquo;s next?</div>
@@ -5154,7 +5199,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     <div id="guide-body"></div>
   </div>
 </div>
-<div id="duedates-modal" class="modal-overlay hidden" onclick="closeDueSetter(event)">
+<div id="duedates-modal" class="modal-overlay hidden" onclick="closeDueSetter(event)" role="dialog" aria-modal="true" aria-label="Due Dates">
   <div class="modal" style="max-width:440px;">
     <div class="modal-header">
       <div class="modal-title">Due Dates</div>
@@ -5171,7 +5216,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     </div>
   </div>
 </div>
-<div id="quicklog-modal" class="modal-overlay hidden" onclick="closeQuickLog(event)">
+<div id="quicklog-modal" class="modal-overlay hidden" onclick="closeQuickLog(event)" role="dialog" aria-modal="true" aria-label="Log a Payment">
   <div class="modal" style="max-width:440px;">
     <div class="modal-header">
       <div class="modal-title">Log a Payment</div>
@@ -5218,7 +5263,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.83.0';
+const APP_VERSION = '1.84.0';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5226,6 +5271,17 @@ const APP_VERSION = '1.83.0';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.84.0',
+    date: 'December 16, 2026',
+    name: 'Easier for everyone',
+    whatsNew: [
+      "New: Text size in Settings. Pick Larger or Largest and every number and word in the app gets bigger. Pinch to zoom now works on Android too.",
+      "New: tap the ? next to Total Owed, Interest/mo, Freedom Date or Interest saved for a plain explanation of what that number means and how it's worked out.",
+      "Easier to use with a screen reader (VoiceOver, TalkBack): every button and slider is named, charts are described in a sentence, messages are read out, and sections and cards can be jumped between by heading. Some light grey text was hard to read, so it's darker now."
+    ],
+    fixes: []
+  },
   {
     version: '1.83.0',
     date: 'December 16, 2026',
@@ -12641,6 +12697,7 @@ function initCollapsibles() {
     title.addEventListener('click', function(){ toggleCollapse(key); });
     title.tabIndex = 0;
     title.setAttribute('role', 'button');
+    title.removeAttribute('aria-level');   // v1.84.0 — a button has no heading level
     title.addEventListener('keydown', function(e){
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleCollapse(key); }
     });
@@ -14793,7 +14850,7 @@ function renderAskCard(focusFirst) {
       + '<div id="ask-answer" class="ask-answer" aria-live="polite"></div>'
       + '<button type="button" class="ask-clear" onclick="askClose()">Clear question</button>';
   }
-  card.innerHTML = '<div class="card-title"><div class="dot"></div> Ask your plan</div>'
+  card.innerHTML = '<div class="card-title" role="heading" aria-level="2"><div class="dot"></div> Ask your plan</div>'
     + '<p class="ask-sub">Pick a question. The answer uses your own numbers and changes nothing unless you choose to keep it.</p>'
     + '<div class="ask-chips" role="group" aria-label="Questions">' + chips + '</div>' + body;
   if (_ask.scn) {
@@ -17490,7 +17547,7 @@ function _tmCalendarHtml() {
   var byDay = {};
   items.forEach(function (it) { var k = it.date.getDate(); (byDay[k] = byDay[k] || []).push(it); });
   var first = new Date(y, mo, 1).getDay(), n = daysInMonth(y, mo), todayN = now.getDate();
-  var h = '<div class="tmc" role="grid" aria-label="' + now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) + '">'
+  var h = '<div class="tmc" role="group" aria-label="' + now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) + '">'
     + ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(function (w) { return '<div class="tmc-wd" aria-hidden="true">' + w + '</div>'; }).join('');
   for (var i = 0; i < first; i++) h += '<div class="tmc-cell tmc-empty"></div>';
   for (var day = 1; day <= n; day++) {
@@ -17849,6 +17906,73 @@ function _rangeShow(el, r) {
   el.setAttribute('aria-label', (r.p90 > r.plan ? 'Very likely debt-free by ' + planMonthDate(r.p90).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
     : 'The date holds if a month slips') + '. How sure is this date?');
   el.hidden = false;
+}
+// ══════════════════════════════════════════════════════════════════════
+// v1.84.0 — ACCESSIBILITY
+// Text size (Settings; html[data-text], set before first paint), plain-
+// language meanings for the headline numbers (the ? buttons), and spoken
+// summaries for the two charts. Everything else is markup and CSS: labels,
+// a main landmark, a polite live region for toasts, focus rings, reduced
+// motion, and contrast on every text colour.
+// ══════════════════════════════════════════════════════════════════════
+var LS_TEXT = 'debtfree_text_size';
+function textSize() { try { var v = localStorage.getItem(LS_TEXT); return v === 'lg' || v === 'xl' ? v : 'md'; } catch (e) { return 'md'; } }
+function setTextSize(v) {
+  v = v === 'lg' || v === 'xl' ? v : 'md';
+  try { if (v === 'md') localStorage.removeItem(LS_TEXT); else localStorage.setItem(LS_TEXT, v); } catch (e) {}
+  if (v === 'md') document.documentElement.removeAttribute('data-text'); else document.documentElement.setAttribute('data-text', v);
+  renderTextSize();
+  trackShare('text_size', { _category: 'engagement', size: v });
+  try { render(); } catch (e) {}
+  try { if (typeof _pinBottomBar === 'function') _pinBottomBar(); } catch (e) {}
+}
+function renderTextSize() {
+  var cur = textSize();
+  document.querySelectorAll('.ts-seg button').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-ts') === cur)); });
+}
+var EXPLAIN = {
+  total: ['What this total is',
+    '<p>What you still owe on the debts in your plan: the balances you entered, less the payments you&rsquo;ve logged, plus any interest or statement changes recorded since.</p>'
+    + '<p>A debt you&rsquo;ve left out of the plan (a mortgage or a lease, say) isn&rsquo;t in it. When there is one, it&rsquo;s shown on its own line underneath and the label reads &ldquo;Owed in your plan&rdquo;.</p>'],
+  interest: ['Interest per month',
+    '<p>About how much interest your balances are adding this month at their current rates. For each debt it&rsquo;s the balance times the yearly rate, divided by 12; a 0% promo adds nothing until it ends.</p>'
+    + '<p>It goes down as the balances go down. Your statements may differ a little, because lenders count interest by the day.</p>'],
+  freedom: ['Freedom Date',
+    '<p>The month the last debt in your plan would be paid off if every month goes to plan: every minimum, plus your monthly extra, in the payoff order you picked, including any lump sums you&rsquo;ve planned.</p>'
+    + '<p>It changes when your numbers change. The line under it (&ldquo;Very likely by&rdquo;) shows how the date holds up if some months don&rsquo;t go to plan.</p>'],
+  saved: ['Interest saved',
+    '<p>How much less interest your plan pays in total than paying only the minimums on every debt, with nothing extra and no lump sums.</p>'
+    + '<p>It compares two plans for the future. It isn&rsquo;t money you have today, and it grows or shrinks as your plan changes.</p>']
+};
+var _explainFrom = null;
+function explain(key) {
+  var e = EXPLAIN[key]; if (!e) return;
+  _explainFrom = document.activeElement;
+  document.getElementById('ex-title').textContent = e[0];
+  document.getElementById('ex-body').innerHTML = e[1];
+  var m = document.getElementById('explain-modal'); m.classList.remove('hidden');
+  try { m.querySelector('.modal-close').focus(); } catch (x) {}
+  trackShare('explain_open', { _category: 'engagement', what: key });
+}
+function closeExplain(evt) {
+  if (evt && evt.target && evt.target !== evt.currentTarget) return;
+  var m = document.getElementById('explain-modal'); if (m) m.classList.add('hidden');
+  try { if (_explainFrom && _explainFrom.focus) _explainFrom.focus(); } catch (x) {}
+}
+// Charts are pictures to a screen reader: give each a one-sentence summary.
+function chartA11y() {
+  var pc = document.getElementById('payoffChart');
+  if (pc) {
+    var lab = 'Payoff chart.';
+    try {
+      var sim = getPlanSim(), owed = totalBalance();
+      if (sim && !sim.diverged && owed > 0) lab = 'Payoff chart: what you owe falls from ' + fmt(owed) + ' now to nothing by '
+        + planMonthDate(sim.months).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) + '.';
+    } catch (e) {}
+    pc.setAttribute('role', 'img'); pc.setAttribute('aria-label', lab);
+  }
+  var cf = document.getElementById('cashflowChart');
+  if (cf) { cf.setAttribute('role', 'img'); cf.setAttribute('aria-label', 'Chart of the monthly minimums still to pay, month by month, as debts are paid off.'); }
 }
 function openRangeSheet() {
   var r = likelyRange();
@@ -19057,6 +19181,7 @@ function renderStats() {
     const saved = Math.max(0, minRes.totalInterest - res.totalInterest);
     document.getElementById('stat-saved').textContent = fmt(saved);
     try { renderRange(); } catch (e) {}
+    try { chartA11y(); } catch (e) {}
   } else {
     try { document.getElementById('stat-range').hidden = true; } catch (e) {}
     document.getElementById('stat-date').textContent = '—';
@@ -21548,7 +21673,7 @@ function renderMilestones() {
       };
 
       return '<div class="btrack">' +
-        '<div class="btrack-head"><h4>' + escapeHtml(t.name) + '</h4>' +
+        '<div class="btrack-head"><h3>' + escapeHtml(t.name) + '</h3>' +
           '<div class="btrack-count">' + earned.length + ' / ' + mine.length + '</div></div>' +
         '<p class="btrack-why">' + escapeHtml(t.blurb) + '</p>' +
         '<div class="btrack-bar"><span style="width:' + pct + '%"></span></div>' +
@@ -24480,6 +24605,7 @@ setTimeout(function () { try { maybeShowRecap(); } catch (e) {} }, 1800);
 setTimeout(function () { try { maybeShowDueCheck(); } catch (e) {} }, 2600);
 try { if (/^#(paid=|due-check)/.test(location.hash)) handleNotifHash(location.hash); } catch (e) {}
 try { if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'debtfree-notif') handleNotifHash(e.data.hash); }); } catch (e) {}
+try { renderTextSize(); } catch (e) {}
 try { if (location.hash === '#share-statement') setTimeout(function () { stmtFromShare(); }, 900); } catch (e) {}
 try { if (/^#(year-review|month-recap)$/.test(location.hash)) setTimeout(function () { location.hash === '#year-review' ? openYearReview() : openMonthRecap(_lastMonthYm()); }, 900); } catch (e) {}
 
@@ -24622,18 +24748,29 @@ if (isInStandaloneMode() ||
     </div>
   </div>
 </div>
+<!-- v1.84.0 — plain-language meaning of a number -->
+<div class="modal-overlay hidden" id="explain-modal" onclick="closeExplain(event)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ex-title" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title" id="ex-title"></div>
+      <button class="modal-close" onclick="closeExplain()" aria-label="Close">&times;</button>
+    </div>
+    <div id="ex-body" class="rg-body"></div>
+    <div class="dd-actions"><button type="button" class="btn btn-primary" onclick="closeExplain()">Got it</button></div>
+  </div>
+</div>
 <!-- v1.83.0 — how sure is the Freedom Date -->
 <div class="modal-overlay hidden" id="range-modal" onclick="closeRangeSheet(event)">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rg-title" onclick="event.stopPropagation()">
     <div class="modal-header">
-      <h3 id="rg-title">How sure is this date?</h3>
+      <div class="modal-title" id="rg-title">How sure is this date?</div>
       <button class="modal-close" onclick="closeRangeSheet()" aria-label="Close">&times;</button>
     </div>
     <div id="range-body" class="rg-body"></div>
     <div class="dd-actions"><button type="button" class="btn btn-primary" onclick="closeRangeSheet()">Got it</button></div>
   </div>
 </div>
-<div class="modal-overlay hidden" id="closed-debt-modal" onclick="closeClosedDebtModal(event)">
+<div class="modal-overlay hidden" id="closed-debt-modal" onclick="closeClosedDebtModal(event)" role="dialog" aria-modal="true" aria-labelledby="cdm-title">
   <div class="modal" onclick="event.stopPropagation()">
     <div class="modal-header">
       <h3 id="cdm-title">Closed account</h3>
@@ -24658,7 +24795,7 @@ if (isInStandaloneMode() ||
     </div>
   </div>
 </div>
-<div class="modal-overlay hidden" id="edit-modal" onclick="closeEditModal(event)">
+<div class="modal-overlay hidden" id="edit-modal" onclick="closeEditModal(event)" role="dialog" aria-modal="true" aria-label="Edit Debt">
   <div class="modal" onclick="event.stopPropagation()">
     <div class="modal-header">
       <div class="modal-title">Edit Debt</div>
