@@ -1643,6 +1643,34 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
   }
 
   .btn-full { width: 100%; margin-top: 12px; padding: 14px; font-size: 0.9rem; }
+  /* v1.81.0 — Ask your plan */
+  .ask-sub { margin: -4px 0 12px; color: var(--text-muted); font-size: 0.86rem; line-height: 1.45; }
+  .ask-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ask-chip { border: 1px solid var(--border2); background: var(--surface2); color: var(--text); border-radius: 999px; padding: 9px 14px; font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; min-height: 40px; }
+  .ask-chip.on { background: var(--hl); color: var(--on-hl); border-color: var(--hl); }
+  .ask-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+  .ask-f { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--text-muted); font-weight: 700; }
+  .ask-f select, .ask-money { min-height: 42px; border: 1px solid var(--border2); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.95rem; font-weight: 400; padding: 0 10px; }
+  .ask-money { display: flex; align-items: center; gap: 4px; }
+  .ask-money input { flex: 1; min-width: 0; border: none; background: transparent; color: var(--text); font: inherit; font-size: 0.95rem; padding: 0; outline: none; }
+  .ask-answer { margin-top: 14px; }
+  .ask-res { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ask-big { background: var(--surface2); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+  .ask-k { font-size: 0.74rem; color: var(--text-muted); font-weight: 700; }
+  .ask-v { font-size: 1.35rem; font-weight: 800; color: var(--text); }
+  .ask-d { font-size: 0.8rem; color: var(--text-muted); line-height: 1.35; }
+  .ask-d.better { color: var(--good); }
+  .ask-d.worse { color: var(--accent4); }
+  .ask-debts { list-style: none; padding: 0; margin: 12px 0 0; font-size: 0.84rem; }
+  .ask-debts li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+  .ask-debts li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ask-note { font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; margin: 10px 0 0; }
+  .ask-strong, .ask-none { font-size: 0.9rem; color: var(--text); margin: 0; }
+  .ask-act { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .ask-act-sub { font-size: 0.76rem; color: var(--text-muted); }
+  .ask-pro { font-size: 0.68rem; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: var(--on-hl); color: var(--hl); margin-left: 6px; }
+  .ask-clear { margin-top: 12px; background: none; border: none; color: var(--accent4); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; padding: 6px 0; }
+  @media (max-width: 360px) { .ask-res { grid-template-columns: 1fr; } }
   /* v1.80.4 — deleted-debts card and delete-debt confirm */
   .orphan-card { border-color: rgba(var(--problem-rgb),0.35); padding: 16px 18px; }
   .orphan-card .oc-head { display: flex; gap: 12px; align-items: flex-start; }
@@ -4365,6 +4393,9 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     <div class="page-title">What If?</div>
     <div class="page-subtitle">Model different scenarios. See exactly how much time and money you can save.</div>
 
+    <!-- v1.81.0 — Ask your plan (renderAskCard). -->
+    <div class="card ask-card" id="ask-card" hidden></div>
+
     <div class="card">
       <div class="card-title"><div class="dot"></div> Scenario Modeler</div>
 
@@ -5113,7 +5144,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.80.6';
+const APP_VERSION = '1.81.0';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5121,6 +5152,15 @@ const APP_VERSION = '1.80.6';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.81.0',
+    date: 'December 16, 2026',
+    name: 'Ask your plan',
+    whatsNew: [
+      "New: Ask your plan, at the top of the What If tab. Pick a question (your income drops, you get extra money, minimums only for a while, a rate goes up, or you pay more each month) and see your new debt-free date and total interest, worked out from your own numbers. Nothing in your plan changes unless you choose to keep it."
+    ],
+    fixes: []
+  },
   {
     version: '1.80.6',
     date: 'December 15, 2026',
@@ -9543,6 +9583,8 @@ function estimatePassiveHorizon(activeDebts, simStartDate) {
 // Strategy tab's explanations; they no longer decide the order.
 // plannedLumps / simStartDate are accepted for call-site compatibility.
 function avalancheRateAt(d, month) {
+  // v1.81.0 — Ask your plan: a "what if this rate changes" answer re-ranks too.
+  if (d._rc && (month || 1) >= d._rc.from) return d._rc.apr;
   const sw = (d.promoSwitchMonth !== undefined) ? d.promoSwitchMonth
            : (d.promoEnd ? promoSwitchIndex(d.promoEnd) : null);
   let raw = d.apr;
@@ -9625,6 +9667,8 @@ function simulate(debtList, extraPerMonth, lumpSum, customStrategy, plannedLumps
 
     return {
       ...d,
+      // v1.81.0 — opts.rateChange { debtId: { from: planMonth, apr } } (Ask your plan).
+      _rc: (opts && opts.rateChange && opts.rateChange[d.id]) || null,
       apr: safeApr,
       bal: safeBalance,
       minPayment: _floors.now,
@@ -9731,6 +9775,7 @@ function simulate(debtList, extraPerMonth, lumpSum, customStrategy, plannedLumps
           : (d.postPromoApr || d.realApr || d.apr);
         effectiveApr = (!isNaN(rawApr) && rawApr >= 0 && rawApr <= 100) ? rawApr : 0;
       }
+      if (d._rc && month >= d._rc.from) effectiveApr = d._rc.apr;   // v1.81.0
       // v1.38.0 — month 1: skip interest the ledger has already posted, and
       // net the planned minimum against what is already logged this month.
       const _postedAlready = (month === 1 && _ledger.accrued[d.id]);
@@ -14391,6 +14436,286 @@ function calculateLumpAllocation(totalAmount, targetDate) {
   return { allocations: allocations, leftover: Math.max(0, Math.round(remaining * 100) / 100) };
 }
 
+// ══════════════════════════════════════════════════════════════════════
+// v1.81.0 — ASK YOUR PLAN
+//
+// Everyday "what if" questions answered with the person's own numbers:
+// hours cut, extra money, a stretch of minimums only, a rate change, paying
+// more each month. askPlan(scenario) runs the SAME simulation as every other
+// plan figure (getPlanSim's inputs: active debts, planExtra(), planned
+// disbursements, sinking-fund schedule, strategy), with the scenario applied
+// through simulate()'s own levers:
+//   - money per month: the monthly schedule simulate() already subtracts from
+//     the extra (sinking funds use it). A cut adds to it, "more" subtracts,
+//     "minimums only" removes all of the extra for those months. The extra
+//     never goes below zero, so a cut never skips a minimum payment.
+//   - extra money: a planned lump, allocated exactly as Add a lump sum would
+//     (calculateLumpAllocation) or to one chosen debt.
+//   - a rate change: opts.rateChange, read by simulate() and avalancheSort.
+// It changes nothing. Answers describe what the numbers show, never what to do.
+//
+// Free: asking and the full answer. Premium: "Add this to my plan" for extra
+// money (it becomes a planned lump sum, which is Premium today). Raising the
+// monthly amount from now on is a free plan setting, so that one is free.
+//
+// window.DFAsk is the contract for the iPhone app (1.1): Apple's on-device
+// model turns a typed question into a scenario object and calls
+// DFAsk.show(scn), which fills the card and answers. DFAsk.run(scn) returns
+// the bare numbers. Scenario: { kind: 'cut'|'more'|'minimums'|'windfall'|
+// 'rate', amount, from (plan month, 1 = this month), months (0 = from then
+// on), debtId (windfall: null = the plan's order), apr (rate) }.
+// ══════════════════════════════════════════════════════════════════════
+var ASK_KINDS = [
+  { k: 'cut',      label: 'My income drops' },
+  { k: 'windfall', label: 'I get extra money' },
+  { k: 'minimums', label: 'Minimums only for a while' },
+  { k: 'rate',     label: 'A rate goes up' },
+  { k: 'more',     label: 'I pay more each month' }
+];
+var _ask = { kind: null, scn: null };
+function _askDefaults(kind) {
+  var act = _activePlanDebts();
+  var first = act[0] || {};
+  if (kind === 'cut') return { kind: kind, amount: 200, from: 2, months: 3 };
+  if (kind === 'more') return { kind: kind, amount: 100, from: 1, months: 0 };
+  if (kind === 'minimums') return { kind: kind, from: 2, months: 2 };
+  if (kind === 'windfall') return { kind: kind, amount: 1000, from: Math.min(4, 3), debtId: null };
+  if (kind === 'rate') return { kind: kind, debtId: first.id, apr: Math.min(36, Math.round((Number(first.apr) || 20) + 5)), from: 2 };
+  return null;
+}
+function _askLumpDate(m) {
+  // A planned lump must be dated after today; month 1 means "this month".
+  var t = new Date();
+  if (m <= 1) {
+    var d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1);
+    if (d.getMonth() !== t.getMonth()) return null;
+    return localDateStr(d);
+  }
+  return localDateStr(new Date(t.getFullYear(), t.getMonth() + m - 1, 1));
+}
+function _askNorm(scn) {
+  if (!scn) return null;
+  var o = Object.assign({}, scn);
+  o.amount = Math.max(0, Math.round(Number(o.amount) || 0));
+  o.from = Math.max(1, Math.min(60, Math.round(Number(o.from) || 1)));
+  o.months = Math.max(0, Math.min(60, Math.round(Number(o.months) || 0)));
+  if (o.kind === 'rate') o.apr = Math.max(0, Math.min(100, Number(o.apr) || 0));
+  return o;
+}
+function _askLumps(scn) {
+  var date = _askLumpDate(scn.from);
+  if (!date || !(scn.amount > 0)) return [];
+  if (scn.debtId != null) {
+    var d = debts.find(function (x) { return x.id === scn.debtId; });
+    return d ? [{ debtId: d.id, debtName: d.name, amount: scn.amount, date: date }] : [];
+  }
+  var r = calculateLumpAllocation(scn.amount, date);
+  if (!r || !r.allocations) return [];
+  return r.allocations.filter(function (a) { return a.amount > 0; })
+    .map(function (a) { return { debtId: a.debtId, debtName: a.debtName, amount: a.amount, date: date }; });
+}
+function askPlan(scnIn) {
+  var scn = _askNorm(scnIn);
+  var act = _activePlanDebts();
+  var base = getPlanSim();
+  if (!scn || !act.length || !base) return null;
+  var extra = planExtra();
+  var disb = plannedDisbursements().slice();
+  var sched = Float64Array.from(buildSinkSchedule(SINK_HORIZON));
+  var opts = { sinkSchedule: sched };
+  var notes = [];
+  var end = scn.months > 0 ? Math.min(SINK_HORIZON, scn.from + scn.months - 1) : SINK_HORIZON;
+  if (scn.kind === 'cut' || scn.kind === 'more' || scn.kind === 'minimums') {
+    for (var m = scn.from; m <= end; m++) {
+      if (scn.kind === 'cut') sched[m] += scn.amount;
+      else if (scn.kind === 'more') sched[m] -= scn.amount;
+      else sched[m] += 1e9;
+    }
+    if (scn.kind === 'cut' && scn.amount > extra + 0.005) {
+      notes.push('That is more than the ' + fmt(extra) + ' a month your plan puts on top of minimums. The answer assumes the minimum payments still get paid, so it shows the most this could change.');
+    }
+    if (scn.kind === 'minimums') notes.push('Minimums only: the plan’s extra pauses, and money freed by debts already paid off keeps going to the next one.');
+  } else if (scn.kind === 'windfall') {
+    var lumps = _askLumps(scn);
+    if (!lumps.length) return null;
+    lumps.forEach(function (l) { disb.push(l); });
+  } else if (scn.kind === 'rate') {
+    var rd = act.find(function (x) { return x.id === scn.debtId; });
+    if (!rd) return null;
+    opts.rateChange = {}; opts.rateChange[rd.id] = { from: scn.from, apr: scn.apr };
+  } else return null;
+  var res = simulate(act.map(function (d) { return Object.assign({}, d); }), extra, 0, strategy, disb, opts);
+  if (!res) return null;
+  var payoff = function (r) {
+    var o = {}; (r.perDebt || []).forEach(function (p) { o[p.id] = p.paidOffMonth; }); return o;
+  };
+  var bp = payoff(base), sp = payoff(res);
+  var changed = act.map(function (d) {
+    return { id: d.id, name: d.name, before: bp[d.id] || null, after: sp[d.id] || null };
+  }).filter(function (x) { return x.before !== x.after; });
+  return {
+    scn: scn,
+    diverged: !!res.diverged, baseDiverged: !!base.diverged,
+    before: { months: base.months, interest: base.totalInterest },
+    after: { months: res.months, interest: res.totalInterest },
+    monthsDiff: res.months - base.months,
+    interestDiff: res.totalInterest - base.totalInterest,
+    changed: changed, notes: notes
+  };
+}
+function _askMonthOpts(sel, max) {
+  var h = '';
+  for (var m = 1; m <= (max || 24); m++) {
+    h += '<option value="' + m + '"' + (m === sel ? ' selected' : '') + '>' +
+      (m === 1 ? 'This month' : planMonthDate(m).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })) + '</option>';
+  }
+  return h;
+}
+function _askLenOpts(sel, allowOngoing) {
+  var h = '';
+  if (allowOngoing) h += '<option value="0"' + (sel === 0 ? ' selected' : '') + '>From then on</option>';
+  [1, 2, 3, 4, 6, 9, 12, 18, 24].forEach(function (n) {
+    h += '<option value="' + n + '"' + (n === sel ? ' selected' : '') + '>For ' + n + (n === 1 ? ' month' : ' months') + '</option>';
+  });
+  return h;
+}
+function _askDebtOpts(sel, withPlan) {
+  var h = withPlan ? '<option value=""' + (sel == null ? ' selected' : '') + '>The plan’s order</option>' : '';
+  _activePlanDebts().forEach(function (d) {
+    h += '<option value="' + d.id + '"' + (d.id === sel ? ' selected' : '') + '>' + escapeHtml(d.name) + '</option>';
+  });
+  return h;
+}
+function _askFieldsHtml(s) {
+  var money = function (id, label, v) {
+    return '<label class="ask-f"><span>' + label + '</span><span class="ask-money"><span aria-hidden="true">$</span><input id="' + id + '" type="text" inputmode="numeric" value="' + (v || '') + '" oninput="askRead()" aria-label="' + label + ' in dollars"></span></label>';
+  };
+  var sel = function (id, label, opts) {
+    return '<label class="ask-f"><span>' + label + '</span><select id="' + id + '" onchange="askRead()">' + opts + '</select></label>';
+  };
+  if (s.kind === 'cut') return money('ask-amt', 'Less for debts each month', s.amount) + sel('ask-from', 'Starting', _askMonthOpts(s.from)) + sel('ask-len', 'How long', _askLenOpts(s.months, true));
+  if (s.kind === 'more') return money('ask-amt', 'More each month', s.amount) + sel('ask-from', 'Starting', _askMonthOpts(s.from)) + sel('ask-len', 'How long', _askLenOpts(s.months, true));
+  if (s.kind === 'minimums') return sel('ask-from', 'Starting', _askMonthOpts(s.from)) + sel('ask-len', 'How long', _askLenOpts(s.months, false));
+  if (s.kind === 'windfall') return money('ask-amt', 'Amount', s.amount) + sel('ask-from', 'When', _askMonthOpts(s.from)) + sel('ask-debt', 'Toward', _askDebtOpts(s.debtId, true));
+  if (s.kind === 'rate') return sel('ask-debt', 'Which debt', _askDebtOpts(s.debtId, false)) +
+    '<label class="ask-f"><span>New rate</span><span class="ask-money"><input id="ask-apr" type="text" inputmode="decimal" value="' + s.apr + '" oninput="askRead()" aria-label="New rate, percent"><span aria-hidden="true">%</span></span></label>' +
+    sel('ask-from', 'Starting', _askMonthOpts(s.from));
+  return '';
+}
+function askPick(kind) {
+  var s = _askDefaults(kind);
+  if (!s) return;
+  _ask = { kind: kind, scn: s };
+  renderAskCard(true);
+  if (typeof trackShare === 'function') trackShare('ask_open', { kind: kind });
+}
+function askClose() { _ask = { kind: null, scn: null }; renderAskCard(); }
+function askRead() {
+  var s = _ask.scn; if (!s) return;
+  var v = function (id) { var e = document.getElementById(id); return e ? e.value : null; };
+  if (v('ask-amt') != null) s.amount = parseAmount(v('ask-amt')) || 0;
+  if (v('ask-from') != null) s.from = parseInt(v('ask-from'), 10) || 1;
+  if (v('ask-len') != null) s.months = parseInt(v('ask-len'), 10) || 0;
+  if (v('ask-debt') != null) s.debtId = v('ask-debt') === '' ? null : parseInt(v('ask-debt'), 10);
+  if (v('ask-apr') != null) s.apr = parseFloat(String(v('ask-apr')).replace(/[^0-9.]/g, '')) || 0;
+  clearTimeout(askRead._t);
+  askRead._t = setTimeout(_askAnswer, 120);
+}
+function _askMonthsText(n) { n = Math.abs(n); return n + (n === 1 ? ' month' : ' months'); }
+function _askAnswerHtml(r) {
+  if (!r) return '<p class="ask-none">Enter an amount to see the answer.</p>';
+  if (r.baseDiverged) return '<p class="ask-none">The current plan doesn’t pay everything off yet, so there’s no date to compare against.</p>';
+  if (r.diverged) return '<p class="ask-strong">With this, the balances would stop going down: the payments wouldn’t cover the interest.</p>';
+  var bDate = monthLabel(planMonthDate(r.before.months)), aDate = monthLabel(planMonthDate(r.after.months));
+  var dLine = r.monthsDiff === 0 ? 'Same month as now' : _askMonthsText(r.monthsDiff) + (r.monthsDiff > 0 ? ' later' : ' sooner') + ' than ' + bDate;
+  var iDiff = Math.round(r.interestDiff);
+  var iLine = Math.abs(iDiff) < 1 ? 'About the same interest as now' : fmt(Math.abs(iDiff)) + (iDiff > 0 ? ' more' : ' less') + ' interest than now';
+  var h = '<div class="ask-res" role="group" aria-label="Answer">'
+    + '<div class="ask-big"><span class="ask-k">Debt-free</span><span class="ask-v">' + aDate + '</span><span class="ask-d ' + (r.monthsDiff > 0 ? 'worse' : r.monthsDiff < 0 ? 'better' : '') + '">' + dLine + '</span></div>'
+    + '<div class="ask-big"><span class="ask-k">Total interest</span><span class="ask-v">' + fmt(r.after.interest) + '</span><span class="ask-d ' + (iDiff > 0 ? 'worse' : iDiff < 0 ? 'better' : '') + '">' + iLine + '</span></div></div>';
+  if (r.changed.length) {
+    h += '<ul class="ask-debts" aria-label="Payoff dates that change">' + r.changed.slice(0, 4).map(function (c) {
+      return '<li><span>' + escapeHtml(c.name) + '</span><span>' + (c.before ? monthLabel(planMonthDate(c.before)) : '—') + ' → ' + (c.after ? monthLabel(planMonthDate(c.after)) : '—') + '</span></li>';
+    }).join('') + '</ul>';
+  }
+  r.notes.forEach(function (n) { h += '<p class="ask-note">' + escapeHtml(n) + '</p>'; });
+  // Keep it: only what the plan can hold.
+  if (r.scn.kind === 'windfall') {
+    h += '<div class="ask-act"><button type="button" class="btn btn-primary" onclick="askKeep()">Add this to my plan' + (isPremium ? '' : ' <span class="ask-pro">Premium</span>') + '</button><span class="ask-act-sub">Adds it as a planned lump sum. You can remove it anytime.</span></div>';
+  } else if (r.scn.kind === 'more' && r.scn.from === 1 && r.scn.months === 0) {
+    h += '<div class="ask-act"><button type="button" class="btn btn-primary" onclick="askKeep()">Use ' + fmt(r.scn.amount) + ' more a month in my plan</button></div>';
+  } else {
+    h += '<p class="ask-note ask-muted">A preview only. Nothing in your plan changes.</p>';
+  }
+  return h;
+}
+function _askAnswer() {
+  var box = document.getElementById('ask-answer');
+  if (!box || !_ask.scn) return;
+  var r = null;
+  try { r = askPlan(_ask.scn); } catch (e) { r = null; }
+  _ask.last = r;
+  box.innerHTML = _askAnswerHtml(r);
+  if (r && !_ask.tracked) { _ask.tracked = true; if (typeof trackShare === 'function') trackShare('ask_answer', { kind: _ask.kind }); }
+}
+function askKeep() {
+  var r = _ask.last; if (!r) return;
+  if (r.scn.kind === 'windfall') {
+    if (!isPremium) { if (typeof trackTeaserClick === 'function') trackTeaserClick('ask'); goToUnlock(); return; }
+    var lumps = _askLumps(r.scn); if (!lumps.length) return;
+    var gid = Date.now();
+    lumps.forEach(function (l, i) {
+      lumpSums.push({ id: gid + i, debtId: l.debtId, debtName: l.debtName, amount: l.amount, date: l.date,
+        mode: r.scn.debtId == null ? 'auto' : 'manual', groupId: r.scn.debtId == null ? gid : undefined });
+    });
+    save(); askClose(); render();
+    try { _infoToast('Added to your plan as a lump sum.'); } catch (e) {}
+  } else if (r.scn.kind === 'more') {
+    var f = document.getElementById('extra-payment');
+    var now = parseAmount(f ? f.value : '') || 0;
+    if (f) f.value = String(Math.round(now + r.scn.amount));
+    askClose();
+    if (typeof recalculate === 'function') recalculate();
+    try { _infoToast('Your plan now puts ' + fmt(r.scn.amount) + ' more a month toward debt.'); } catch (e) {}
+  }
+  if (typeof trackShare === 'function') trackShare('ask_keep', { kind: r.scn.kind });
+}
+function renderAskCard(focusFirst) {
+  var card = document.getElementById('ask-card');
+  if (!card) return;
+  var act = _activePlanDebts();
+  if (!act.length) { card.hidden = true; return; }
+  card.hidden = false;
+  var chips = ASK_KINDS.map(function (o) {
+    var on = _ask.kind === o.k;
+    return '<button type="button" class="ask-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="askPick(\'' + o.k + '\')">' + o.label + '</button>';
+  }).join('');
+  var body = '';
+  if (_ask.scn) {
+    body = '<div class="ask-form">' + _askFieldsHtml(_ask.scn) + '</div>'
+      + '<div id="ask-answer" class="ask-answer" aria-live="polite"></div>'
+      + '<button type="button" class="ask-clear" onclick="askClose()">Clear question</button>';
+  }
+  card.innerHTML = '<div class="card-title"><div class="dot"></div> Ask your plan</div>'
+    + '<p class="ask-sub">Pick a question. The answer uses your own numbers and changes nothing unless you choose to keep it.</p>'
+    + '<div class="ask-chips" role="group" aria-label="Questions">' + chips + '</div>' + body;
+  if (_ask.scn) {
+    _askAnswer();
+    if (focusFirst) { var f = card.querySelector('.ask-form input, .ask-form select'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
+  }
+}
+window.DFAsk = {
+  kinds: function () { return ASK_KINDS.map(function (o) { return o.k; }); },
+  debts: function () { return _activePlanDebts().map(function (d) { return { id: d.id, name: d.name, apr: d.apr, balance: d.balance }; }); },
+  run: function (scn) { var r = askPlan(scn); return r ? JSON.parse(JSON.stringify(r)) : null; },
+  show: function (scn) {
+    var s = _askNorm(scn); if (!s || !_askDefaults(s.kind)) return false;
+    _ask = { kind: s.kind, scn: Object.assign(_askDefaults(s.kind), s) };
+    if (typeof showSection === 'function') try { showSection('whatif'); } catch (e) {}
+    renderAskCard(); return true;
+  }
+};
+
 function addLumpSum() {
   const amount = parseAmount(document.getElementById('lump-amount').value);
   const date = document.getElementById('lump-date').value;
@@ -14704,6 +15029,7 @@ function render() {
   renderMilestones();
   populateDebtSelects();
   try { renderOrphanCard(); } catch (e) {}   // v1.80.4
+  try { if (!_ask.scn) renderAskCard(); else _askAnswer(); } catch (e) {}   // v1.81.0
   populateLumpDebtSelect();
   applyPremiumState();     // v1.13.0 — show/hide gated features + teasers
   applyDataCardVisibility(); // v1.14.0 — cash-flow + roadmap cards/teasers

@@ -200,6 +200,7 @@ Besides page views, the site sends:
 | `promo_rule` | The app's Strategy card (v1.79.0) | "Pay off 0% promos before they end" switched (`on`: `yes` or `no`). The rule is on unless turned off; per device |
 | `scan_open`, `scan_done`, `scan_saved`, `scan_error` | The app's Add a Debt card (v1.77.0) | Fill from statement opened (`in_setup` yes/no); screenshots read (`pages`, `kind`, `found` = fields filled, `secs`); a debt saved from a filled form; the reader failed (`stage`: `load` or `read`). Counts only, never values |
 | `ios_app_ask_shown`, `ios_app_interest` | The app's dashboard (iPhone/iPad, website only) and the homepage Home Screen guide | The App Store question was shown (`where: app`, `home_screen`, `debt_count`; once per launch); answered (`answer`: `yes`, `no`, `dismiss`; `where`: `app` or `home_guide`, plus `location` on the homepage). One answer per device (`debtfree_ios_ask`, shared by the homepage and the app) |
+| `ask_open`, `ask_answer`, `ask_keep` | The app's What If tab (v1.81.0) | Ask your plan: a question picked, its first answer shown, "Add this to my plan" / "Use $X more" used. `kind` only (`cut`, `windfall`, `minimums`, `rate`, `more`); amounts never sent. Free users tapping the Premium keep also send `teaser_click` with `placement: ask` |
 | `es_interest` | Spanish pages | Someone tapped "Sí, la quiero en español" (wants the app in Spanish). Once per browser; `location` is `home` or the calculator slug. The Spanish pages' `calc_used`, `calc_handoff` and `arrive_from_*` carry `lang: es` and `calc_page`/`landed_on` starting `es-` / `es/` |
 | `arrive_from_search` | Calculator pages and hub | First page of a visit that came from a search engine. Params `landed_on` (page slug) and `source` (referrer or utm) |
 | `arrive_from_ai` | Calculator pages and hub | Same, for visits from AI assistants (ChatGPT, Perplexity, Claude, Gemini, Copilot and similar) |
@@ -393,6 +394,34 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2026-12-16** — v1.81.0 "Ask your plan" (Kevin's 5-feature plan, first of
+  five; order and Free/Premium split agreed Dec 15: try anything free, keep it
+  with Premium). What If tab, first card (`#ask-card`, `renderAskCard()`):
+  five questions (`ASK_KINDS`: cut, windfall, minimums, rate, more), fields per
+  question, live answer (debt-free month and total interest vs now, payoff
+  dates that move, plain notes). `askPlan(scn)` runs `simulate()` on
+  `getPlanSim()`'s exact inputs with the scenario applied through existing
+  levers: the monthly schedule simulate already subtracts from the extra
+  (sinking funds), a cut adds to it, more subtracts, minimums-only removes the
+  extra (never below zero, so a minimum is never skipped); extra money is a
+  planned lump allocated by `calculateLumpAllocation` (or to one debt); a rate
+  change is new `opts.rateChange` (`d._rc`, read by the interest step and
+  `avalancheRateAt`). Changes nothing. Keep: extra money -> planned lump sums
+  (Premium, else `goToUnlock()`); more-from-now-on -> plan extra (free, via
+  `#extra-payment` + `recalculate()`); temporary changes are previews only.
+  `window.DFAsk` (`kinds`, `debts`, `run`, `show`) is the contract for iPhone
+  1.1's typed questions (Apple's on-device model turns text into a scenario).
+  Events `ask_open`, `ask_answer`, `ask_keep` (kind only). Copy describes the
+  numbers, never advice. Test: `tools/test-ask.js` (39: empty question equals
+  the plan, sweeps proving more money never later/costlier and less never
+  sooner/cheaper, keep matches the answer exactly for both tiers, screen-reader
+  states, 400px, DFAsk, example screen). Next in the plan: payday-aligned
+  plan (+ one optional "How often are you paid?" in setup step 2), likely-date
+  range, statement updates, accessibility; iPhone 1.1 adds Siri, widgets,
+  statement share and typed questions. `calculators/assets/engine.js`
+  regenerated (simulate and avalancheRateAt changed; calculator pages don't
+  use rateChange, so their numbers are unchanged; pages not rebuilt).
 
 - **2026-12-15 (evening)** — v1.80.6: with the bar fixed, Kevin found that
   pulling far past the top of Home in the iPhone Home Screen app dragged the
