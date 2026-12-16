@@ -1,8 +1,9 @@
 {
-  "version": "1.81.0",
+  "version": "1.82.0",
   "releaseDate": "2026-12-16",
-  "releaseName": "Ask your plan",
+  "releaseName": "Paychecks",
   "notes": [
+    "New: Paychecks, in This Month on Home (next to List and Calendar). Tell it how often you're paid and see this month's payments grouped by the paycheck they come after, with what the plan comes to per paycheck. It's also one optional question when you first set up. Your plan's numbers don't change.",
     "New: Ask your plan, at the top of the What If tab. Pick a question (your income drops, you get extra money, minimums only for a while, a rate goes up, or you pay more each month) and see your new debt-free date and total interest, worked out from your own numbers. Nothing in your plan changes unless you choose to keep it.",
     "On iPhone, in the app added to your Home Screen, pulling past the top of the page no longer drags the whole screen down. The top and bottom bars stay where they are.",
     "On iPhone, in the app added to your Home Screen, the bottom tab bar could sit too high after logging a payment. iOS sometimes keeps a wrong screen size after the keyboard closes; the app now allows for it.",
