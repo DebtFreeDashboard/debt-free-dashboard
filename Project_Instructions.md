@@ -201,6 +201,7 @@ Besides page views, the site sends:
 | `scan_open`, `scan_done`, `scan_saved`, `scan_error` | The app's Add a Debt card (v1.77.0) | Fill from statement opened (`in_setup` yes/no); screenshots read (`pages`, `kind`, `found` = fields filled, `secs`); a debt saved from a filled form; the reader failed (`stage`: `load` or `read`). Counts only, never values |
 | `ios_app_ask_shown`, `ios_app_interest` | The app's dashboard (iPhone/iPad, website only) and the homepage Home Screen guide | The App Store question was shown (`where: app`, `home_screen`, `debt_count`; once per launch); answered (`answer`: `yes`, `no`, `dismiss`; `where`: `app` or `home_guide`, plus `location` on the homepage). One answer per device (`debtfree_ios_ask`, shared by the homepage and the app) |
 | `ask_open`, `ask_answer`, `ask_keep` | The app's What If tab (v1.81.0) | Ask your plan: a question picked, its first answer shown, "Add this to my plan" / "Use $X more" used. `kind` only (`cut`, `windfall`, `minimums`, `rate`, `more`); amounts never sent. Free users tapping the Premium keep also send `teaser_click` with `placement: ask` |
+| `pay_set`, `pay_clear` | The app's This Month Paychecks view and setup step 2 (v1.82.0) | A pay schedule set (`freq`: `weekly`, `biweekly`, `semimonthly`, `monthly`; `via`: `setup` or `view`; `first` yes/no) or removed. `tm_view` gains `view: pay`; `setup_finish_done` gains `pay` (freq or `none`). No dates or amounts sent |
 | `es_interest` | Spanish pages | Someone tapped "Sí, la quiero en español" (wants the app in Spanish). Once per browser; `location` is `home` or the calculator slug. The Spanish pages' `calc_used`, `calc_handoff` and `arrive_from_*` carry `lang: es` and `calc_page`/`landed_on` starting `es-` / `es/` |
 | `arrive_from_search` | Calculator pages and hub | First page of a visit that came from a search engine. Params `landed_on` (page slug) and `source` (referrer or utm) |
 | `arrive_from_ai` | Calculator pages and hub | Same, for visits from AI assistants (ChatGPT, Perplexity, Claude, Gemini, Copilot and similar) |
@@ -394,6 +395,29 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2026-12-16 (later)** — v1.82.0 "Paychecks" (five-feature plan, second
+  of five). This Month gets a third view, Paychecks (`setTmView('pay')`,
+  `_tmPaychecksHtml()`, `tmPaychecks()`): windows run from one payday to the
+  next (the last payday on or before the 1st, then each one in the month),
+  each item sits in the window its date falls in. Items come from
+  `tmCalendarItems()` (due days, scheduled payments, Premium bills); the
+  plan's extra rides on the debt's last open due day, or goes with the
+  current paycheck once the minimum is logged; a debt with no due day sits
+  under "Any time this month". Debt totals equal `stillPlannedThisMonth(true)`
+  exactly. Summary line: paydays this month and "the plan comes to about $X
+  per paycheck" (`planPerPaycheck()`: minimums + `planExtra()`, x 12 / pays a
+  year). The plan math is unchanged. Schedule `paySchedule` ({freq, anchor}
+  or {freq: semimonthly, days [1,15] | [15,31]}; `sanitizePay`,
+  `paydaysBetween`, `nextPayday`; day numbers in UTC so clock changes don't
+  drift) in `debtfree_pay`, in backups (so the iPhone setup hand-off carries
+  it) and synced as a setting with its own clock (`_SM_SCALARS`; the settings
+  snapshot only includes it when set, so the update itself doesn't stamp a
+  change). Setup step 2 adds one optional question under the date
+  (`#ss2-pay`, `renderSetupPay()`, `ssPayLine()` follows the amount being
+  typed); the view asks the same question when no schedule is set, and has
+  Change / Remove. Weekend paydays are not moved. Events `pay_set`,
+  `pay_clear`. Test: `tools/test-paychecks.js` (56; fixed clock Dec 16 2026).
 
 - **2026-12-16** — v1.81.0 "Ask your plan" (Kevin's 5-feature plan, first of
   five; order and Free/Premium split agreed Dec 15: try anything free, keep it

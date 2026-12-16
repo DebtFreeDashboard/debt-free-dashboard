@@ -573,6 +573,35 @@
 .tmc-day { margin-top:12px; }
 .tmc-day-title { font-family:var(--font-mono); font-size:0.66rem; letter-spacing:0.01em; text-transform:none; color:var(--text-muted); font-weight:700; }
 .tmc-none { font-size:0.8rem; color:var(--text-muted); padding:8px 0; }
+/* v1.82.0 — paychecks view and pay question */
+.pay-chips { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 4px; }
+.pay-chips button, .pay-seg button { border:1px solid var(--border2); background:var(--surface2); color:var(--text); border-radius:999px;
+  padding:8px 13px; font:inherit; font-size:0.84rem; font-weight:600; cursor:pointer; min-height:40px; }
+.pay-chips button.on, .pay-seg button.on { background:var(--hl); color:var(--on-hl); border-color:var(--hl); font-weight:700; }
+.pay-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px 10px; margin:10px 0 2px; }
+.pay-q { font-size:0.84rem; font-weight:600; color:var(--text); }
+.pay-seg { display:flex; flex-wrap:wrap; gap:6px; }
+.pay-row input[type=date] { font:inherit; font-size:0.9rem; padding:8px 10px; border-radius:8px; border:1px solid var(--border2);
+  background:var(--surface2); color:var(--text); min-height:40px; }
+.pay-line { font-size:0.82rem; color:var(--text-muted); line-height:1.5; margin-top:8px; }
+.pay-line b, .pay-sum b { color:var(--text); }
+.ss-pay { margin:14px 0 4px; padding-top:12px; border-top:1px solid var(--border); }
+.pay-setup { padding:4px 0 2px; }
+.pay-setup-q { font-weight:700; font-size:0.92rem; color:var(--text); }
+.pay-setup-sub { font-size:0.8rem; color:var(--text-muted); line-height:1.5; margin:2px 0 6px; }
+.pay-sum { font-size:0.82rem; color:var(--text-muted); line-height:1.5; margin:2px 0 8px; }
+.pay-win { border:1px solid var(--border); border-radius:12px; padding:2px 12px; margin:8px 0; }
+.pay-win.pay-now { border-color:var(--accent); box-shadow:inset 3px 0 0 var(--hl); }
+.pay-win.pay-past { opacity:0.72; }
+.pay-win-h { display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:9px 0 6px; border-bottom:1px solid var(--border); }
+.pay-win-d { font-weight:700; font-size:0.88rem; color:var(--text); }
+.pay-win-t { font-family:var(--font-mono); font-weight:700; font-size:0.9rem; color:var(--text); white-space:nowrap; }
+.pay-tag { font-weight:600; font-size:0.7rem; color:var(--text-muted); margin-left:4px; }
+.pay-win .due-row:last-child { border-bottom:none; }
+.pay-done .due-row-name, .pay-done .due-row-amt { color:var(--text-muted); }
+.pay-empty { font-size:0.8rem; color:var(--text-muted); padding:8px 0; }
+.pay-foot { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; font-size:0.78rem; color:var(--text-muted); margin-top:8px; }
+@media (max-width:400px) { .tm-viewtog button { padding:4px 6px; } }
 
 /* v1.67.0 — bottom tab bar on phones */
 .bnav, .hdr-gear { display:none; }
@@ -3743,7 +3772,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
          tool (the same split v1.30.0 applied when the budget card moved). -->
     <div class="card" id="upcoming-card" style="display:none">
       <div class="card-title" style="display:flex;align-items:center;"><div class="dot"></div> This Month
-        <span class="tm-viewtog" role="group" aria-label="View"><button type="button" id="tmv-list" onclick="setTmView('list')">List</button><button type="button" id="tmv-cal" onclick="setTmView('cal')">Calendar</button></span></div>
+        <span class="tm-viewtog" role="group" aria-label="View"><button type="button" id="tmv-list" onclick="setTmView('list')">List</button><button type="button" id="tmv-cal" onclick="setTmView('cal')">Calendar</button><button type="button" id="tmv-pay" onclick="setTmView('pay')">Paychecks</button></span></div>
       <div id="tm-head"></div>
       <div id="upcoming-body"></div>
       <div id="upcoming-quiet" style="display:none;font-size:0.8rem;color:var(--text-muted);line-height:1.5;"></div>
@@ -4045,6 +4074,8 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
         </div>
         <div class="ss-sum" id="ss-sum"></div>
         <div class="fs-result"><div class="fs-label">Debt-free</div><div class="fs-date" id="ss-date">&mdash;</div><div class="fs-sub" id="ss-sub"></div><div class="ss-gain" id="ss-gain"></div></div>
+        <!-- v1.82.0 — one optional question: how often are you paid -->
+        <div class="ss-pay" id="ss2-pay"></div>
         <!-- v1.75.0 — reminders offered on the screen after the first debts, under the date -->
         <div class="ss-notify ss-early" id="ss2-remind" hidden>
           <div class="ss-q">Get a reminder before each payment? <span>Optional</span></div>
@@ -5267,7 +5298,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.81.0';
+const APP_VERSION = '1.82.0';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5275,6 +5306,15 @@ const APP_VERSION = '1.81.0';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.82.0',
+    date: 'December 16, 2026',
+    name: 'Paychecks',
+    whatsNew: [
+      "New: Paychecks, in This Month on Home (next to List and Calendar). Tell it how often you're paid and see this month's payments grouped by the paycheck they come after, with what the plan comes to per paycheck. It's also one optional question when you first set up. Your plan's numbers don't change."
+    ],
+    fixes: []
+  },
   {
     version: '1.81.0',
     date: 'December 16, 2026',
@@ -10932,6 +10972,7 @@ function setupOpenExtra() {
   if (amt) amt.value = _ssModeV === 'total' ? String(_ssMins() + ex) : (ex ? String(ex) : '');
   ssPreview();
   setupOpenEarly();
+  renderSetupPay();
 }
 function ssMode(m) {
   var ex = _ssExtra();
@@ -10975,6 +11016,7 @@ function ssPreview() {
     gEl.textContent = mo + (mo === 1 ? ' month' : ' months') + ' sooner and ' + fmt(saved) + ' less interest than minimums only';
   } else if (base && base.diverged) gEl.textContent = 'Minimums alone never pay these off';
   else gEl.textContent = '';
+  ssPayLine();
 }
 function setupSaveExtra() {
   _ssSeen = true;
@@ -11156,7 +11198,7 @@ function setupFinish() {
   var r = setupSaveDue();
   guideMark('plan');   // v1.72.1 — also covers Paste my setup, which lands on step 3
   try { localStorage.setItem(LS_SETUP_FINISH, 'done'); } catch (e) {}
-  trackShare('setup_finish_done', { _category: 'activation', extra_band: amountBand(Number(extraMonthly) || 0), due_days: r.days, autopay: r.autopay, reminders: pushPrefs() ? 'yes' : 'no' });
+  trackShare('setup_finish_done', { _category: 'activation', extra_band: amountBand(Number(extraMonthly) || 0), due_days: r.days, autopay: r.autopay, reminders: pushPrefs() ? 'yes' : 'no', pay: paySchedule ? paySchedule.freq : 'none' });
   if (_addSessionNames.length) trackShare('add_session_done', { _category: 'activation', session_count: _addSessionNames.length });
   _addSessionDefer = false;
   _addSessionNames = []; renderAddSession();
@@ -16525,10 +16567,18 @@ function renderUpcoming() {
       + folded.length + ' more planned later in ' + m.monthName + ' · ' + fmt(ft) + ' <span aria-hidden="true">▾</span></button>';
   }
   // v1.67.0 — calendar view
-  var _cal = tmView() === 'cal';
-  var _tl = document.getElementById('tmv-list'), _tc = document.getElementById('tmv-cal');
-  if (_tl) { _tl.classList.toggle('on', !_cal); _tl.setAttribute('aria-pressed', String(!_cal)); }
-  if (_tc) { _tc.classList.toggle('on', _cal); _tc.setAttribute('aria-pressed', String(_cal)); }
+  var _vw = tmView(), _cal = _vw === 'cal';
+  ['list', 'cal', 'pay'].forEach(function (k) {
+    var b = document.getElementById('tmv-' + k);
+    if (b) { b.classList.toggle('on', _vw === k); b.setAttribute('aria-pressed', String(_vw === k)); }
+  });
+  // v1.82.0 — paychecks view
+  if (_vw === 'pay') {
+    body.innerHTML = _tmPaychecksHtml();
+    quiet.style.display = 'none';
+    if (foot) foot.innerHTML = _tmFootHtml(missing);
+    return;
+  }
   if (_cal) {
     body.innerHTML = _tmCalendarHtml();
     quiet.style.display = 'none';
@@ -17454,9 +17504,11 @@ function plusDo(what) {
 // ── Calendar view of This Month ──────────────────────────────────────
 var LS_TM_VIEW = 'debtfree_tm_view';
 var _tmCalDay = null;
-function tmView() { try { return localStorage.getItem(LS_TM_VIEW) === 'cal' ? 'cal' : 'list'; } catch (e) { return 'list'; } }
+function tmView() { try { var v = localStorage.getItem(LS_TM_VIEW); return v === 'cal' || v === 'pay' ? v : 'list'; } catch (e) { return 'list'; } }
 function setTmView(v) {
-  try { localStorage.setItem(LS_TM_VIEW, v === 'cal' ? 'cal' : 'list'); } catch (e) {}
+  v = v === 'cal' || v === 'pay' ? v : 'list';
+  _payEdit = null;
+  try { localStorage.setItem(LS_TM_VIEW, v); } catch (e) {}
   _tmCalDay = null;
   renderUpcoming();
   trackShare('tm_view', { _category: 'engagement', view: v });
@@ -17536,6 +17588,292 @@ function _tmCalendarHtml() {
   return h;
 }
 function tmCalPick(day) { _tmCalDay = day; renderUpcoming(); }
+// ══════════════════════════════════════════════════════════════════════
+// v1.82.0 — PAYCHECKS
+// The plan stays monthly; this is a way of seeing it. People are paid
+// weekly, every two weeks, twice a month or monthly, and a month where three
+// due days land between the same two paydays feels very different from one
+// where they spread out. The Paychecks view groups this month's payments by
+// the paycheck they fall after. One optional question in setup step 2 and
+// the view itself set the schedule; nothing about it changes the math.
+// Kept in backups and sync (`paySchedule`), so the iPhone setup hand-off and
+// a second device carry it.
+// ══════════════════════════════════════════════════════════════════════
+var LS_PAY = 'debtfree_pay';
+var PAY_FREQS = [
+  { k: 'weekly',      label: 'Weekly',         perYear: 52 },
+  { k: 'biweekly',    label: 'Every 2 weeks',  perYear: 26 },
+  { k: 'semimonthly', label: 'Twice a month',  perYear: 24 },
+  { k: 'monthly',     label: 'Monthly',        perYear: 12 }
+];
+var paySchedule = null;   // { freq, anchor: 'YYYY-MM-DD' } or { freq: 'semimonthly', days: [1,15] | [15,31] }
+var _payEdit = null;      // form open in the view: { freq } while choosing
+function _payFreq(k) { return PAY_FREQS.find(function (f) { return f.k === k; }) || null; }
+function sanitizePay(p) {
+  if (!p || typeof p !== 'object' || !_payFreq(p.freq)) return null;
+  if (p.freq === 'semimonthly') {
+    var a = parseInt(p.days && p.days[0], 10), b = parseInt(p.days && p.days[1], 10);
+    if (a === 1 && b === 15) return { freq: 'semimonthly', days: [1, 15] };
+    return { freq: 'semimonthly', days: [15, 31] };
+  }
+  if (typeof p.anchor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(p.anchor)) return null;
+  var d = _isoToDate(p.anchor);
+  if (!d || isNaN(d.getTime())) return null;
+  return { freq: p.freq, anchor: p.anchor };
+}
+function _payDayNum(d) { return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
+function _payFromNum(n) { var u = new Date(n * 864e5); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()); }
+// Every payday from `from` (inclusive) to `to` (exclusive), as local dates.
+function paydaysBetween(from, to, sched) {
+  sched = sched || paySchedule;
+  var out = [];
+  if (!sched) return out;
+  var a = _payDayNum(from), b = _payDayNum(to);
+  if (sched.freq === 'weekly' || sched.freq === 'biweekly') {
+    var step = sched.freq === 'weekly' ? 7 : 14, anc = _payDayNum(_isoToDate(sched.anchor));
+    var k = Math.ceil((a - anc) / step), n = anc + k * step;
+    for (; n < b && out.length < 80; n += step) out.push(_payFromNum(n));
+    return out;
+  }
+  var y = from.getFullYear(), m = from.getMonth();
+  for (var i = 0; i < 40; i++) {
+    var dim = daysInMonth(y, m);
+    var days = sched.freq === 'semimonthly' ? sched.days : [_isoToDate(sched.anchor).getDate()];
+    days.forEach(function (dd) {
+      var dt = new Date(y, m, Math.min(dd, dim)), n2 = _payDayNum(dt);
+      if (n2 >= a && n2 < b) out.push(dt);
+    });
+    if (_payDayNum(new Date(y, m + 1, 1)) >= b) break;
+    m++; if (m > 11) { m = 0; y++; }
+  }
+  out.sort(function (p, q) { return p - q; });
+  return out;
+}
+function nextPayday(after, sched) {
+  var s = after || new Date();
+  var start = new Date(s.getFullYear(), s.getMonth(), s.getDate());
+  var l = paydaysBetween(start, new Date(start.getFullYear(), start.getMonth(), start.getDate() + 40), sched);
+  return l[0] || null;
+}
+// What the plan comes to per paycheck: this month's minimums plus the extra,
+// over a year of paychecks. "About", because months differ.
+function planPerPaycheck(sched) {
+  sched = sched || paySchedule;
+  var f = sched && _payFreq(sched.freq);
+  if (!f) return null;
+  var mins = 0;
+  try { mins = _activePlanDebts().reduce(function (t, d) { return t + (Number(d.minPayment) || 0); }, 0); } catch (e) {}
+  var extra = 0;
+  try { extra = planExtra(); } catch (e) { extra = Number(extraMonthly) || 0; }
+  return { total: Math.round((mins + extra) * 12 / f.perYear), extra: Math.round(extra * 12 / f.perYear), perYear: f.perYear };
+}
+function setPaySchedule(p, via) {
+  var was = paySchedule;
+  paySchedule = sanitizePay(p);
+  try { if (paySchedule) localStorage.setItem(LS_PAY, JSON.stringify(paySchedule)); else localStorage.removeItem(LS_PAY); } catch (e) {}
+  _payEdit = null;
+  if (paySchedule) trackShare('pay_set', { _category: 'engagement', freq: paySchedule.freq, via: via || 'view', first: was ? 'no' : 'yes' });
+  else if (was) trackShare('pay_clear', { _category: 'engagement', via: via || 'view' });
+  save();
+  if (_setupStep === 2) { renderSetupPay(); }
+  else render();
+}
+function _payNextFriday() {
+  var t = new Date(), d = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7));
+  return localDateStr(d);
+}
+function _payDescribe(s) {
+  if (!s) return '';
+  if (s.freq === 'semimonthly') return s.days[0] === 1 ? 'Paid on the 1st and 15th' : 'Paid on the 15th and the last day';
+  var nx = nextPayday(new Date(), s);
+  var f = _payFreq(s.freq);
+  return 'Paid ' + f.label.toLowerCase() + (nx ? ' · next ' + nx.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '');
+}
+// The form used by setup step 2 and by the view. `where` is 'setup' or 'view'.
+function _payFormHtml(where) {
+  var cur = (_payEdit && _payEdit.freq) || (paySchedule && paySchedule.freq) || '';
+  var h = '<div class="pay-chips" role="group" aria-label="How often are you paid?">'
+    + PAY_FREQS.map(function (f) {
+      return '<button type="button" class="' + (cur === f.k ? 'on' : '') + '" aria-pressed="' + (cur === f.k) + '" onclick="payPick(\'' + f.k + '\',\'' + where + '\')">' + f.label + '</button>';
+    }).join('') + '</div>';
+  if (!cur) return h;
+  if (cur === 'semimonthly') {
+    var days = (paySchedule && paySchedule.freq === 'semimonthly') ? paySchedule.days : null;
+    h += '<div class="pay-row"><span class="pay-q">Which days?</span><span class="pay-seg">'
+      + '<button type="button" class="' + (days && days[0] === 1 ? 'on' : '') + '" onclick="paySemi(1,\'' + where + '\')">1st &amp; 15th</button>'
+      + '<button type="button" class="' + (days && days[0] === 15 ? 'on' : '') + '" onclick="paySemi(15,\'' + where + '\')">15th &amp; last day</button></span></div>';
+  } else {
+    var val = (paySchedule && paySchedule.freq === cur && paySchedule.anchor) || (cur === 'monthly' ? '' : _payNextFriday());
+    if (paySchedule && paySchedule.freq === cur) { var nx = nextPayday(new Date(), paySchedule); if (nx) val = localDateStr(nx); }
+    h += '<div class="pay-row"><label class="pay-q" for="pay-date-' + where + '">' + (cur === 'monthly' ? 'Next payday' : 'Next payday') + '</label>'
+      + '<input type="date" id="pay-date-' + where + '" value="' + escapeHtml(val) + '" onchange="payDate(\'' + where + '\')" /></div>';
+  }
+  return h;
+}
+function payPick(freq, where) {
+  if (!_payFreq(freq)) return;
+  _payEdit = { freq: freq };
+  if (freq === 'semimonthly') {
+    // A choice of days still to make; keep what was there if it was already twice a month.
+    if (paySchedule && paySchedule.freq === 'semimonthly') { _payEdit = null; }
+  } else if (freq === 'weekly' || freq === 'biweekly') {
+    var anc = (paySchedule && (paySchedule.freq === 'weekly' || paySchedule.freq === 'biweekly') && paySchedule.anchor) || _payNextFriday();
+    setPaySchedule({ freq: freq, anchor: anc }, where); return;
+  }
+  if (where === 'setup') renderSetupPay(); else renderUpcoming();
+}
+function paySemi(first, where) { setPaySchedule({ freq: 'semimonthly', days: first === 1 ? [1, 15] : [15, 31] }, where); }
+function payDate(where) {
+  var el = document.getElementById('pay-date-' + where);
+  var v = el && el.value;
+  var freq = (_payEdit && _payEdit.freq) || (paySchedule && paySchedule.freq);
+  if (!v || !freq) return;
+  setPaySchedule({ freq: freq, anchor: v }, where);
+}
+function payClear(where) { _payEdit = null; setPaySchedule(null, where); }
+function payChange() { _payEdit = { freq: paySchedule ? paySchedule.freq : '' }; renderUpcoming(); }
+function payCancel() { _payEdit = null; renderUpcoming(); }
+function _payLine(sched) {
+  var pp = planPerPaycheck(sched);
+  if (!pp || pp.total < 1) return '';
+  return 'The plan comes to about <b>' + fmt(pp.total) + '</b> per paycheck'
+    + (pp.extra >= 1 ? ' (' + fmt(pp.extra) + ' of it extra)' : '') + '.';
+}
+// Setup step 2: the optional question under the debt-free date.
+function renderSetupPay() {
+  var box = document.getElementById('ss2-pay');
+  if (!box) return;
+  var need = paySchedule || _payEdit;
+  box.innerHTML = '<div class="ss-q">How often are you paid? <span>Optional</span></div>'
+    + _payFormHtml('setup')
+    + '<div class="pay-line" id="ss2-pay-line" aria-live="polite">' + (need ? '' : 'Shows your plan by paycheck on Home.') + '</div>';
+  ssPayLine();
+}
+// In step 2 the extra being typed is not saved yet, so the per-paycheck line
+// reads the field rather than the stored plan.
+function ssPayLine() {
+  var el = document.getElementById('ss2-pay-line');
+  if (!el || !paySchedule) return;
+  var f = _payFreq(paySchedule.freq);
+  var mins = _ssMins(), extra = _ssExtra() + rolledOverTotal();
+  var tot = Math.round((mins + extra) * 12 / f.perYear), ex = Math.round(extra * 12 / f.perYear);
+  el.innerHTML = tot >= 1 ? 'The plan comes to about <b>' + fmt(tot) + '</b> per paycheck' + (ex >= 1 ? ' (' + fmt(ex) + ' of it extra)' : '') + '.' : '';
+}
+
+// The view. Windows run from one payday to the next; each item sits in the
+// window its date falls in. Debts in the plan carry this month's planned
+// amount (the minimum on its due day plus the plan's extra on the last one);
+// a debt with no due day sits under "Any time this month".
+function tmPaychecks() {
+  if (!paySchedule) return null;
+  var now = new Date(), y = now.getFullYear(), mo = now.getMonth();
+  var mStart = new Date(y, mo, 1), mEnd = new Date(y, mo + 1, 1);
+  var today = new Date(y, mo, now.getDate());
+  var prior = paydaysBetween(new Date(y, mo - 1, 1), new Date(y, mo, 2));
+  var pays = paydaysBetween(mStart, mEnd);
+  var first = null;
+  prior.forEach(function (p) { if (p <= mStart) first = p; });
+  if (first && (!pays.length || pays[0] > mStart)) pays.unshift(first);
+  var after = nextPayday(new Date(y, mo + 1, 1)) || mEnd;
+  var inMonth = pays.filter(function (p) { return p >= mStart; }).length;
+
+  var items = [];
+  try { items = tmCalendarItems(); } catch (e) { items = []; }
+  // Remaining plan per debt this month (minimums included).
+  var spMap = {};
+  try { var sp = stillPlannedThisMonth(true); ((sp && sp.rows) || []).forEach(function (r) { spMap[r.id] = r.amount; }); } catch (e) {}
+  var byDebt = {};
+  items.forEach(function (it) { if (it.kind === 'debt') (byDebt[it.id] = byDebt[it.id] || []).push(it); });
+  var extraRows = [];
+  Object.keys(spMap).forEach(function (id) {
+    var list = (byDebt[id] || []).slice().sort(function (p, q) { return p.date - q.date; });
+    var open = list.filter(function (it) { return it.status === 'due' || it.status === 'passed'; });
+    var owed = open.reduce(function (t, it) { return t + Math.max(0, it.amount - (it.paid || 0)); }, 0);
+    var more = spMap[id] - owed;
+    if (more < 1) return;
+    if (open.length) { open[open.length - 1].extra = more; return; }
+    var d = (debts || []).find(function (x) { return String(x.id) === String(id); });
+    if (!d) return;
+    var due = list.length ? list[list.length - 1] : null;
+    // Minimum already logged (or no due day): the rest of the plan has no date
+    // of its own; it goes with the paycheck we're in now.
+    extraRows.push({ kind: 'plan', id: d.id, name: d.name, date: due ? (due.date < today ? today : due.date) : null,
+                     amount: more, status: 'plan', nodate: !due });
+  });
+  items = items.concat(extraRows.filter(function (r) { return !r.nodate; }));
+  var anyTime = extraRows.filter(function (r) { return r.nodate; });
+
+  var apIds = {};
+  (debts || []).forEach(function (d) { if (d && d.autopay) apIds[d.id] = true; });
+  var wins = pays.map(function (p, i) {
+    var end = pays[i + 1] || after;
+    return { date: p, end: end, items: [], current: today >= p && today < end, past: end <= today };
+  });
+  items.forEach(function (it) {
+    if (it.status === 'skipped') return;
+    var w = null;
+    for (var i = wins.length - 1; i >= 0; i--) { if (it.date >= wins[i].date) { w = wins[i]; break; } }
+    if (!w) w = wins[0];
+    if (!w) return;
+    var open = it.status === 'due' || it.status === 'passed' || it.status === 'plan' || it.status === 'bill' || it.status === 'scheduled';
+    var amt = it.kind === 'plan' ? it.amount
+      : it.kind === 'debt' ? (it.status === 'done' ? it.amount : Math.max(0, it.amount - (it.paid || 0)) + (it.extra || 0))
+      : it.amount;
+    w.items.push({ kind: it.kind, id: it.id, name: it.name, date: it.date, amount: amt, status: it.status,
+                   open: open, autopay: !!apIds[it.id], extra: it.extra || 0 });
+  });
+  wins.forEach(function (w) {
+    w.items.sort(function (p, q) { return p.date - q.date; });
+    w.total = w.items.reduce(function (t, it) { return t + (it.open && it.status !== 'scheduled' ? it.amount : 0); }, 0);
+  });
+  return { pays: wins, inMonth: inMonth, anyTime: anyTime, monthName: now.toLocaleDateString('en-US', { month: 'long' }) };
+}
+function _tmPaychecksHtml() {
+  if (!paySchedule || _payEdit) {
+    return '<div class="pay-setup"><div class="pay-setup-q">' + (paySchedule ? 'Change how often you&rsquo;re paid' : 'How often are you paid?') + '</div>'
+      + '<div class="pay-setup-sub">See this month&rsquo;s payments grouped by the paycheck they come after.</div>'
+      + _payFormHtml('view')
+      + (paySchedule ? '<div class="pay-foot"><button type="button" class="tm-link tm-link-quiet" onclick="payCancel()">Cancel</button>'
+        + '<button type="button" class="tm-link tm-link-quiet" onclick="payClear(\'view\')">Remove pay schedule</button></div>' : '')
+      + '</div>';
+  }
+  var m = tmPaychecks();
+  if (!m || !m.pays.length) return '<div class="tmc-none">No paydays found this month.</div>';
+  var h = '<div class="pay-sum">' + m.monthName + ' has <b>' + m.inMonth + (m.inMonth === 1 ? ' payday' : ' paydays') + '</b>. ' + _payLine() + '</div>';
+  m.pays.forEach(function (w) {
+    var lbl = w.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    var open = w.items.filter(function (it) { return it.open; }).length;
+    h += '<section class="pay-win' + (w.current ? ' pay-now' : '') + (w.past ? ' pay-past' : '') + '" aria-label="Paycheck ' + escapeHtml(lbl) + '">'
+      + '<div class="pay-win-h"><span class="pay-win-d">' + lbl + (w.current ? ' <span class="pay-tag">this paycheck</span>' : '') + '</span>'
+      + '<span class="pay-win-t">' + (w.total >= 1 ? fmt(w.total) : (w.items.length ? 'all set' : '—')) + '</span></div>';
+    if (!w.items.length) h += '<div class="pay-empty">Nothing due before the next payday.</div>';
+    w.items.forEach(function (it) {
+      var sub = it.status === 'done' ? (it.kind === 'bill' ? 'marked paid' : 'payment logged')
+        : it.status === 'scheduled' ? 'scheduled for ' + dueDayLabel(it.date)
+        : it.kind === 'plan' ? 'more planned this month'
+        : it.kind === 'bill' ? 'bill · due ' + dueDayLabel(it.date)
+        : (it.autopay ? 'autopay ' : 'due ') + dueDayLabel(it.date) + (it.extra >= 1 ? ' · includes ' + fmt(it.extra) + ' extra' : '');
+      if (it.status === 'passed') sub = 'was due ' + dueDayLabel(it.date) + (it.extra >= 1 ? ' · includes ' + fmt(it.extra) + ' extra' : '');
+      var act = ((it.kind === 'debt' || it.kind === 'plan') && it.open && !it.autopay)
+        ? '<button type="button" class="due-row-log" onclick="logFromDue(' + it.id + ')" aria-label="Log a payment to ' + escapeHtml(it.name) + '">Log</button>' : '';
+      h += '<div class="due-row pay-row-i' + (it.open ? '' : ' pay-done') + '"><div class="due-row-main"><div class="due-row-name">' + escapeHtml(it.name) + '</div>'
+        + '<div class="due-row-sub">' + sub + '</div></div><div class="due-row-right"><div class="due-row-amt">' + fmt(it.amount) + '</div>' + act + '</div></div>';
+    });
+    h += '</section>';
+  });
+  if (m.anyTime.length) {
+    h += '<section class="pay-win" aria-label="Any time this month"><div class="pay-win-h"><span class="pay-win-d">Any time this month</span>'
+      + '<span class="pay-win-t">' + fmt(m.anyTime.reduce(function (t, r) { return t + r.amount; }, 0)) + '</span></div>';
+    m.anyTime.forEach(function (it) {
+      h += '<div class="due-row pay-row-i"><div class="due-row-main"><div class="due-row-name">' + escapeHtml(it.name) + '</div><div class="due-row-sub">no due day set</div></div>'
+        + '<div class="due-row-right"><div class="due-row-amt">' + fmt(it.amount) + '</div><button type="button" class="due-row-log" onclick="logFromDue(' + it.id + ')" aria-label="Log a payment to ' + escapeHtml(it.name) + '">Log</button></div></div>';
+    });
+    h += '</section>';
+  }
+  h += '<div class="pay-foot"><span>' + escapeHtml(_payDescribe(paySchedule)) + '</span><button type="button" class="tm-link tm-link-quiet" onclick="payChange()">Change</button></div>';
+  return h;
+}
 // ══════════════════════════════════════════════════════════════════════
 // v1.67.0 — APP LOCK
 // A screen lock in front of the numbers: a PIN, plus Face ID / fingerprint
@@ -21289,7 +21627,7 @@ var _SM_COLLECTIONS = [
 ];
 
 var _SM_SCALARS = ['strategy', 'extraMonthly', 'monthlyBudget', 'planBaseline',
-                   'interestAccrualEnabled', 'theme'];
+                   'interestAccrualEnabled', 'theme', 'paySchedule'];
 
 var _SM_DEBT_REFS = [
   { name: 'payments',       field: 'debtId' },
@@ -21775,8 +22113,12 @@ function _syncLiveCollections() {
 }
 
 function _syncScalarSnapshot() {
-  return JSON.stringify([strategy, extraMonthly, monthlyBudget, planBaseline,
-                         interestAccrualEnabled, theme]);
+  // v1.82.0 — the pay schedule joins only when set, so an update by itself
+  // doesn't read as a settings change (that would let this device's older
+  // settings win the next sync; see v1.51.7).
+  var arr = [strategy, extraMonthly, monthlyBudget, planBaseline, interestAccrualEnabled, theme];
+  if (paySchedule) arr.push(paySchedule);
+  return JSON.stringify(arr);
 }
 
 // v1.49.1 — set while applyBackupPayload() is installing a merged or
@@ -21852,7 +22194,8 @@ function syncTrackChanges() {
 
   // v1.51.9 - per-setting clocks, and a clock for the order of the debt list.
   var eachNow = { strategy: strategy, extraMonthly: extraMonthly, monthlyBudget: monthlyBudget,
-                  planBaseline: planBaseline, interestAccrualEnabled: interestAccrualEnabled, theme: theme };
+                  planBaseline: planBaseline, interestAccrualEnabled: interestAccrualEnabled, theme: theme,
+                  paySchedule: paySchedule };
   var eachHash = {}, eachAt = _syncReadJson(LS_SYNC_SCALARS_EACH) || {}, eachChanged = false;
   _SM_SCALARS.forEach(function (k) {
     eachHash[k] = JSON.stringify(eachNow[k] === undefined ? null : eachNow[k]);
@@ -22420,6 +22763,7 @@ function buildBackupPayload() {
     milestones: (shownMilestones || []).slice().sort(),
     milestoneLog: _msCombine([], [_msLog]).log,   // v1.51.11 (sorted copy)
     planTargets: planTargets,      // v1.51.11
+    paySchedule: paySchedule,      // v1.82.0
     // v1.49.0 — what the merge needs: which device wrote this, when its
     // one-per-plan settings last changed, and what it has deleted.
     syncMeta: syncMeta()
@@ -22569,6 +22913,12 @@ function applyBackupPayload(data) {
       var _legacyWins = !Array.isArray(data.milestones) || data.milestonesLegacy === true;
       planTargets = sanitizePlanTargets(data.planTargets);
       try { localStorage.setItem('debtfree_plan_targets', JSON.stringify(planTargets)); } catch (e) {}
+      // v1.82.0 — only a payload that carries the field changes it (an older
+      // backup leaves this device's pay schedule alone).
+      if (data.paySchedule !== undefined) {
+        paySchedule = sanitizePay(data.paySchedule);
+        try { if (paySchedule) localStorage.setItem(LS_PAY, JSON.stringify(paySchedule)); else localStorage.removeItem(LS_PAY); } catch (e) {}
+      }
       _msAbsorb(data.milestones, data.milestoneLog, _legacyWins);
       // v1.40.0 — the restored file's badges are already-history, not news.
       try { localStorage.setItem('debtfree_badges_seeded', '1'); } catch (e) {}
@@ -23604,6 +23954,7 @@ try {
 } catch (e) { shownMilestones = []; }
 try { _msLog = JSON.parse(localStorage.getItem(LS_MS_LOG) || '{}') || {}; } catch (e) { _msLog = {}; }
 try { planTargets = sanitizePlanTargets(JSON.parse(localStorage.getItem('debtfree_plan_targets') || '{}')); } catch (e) { planTargets = {}; }
+try { paySchedule = sanitizePay(JSON.parse(localStorage.getItem(LS_PAY) || 'null')); } catch (e) { paySchedule = null; }
 
 // v1.40.0 — upgrade seeding. An existing user's stored list holds the OLD keys
 // only, so without this every one of the 65 new badges would read as freshly
