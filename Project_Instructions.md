@@ -202,6 +202,8 @@ Besides page views, the site sends:
 | `ios_app_ask_shown`, `ios_app_interest` | The app's dashboard (iPhone/iPad, website only) and the homepage Home Screen guide | The App Store question was shown (`where: app`, `home_screen`, `debt_count`; once per launch); answered (`answer`: `yes`, `no`, `dismiss`; `where`: `app` or `home_guide`, plus `location` on the homepage). One answer per device (`debtfree_ios_ask`, shared by the homepage and the app) |
 | `ask_open`, `ask_answer`, `ask_keep` | The app's What If tab (v1.81.0) | Ask your plan: a question picked, its first answer shown, "Add this to my plan" / "Use $X more" used. `kind` only (`cut`, `windfall`, `minimums`, `rate`, `more`); amounts never sent. Free users tapping the Premium keep also send `teaser_click` with `placement: ask` |
 | `pay_set`, `pay_clear` | The app's This Month Paychecks view and setup step 2 (v1.82.0) | A pay schedule set (`freq`: `weekly`, `biweekly`, `semimonthly`, `monthly`; `via`: `setup` or `view`; `first` yes/no) or removed. `tm_view` gains `view: pay`; `setup_finish_done` gains `pay` (freq or `none`). No dates or amounts sent |
+| `range_open` | The app's Freedom Date tile (v1.83.0) | "Very likely by …" tapped, explanation opened. No values |
+| `stmt_open`, `stmt_saved` | The app (v1.83.0) | Update from a statement opened (`via`: `plus`, `row`, `share`); changes saved (`fields` = how many, `balance` yes/no). Counts only, never values. The reader also sends `scan_done` / `scan_error` |
 | `es_interest` | Spanish pages | Someone tapped "Sí, la quiero en español" (wants the app in Spanish). Once per browser; `location` is `home` or the calculator slug. The Spanish pages' `calc_used`, `calc_handoff` and `arrive_from_*` carry `lang: es` and `calc_page`/`landed_on` starting `es-` / `es/` |
 | `arrive_from_search` | Calculator pages and hub | First page of a visit that came from a search engine. Params `landed_on` (page slug) and `source` (referrer or utm) |
 | `arrive_from_ai` | Calculator pages and hub | Same, for visits from AI assistants (ChatGPT, Perplexity, Claude, Gemini, Copilot and similar) |
@@ -395,6 +397,48 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2026-12-16 (evening)** — v1.83.0 "A date you can trust" (five-feature
+  plan, third and fourth of five). (1) Likely-date range: `#stat-range` under
+  the Freedom Date ("Very likely by <month>", "Holds if a month slips" when
+  slips can't move it, "Needs every month" if over 1 in 10 runs never
+  finish). `likelyRange()` runs `simulate()` 240 times on `getPlanSim()`'s
+  inputs (`RANGE_RUNS`), each month a 1 in 12 chance of minimums only
+  (`RANGE_SLIP`, the same +1e9 schedule lever as Ask your plan), seeded
+  (`_rangeRand`, mulberry32) so the answer is identical on every render and
+  device; quantiles p50 / p90 / slowest. `renderRange()` (from render, after
+  the Freedom Date) shows the cached answer or runs it in chunks of 20 with
+  setTimeout so render never waits (~26 ms total on the test machine). Tap
+  opens `#range-modal` (`openRangeSheet()`): the assumption, four dates, a
+  bar, neutral note. Same inputs and more money never give a later likely
+  date (swept). (2) Update from a statement: the Fill-from-statement reader
+  pointed at an existing debt. `openStmtUpdate(debtId, via)` opens
+  `#scan-sheet` in update mode (`_stmtMode`; `openScan()` from Add a Debt
+  resets it); `runScan()` hands the reader's result to `_stmtAfterRead()`
+  instead of `scanApply()`. `stmtMatch()` picks the debt (issuer via
+  `guessIssuer`, name, type, then balance within 30%; asks when unsure or
+  tied). `#stmt-modal` lists only fields read that differ, each ticked
+  (balance as of the statement date via `statementDelta`/`applyStatement`, so
+  payments logged since still count and the ledger identity holds; a
+  statement older than the last one used is offered unticked; minimum
+  (mortgage minus escrow, clears `minEstimated`); APR (with an active promo
+  it updates `postPromoApr`/`realApr`/`regularApr` and leaves the promo);
+  due day (keeps `dueDay2`); credit limit (cards)). `stmtApply()` changes
+  only ticked fields; toast Undo (`stmtUndo()`) restores every field, the
+  adjustment and the statement-check date. Entry points: + sheet "Update
+  from a statement", the This Month row ⋯ sheet "Read it from screenshots".
+  Android: `manifest.json` `share_target` (POST `/app/share-statement`,
+  images); `sw.js` keeps up to 4 images in cache `debtfree-share` (exempt
+  from version cleanup) and redirects to `#share-statement`;
+  `stmtFromShare()` reads them, deletes them, and opens the update (or Fill
+  from statement with no debts). Works for the Chrome-installed website app;
+  the Play app needs a share-target intent in the `android/` wrapper and a
+  new Play release (not done). Privacy policy: "Reading a statement" section
+  covers updates and shared screenshots. Events `range_open`, `stmt_open`,
+  `stmt_saved`. Tests: `tools/test-range.js` (24), `tools/test-stmt-update.js`
+  (36: matching, review, promo, mortgage escrow, older statement, undo,
+  ledger identity, a real OCR read of a drawn statement, the service-worker
+  share hand-off).
 
 - **2026-12-16 (later)** — v1.82.0 "Paychecks" (five-feature plan, second
   of five). This Month gets a third view, Paychecks (`setTmView('pay')`,

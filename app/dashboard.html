@@ -285,6 +285,18 @@
   }
   /* --text-dim fails contrast on the light ground; --text-muted passes. */
   .ministat-sub { font-size:0.57rem; color:var(--text-muted); margin-top:3px; line-height:1.3; }
+  /* v1.83.0 — likely-date line under the Freedom Date */
+  .ministat-range { display:block; width:100%; text-align:left; background:none; border:none; padding:5px 0 0; margin:0;
+    font:inherit; font-size:0.6rem; line-height:1.3; color:var(--text); font-weight:700; cursor:pointer; text-decoration:underline;
+    text-decoration-color:var(--hl); text-decoration-thickness:2px; text-underline-offset:2px; min-height:24px; }
+  .rg-body p { font-size:0.88rem; line-height:1.55; color:var(--text); margin:0 0 10px; }
+  .rg-body .rg-note { font-size:0.78rem; color:var(--text-muted); }
+  .rg-bar { position:relative; height:12px; border-radius:6px; background:var(--surface2); border:1px solid var(--border); margin:14px 4px 6px; }
+  .rg-band { position:absolute; top:0; bottom:0; background:var(--hl); border-radius:6px; min-width:6px; }
+  .rg-mark { position:absolute; top:-4px; width:3px; height:20px; background:var(--text); border-radius:2px; transform:translateX(-1px); }
+  .rg-list { margin:8px 0 12px; }
+  .rg-list div { display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-bottom:1px solid var(--border); font-size:0.86rem; }
+  .rg-list dt { color:var(--text-muted); } .rg-list dd { margin:0; font-weight:700; color:var(--text); }
   .ministat.warn .ministat-value { color:var(--accent4); }
   .ministat.info .ministat-value { color:var(--text); }
   .ministat.good .ministat-value { color:var(--good); }
@@ -450,6 +462,19 @@
 .tmc-day { margin-top:12px; }
 .tmc-day-title { font-family:var(--font-mono); font-size:0.66rem; letter-spacing:0.01em; text-transform:none; color:var(--text-muted); font-weight:700; }
 .tmc-none { font-size:0.8rem; color:var(--text-muted); padding:8px 0; }
+.stmt-pick-l { display:block; font-size:0.84rem; font-weight:600; color:var(--text); margin-bottom:6px; }
+#stmt-pick { width:100%; font:inherit; font-size:0.92rem; padding:10px; border-radius:8px; border:1px solid var(--border2); background:var(--surface2); color:var(--text); }
+.stmt-read { font-size:0.76rem; color:var(--text-muted); margin:6px 0 4px; }
+.stmt-same { font-size:0.86rem; color:var(--text); line-height:1.5; margin:12px 0 4px; }
+.stmt-rows { margin:12px 0 6px; border-top:1px solid var(--border); }
+.stmt-row { display:flex; gap:12px; align-items:flex-start; padding:11px 0; border-bottom:1px solid var(--border); cursor:pointer; }
+.stmt-row input { width:22px; height:22px; margin:2px 0 0; accent-color:var(--hl); flex:none; }
+.stmt-row-m { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.stmt-row-l { font-size:0.8rem; color:var(--text-muted); }
+.stmt-row-v { font-size:0.95rem; color:var(--text); }
+.stmt-row-v s { color:var(--text-muted); }
+.stmt-row-s { font-size:0.74rem; color:var(--text-muted); line-height:1.4; }
+.stmt-note { font-size:0.76rem; color:var(--text-muted); line-height:1.45; margin-top:6px; }
 /* v1.82.0 — paychecks view and pay question */
 .pay-chips { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 4px; }
 .pay-chips button, .pay-seg button { border:1px solid var(--border2); background:var(--surface2); color:var(--text); border-radius:999px;
@@ -3592,6 +3617,8 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
         <div class="ministat-label">Freedom Date</div>
         <div class="ministat-value" id="stat-date">&mdash;</div>
         <div class="ministat-sub" id="stat-months">add debts</div>
+        <!-- v1.83.0 — how sure the date is -->
+        <button type="button" class="ministat-range" id="stat-range" hidden onclick="openRangeSheet()"></button>
       </div>
       <div class="ministat good">
         <div class="ministat-label">Interest saved</div>
@@ -4897,6 +4924,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
       </div>
       <div id="tm-stmt-preview" style="font-size:0.72rem;color:var(--text-muted);margin-top:6px;line-height:1.45;min-height:1em;"></div>
       <div class="modal-actions" style="margin-top:10px;">
+        <button class="btn btn-ghost" onclick="var _i=_laterId; closeDueLater(); openStmtUpdate(_i, 'row')">Read it from screenshots</button>
         <button class="btn btn-ghost" onclick="saveStatementFromSheet()">Update balance</button>
       </div>
     </div>
@@ -4930,6 +4958,20 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
       <div class="scan-bar"><span id="scan-bar"></span></div>
     </div>
     <div class="form-error" id="scan-error" style="display:none;margin-top:10px;"></div>
+  </div>
+</div>
+<!-- v1.83.0 — update a debt from a statement: review before anything changes -->
+<div id="stmt-modal" class="modal-overlay hidden" onclick="closeStmt(event)" role="dialog" aria-modal="true" aria-labelledby="stmt-title">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-header">
+      <div class="modal-title" id="stmt-title">From your statement</div>
+      <button class="modal-close" aria-label="Close" onclick="closeStmt()">&times;</button>
+    </div>
+    <div id="stmt-body"></div>
+    <div class="dd-actions" style="margin-top:14px;">
+      <button type="button" class="btn btn-ghost" onclick="closeStmt()">Cancel</button>
+      <button type="button" class="btn btn-primary" id="stmt-go" onclick="stmtApply()" disabled>Update</button>
+    </div>
   </div>
 </div>
 <div id="due-check-sheet" class="modal-overlay hidden" onclick="closeDueCheck(event)" role="dialog" aria-modal="true" aria-labelledby="dc-title">
@@ -5003,6 +5045,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     <button type="button" class="plus-btn" onclick="plusDo('log')"><b aria-hidden="true">&#10003;</b><div>Log a payment<span>One payment to one debt</span></div></button>
     <button type="button" class="plus-btn" id="plus-batch" onclick="plusDo('batch')"><b aria-hidden="true">&#9776;</b><div>Paid as planned<span>Everything your plan has left this month</span></div></button>
     <button type="button" class="plus-btn" onclick="plusDo('add')"><b aria-hidden="true">+</b><div>Add a debt<span>A card, loan or anything else you owe</span></div></button>
+    <button type="button" class="plus-btn" onclick="plusDo('stmt')"><b aria-hidden="true">&#128196;</b><div>Update from a statement<span>Read balance, minimum and rate from screenshots</span></div></button>
   </div>
 </div>
 <!-- v1.70.0 — monthly recap and year in review (same sheet) -->
@@ -5175,7 +5218,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.82.0';
+const APP_VERSION = '1.83.0';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5183,6 +5226,16 @@ const APP_VERSION = '1.82.0';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.83.0',
+    date: 'December 16, 2026',
+    name: 'A date you can trust',
+    whatsNew: [
+      "New: how sure is your Freedom Date? Real months don't always go to plan, so under the date you'll now see when you're very likely debt-free if a month now and then goes to minimums only. Tap it to see how that's worked out.",
+      "New: Update from a statement. Screenshot a debt's latest statement and the app reads the balance, minimum, rate and due day, shows each one next to what it has now, and changes only what you tick. Find it on the + button, or under ⋯ on any This Month row. Screenshots are read on your phone and never uploaded."
+    ],
+    fixes: []
+  },
   {
     version: '1.82.0',
     date: 'December 16, 2026',
@@ -10340,8 +10393,10 @@ function _scanReady() {
   ]).catch(function (e) { _scanLoading = null; throw e; });
   return _scanLoading;
 }
-function openScan() {
+function openScan(forUpdate) {
   var m = document.getElementById('scan-sheet'); if (!m) return;
+  // v1.83.0 — the same sheet reads for an update; any other opening is the add form's.
+  if (!forUpdate) { _stmtMode = null; var _st = document.getElementById('scan-title'); if (_st) _st.textContent = 'Fill from a statement'; }
   document.getElementById('scan-intro').hidden = false;
   document.getElementById('scan-progress').hidden = true;
   var er = document.getElementById('scan-error'); er.style.display = 'none'; er.textContent = '';
@@ -10397,7 +10452,7 @@ async function runScan(input) {
       pages.push(_scanWords(res.data));
     }
     var f = DFStatementReader.read(pages);
-    var found = scanApply(f);
+    var found = _stmtMode ? _stmtAfterRead(f) : scanApply(f);
     trackShare('scan_done', { _category: 'activation', pages: files.length, kind: f.kind || 'none', found: found, secs: Math.round((Date.now() - t0) / 1000) });
     closeScan();
   } catch (err) {
@@ -17376,6 +17431,7 @@ function plusDo(what) {
   if (what === 'log') openQuickLog();
   else if (what === 'batch') { showSection('dashboard'); openPaidAsPlanned(); }
   else if (what === 'add') { showSection('dashboard'); goAddDebt(); }
+  else if (what === 'stmt') openStmtUpdate(null, 'plus');
 }
 
 // ── Calendar view of This Month ──────────────────────────────────────
@@ -17465,6 +17521,370 @@ function _tmCalendarHtml() {
   return h;
 }
 function tmCalPick(day) { _tmCalDay = day; renderUpcoming(); }
+// ══════════════════════════════════════════════════════════════════════
+// v1.83.0 — UPDATE FROM A STATEMENT
+// The same on-device reader as Fill from a statement, pointed at a debt you
+// already have. It reads the screenshots, picks the debt they belong to
+// (lender, type, then balance), and shows what it found next to what the app
+// has: balance (as of the statement date, so payments logged since still
+// count), minimum, rate, due day and credit limit. Each change has its own
+// tick; nothing changes until the person taps Update, and Undo puts every
+// field back. Entry points: the phone's + sheet, the ⋯ sheet on a This Month
+// row ("Read it from screenshots"), and on Android the system Share sheet
+// (manifest share_target -> sw.js stores the images -> #share-statement).
+// ══════════════════════════════════════════════════════════════════════
+var _stmtMode = null;      // { debtId } while the scan sheet is reading for an update
+var _stmtFound = null;     // what the reader returned
+var _stmtUndo = null;
+function openStmtUpdate(debtId, via) {
+  _stmtMode = { debtId: debtId == null ? null : debtId };
+  openScan(true);
+  var t = document.getElementById('scan-title'); if (t) t.textContent = 'Update from a statement';
+  trackShare('stmt_open', { _category: 'engagement', via: via || 'plus' });
+}
+// Called by runScan() in place of filling the add form.
+function _stmtAfterRead(f) {
+  _stmtFound = f || {};
+  var pick = _stmtMode && _stmtMode.debtId != null ? _stmtMode.debtId : stmtMatch(_stmtFound);
+  _stmtMode = null;
+  _stmtReview(pick);
+  var n = ['balance', 'minimum', 'apr', 'dueDate', 'creditLimit'].filter(function (k) { return _stmtFound[k] != null; }).length;
+  return n;
+}
+// Which debt is this statement for? Lender first, then type, then balance.
+function stmtMatch(f) {
+  var list = (debts || []).filter(function (d) { return d && d.balance > 0; });
+  if (!list.length) return null;
+  var lid = f.lender ? guessIssuer(f.lender) : null;
+  var ln = String(f.lender || '').toLowerCase().trim();
+  var TYPE = { card: 'cc', mortgage: 'mortgage', student: 'student', auto: 'auto', loan: 'personal' };
+  var scored = list.map(function (d) {
+    var s = 0, nm = String(d.name || '').toLowerCase();
+    if (lid && d.issuer === lid) s += 4;
+    else if (lid && guessIssuer(d.name) === lid) s += 4;
+    else if (ln && ln.length >= 3 && (nm.indexOf(ln) >= 0 || ln.indexOf(nm) >= 0)) s += 3;
+    if (f.kind && TYPE[f.kind] && d.type === TYPE[f.kind]) s += 1;
+    if (f.balance > 0 && Math.abs(f.balance - d.balance) <= Math.max(50, d.balance * 0.3)) s += 1;
+    return { id: d.id, s: s };
+  }).sort(function (a, b) { return b.s - a.s; });
+  if (scored[0].s < 3) return null;                         // no lender match: let them pick
+  if (scored[1] && scored[1].s === scored[0].s) return null; // two of the same lender and kind: let them pick
+  return scored[0].id;
+}
+function _stmtMin(f) {
+  var min = f.minimum;
+  if (min != null && f.kind === 'mortgage' && f.escrow > 0 && min > f.escrow) min = Math.round((min - f.escrow) * 100) / 100;
+  return min;
+}
+function _stmtPromoOn(d) { return !!(d && d.hasPromo && d.promoEnd && d.promoEnd >= localDateStr()); }
+// The rows to offer for one debt: only what was read and differs.
+function stmtRows(d, f) {
+  var rows = [];
+  if (!d || !f) return rows;
+  var today = localDateStr();
+  var sd = (f.statementDate && /^\d{4}-\d{2}-\d{2}$/.test(f.statementDate) && f.statementDate <= today) ? f.statementDate : today;
+  if (f.balance != null && f.balance >= 0) {
+    var r = statementDelta(d.id, Math.round(f.balance * 100) / 100, sd);
+    var last = _stmtChecks()[d.id];
+    if (r && Math.abs(r.delta) >= 0.01) {
+      var older = !!(last && sd < last);
+      var bits = [];
+      if (r.paidAfter > 0) bits.push(fmt(r.paidAfter) + ' logged since then still counts');
+      if (older) bits.push('older than the statement you used on ' + fmtShortDate(last));
+      rows.push({ k: 'balance', label: 'Balance on ' + fmtShortDate(sd), was: r.appAtStatement, now: f.balance, date: sd, delta: r.delta, on: !older,
+        sub: bits.join(' · ') });
+    }
+  }
+  var min = _stmtMin(f);
+  if (min != null && min > 0 && Math.abs(min - (Number(d.minPayment) || 0)) >= 0.01)
+    rows.push({ k: 'minimum', label: 'Minimum payment', was: Number(d.minPayment) || 0, now: min, on: true,
+      sub: min !== f.minimum ? 'amount due ' + fmtDec(f.minimum) + ' minus ' + fmtDec(f.escrow) + ' escrow' : (d.minEstimated ? 'replaces the estimate' : '') });
+  if (f.apr != null && sanitizeApr(f.apr) != null && f.apr <= 60) {
+    var promo = _stmtPromoOn(d);
+    var cur = promo ? (d.postPromoApr != null ? Number(d.postPromoApr) : Number(d.realApr)) : Number(d.realApr != null ? d.realApr : d.apr);
+    if (Math.abs(f.apr - cur) >= 0.005)
+      rows.push({ k: 'apr', label: promo ? 'Rate after the promo' : 'Interest rate (APR)', was: cur, now: f.apr, on: true, pct: true,
+        sub: promo ? 'your 0% promo stays as it is' : '' });
+  }
+  if (f.dueDate && /^\d{4}-\d{2}-\d{2}$/.test(f.dueDate)) {
+    var dd = sanitizeDueDay(+f.dueDate.slice(8, 10));
+    if (dd && dd !== sanitizeDueDay(d.dueDay))
+      rows.push({ k: 'dueDay', label: 'Due day', was: sanitizeDueDay(d.dueDay), now: dd, on: true, day: true,
+        sub: d.dueDay2 ? 'the second payment day stays' : '' });
+  }
+  if (d.type === 'cc' && f.creditLimit != null && sanitizeCreditLimit(f.creditLimit) && Math.abs(f.creditLimit - (Number(d.creditLimit) || 0)) >= 0.01)
+    rows.push({ k: 'creditLimit', label: 'Credit limit', was: d.creditLimit || null, now: f.creditLimit, on: true, sub: '' });
+  return rows;
+}
+var _stmtPick = null, _stmtList = [];
+function _stmtVal(r, v) {
+  if (v == null || v === '') return '—';
+  if (r.pct) return (Math.round(v * 100) / 100) + '%';
+  if (r.day) return ordinalDay(v);
+  return fmtDec(v);
+}
+function ordinalDay(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+function _stmtReview(debtId) {
+  _stmtPick = debtId;
+  var m = document.getElementById('stmt-modal'); if (!m) return;
+  var list = (debts || []).filter(function (d) { return d && d.balance > 0; });
+  var f = _stmtFound || {};
+  var d = list.find(function (x) { return x.id === debtId; }) || null;
+  var h = '<label class="stmt-pick-l" for="stmt-pick">Which debt is this statement for?</label>'
+    + '<select id="stmt-pick" onchange="_stmtReview(this.value === \'\' ? null : +this.value)">'
+    + (d ? '' : '<option value="" selected>Choose a debt</option>')
+    + list.map(function (x) { return '<option value="' + x.id + '"' + (d && x.id === d.id ? ' selected' : '') + '>' + escapeHtml(x.name) + '</option>'; }).join('')
+    + '</select>';
+  if (f.lender) h += '<div class="stmt-read">Read: ' + escapeHtml(f.lender) + (f.statementDate ? ' · statement ' + fmtShortDate(f.statementDate) : '') + '</div>';
+  var rows = d ? stmtRows(d, f) : [];
+  _stmtList = rows;
+  if (d && !rows.length) {
+    var nothing = ['balance', 'minimum', 'apr', 'dueDate'].every(function (k) { return f[k] == null; });
+    h += '<div class="stmt-same">' + (nothing ? 'Nothing could be read from these screenshots. Try the statement page itself, or update the debt by hand.'
+      : 'Everything it read already matches ' + escapeHtml(d.name) + '.') + '</div>';
+  }
+  if (rows.length) {
+    h += '<div class="stmt-rows" role="group" aria-label="Changes found">';
+    rows.forEach(function (r, i) {
+      h += '<label class="stmt-row"><input type="checkbox" data-i="' + i + '"' + (r.on ? ' checked' : '') + ' onchange="_stmtSync()" />'
+        + '<span class="stmt-row-m"><span class="stmt-row-l">' + r.label + '</span>'
+        + '<span class="stmt-row-v"><s aria-label="was">' + _stmtVal(r, r.was) + '</s> <span aria-hidden="true">&rarr;</span> <b>' + _stmtVal(r, r.now) + '</b></span>'
+        + (r.sub ? '<span class="stmt-row-s">' + escapeHtml(r.sub) + '</span>' : '') + '</span></label>';
+    });
+    h += '</div><div class="stmt-note">Check each number against your statement. Untick anything that&rsquo;s off.</div>';
+  }
+  var missing = [];
+  if (f.balance == null) missing.push('balance');
+  if (f.apr == null) missing.push('interest rate');
+  if (f.minimum == null) missing.push('minimum');
+  if (missing.length && rows.length) h += '<div class="stmt-note">Not found: ' + missing.join(', ') + ' (left as they are).</div>';
+  document.getElementById('stmt-body').innerHTML = h;
+  _stmtSync();
+  m.classList.remove('hidden');
+}
+function _stmtSync() {
+  var go = document.getElementById('stmt-go');
+  if (!go) return;
+  var n = document.querySelectorAll('#stmt-body .stmt-row input:checked').length;
+  var d = (debts || []).find(function (x) { return x.id === _stmtPick; });
+  go.disabled = !d || !n;
+  go.textContent = d && n ? 'Update ' + d.name : 'Update';
+}
+function closeStmt(e) {
+  if (e && e.target && e.target.id !== 'stmt-modal') return;
+  var m = document.getElementById('stmt-modal'); if (m) m.classList.add('hidden');
+}
+function stmtApply() {
+  var d = (debts || []).find(function (x) { return x.id === _stmtPick; });
+  if (!d) return;
+  var chosen = [];
+  document.querySelectorAll('#stmt-body .stmt-row input').forEach(function (cb) { if (cb.checked) chosen.push(_stmtList[+cb.getAttribute('data-i')]); });
+  if (!chosen.length) return;
+  var before = { minPayment: d.minPayment, minEstimated: d.minEstimated, apr: d.apr, realApr: d.realApr, regularApr: d.regularApr,
+    originalApr: d.originalApr, postPromoApr: d.postPromoApr, dueDay: d.dueDay, dueDay2: d.dueDay2, creditLimit: d.creditLimit };
+  var undo = { id: d.id, before: before, adjId: null, checks: JSON.stringify(_stmtChecks()) };
+  chosen.forEach(function (r) {
+    if (r.k === 'minimum') { d.minPayment = r.now; d.minEstimated = false; }
+    else if (r.k === 'apr') {
+      if (_stmtPromoOn(d)) { d.postPromoApr = r.now; d.realApr = r.now; d.regularApr = r.now; }
+      else { d.apr = r.now; d.realApr = r.now; d.regularApr = r.now; d.originalApr = r.now; }
+    }
+    else if (r.k === 'dueDay') { d.dueDay = r.now; d.dueDay2 = sanitizeSecondDueDay(d.dueDay, d.dueDay2); }
+    else if (r.k === 'creditLimit') { d.creditLimit = sanitizeCreditLimit(r.now); }
+  });
+  var bal = chosen.find(function (r) { return r.k === 'balance'; });
+  var res = null;
+  if (bal) res = applyStatement(d.id, Math.round(bal.now * 100) / 100, bal.date);   // saves and renders
+  if (res) undo.adjId = res.adjId;
+  if (!res) { save(); render(); }
+  _stmtUndo = undo;
+  closeStmt();
+  trackShare('stmt_saved', { _category: 'engagement', fields: chosen.length, balance: bal ? 'yes' : 'no' });
+  var root = document.getElementById('toast-root');
+  if (root) {
+    clearTimeout(_toastTimer);
+    root.innerHTML = '<div class="toast"><span>' + escapeHtml(d.name) + ' updated from its statement</span><button class="toast-undo" onclick="stmtUndo()">Undo</button></div>';
+    _toastTimer = setTimeout(dismissToast, 8000);
+  }
+}
+function stmtUndo() {
+  var u = _stmtUndo; _stmtUndo = null;
+  dismissToast();
+  if (!u) return;
+  var d = (debts || []).find(function (x) { return x.id === u.id; });
+  if (!d) return;
+  Object.keys(u.before).forEach(function (k) { d[k] = u.before[k]; });
+  try { localStorage.setItem(LS_STMT, u.checks); } catch (e) {}
+  if (u.adjId) undoStatement(u.adjId, u.id);     // saves and renders
+  else { save(); render(); }
+}
+// Android Share: sw.js keeps the shared images in a cache and opens
+// #share-statement; read them here, then clear the cache.
+async function stmtFromShare() {
+  var files = [];
+  try {
+    var c = await caches.open('debtfree-share');
+    var keys = await c.keys();
+    for (var i = 0; i < keys.length && files.length < 4; i++) {
+      var r = await c.match(keys[i]);
+      if (r) { var b = await r.blob(); files.push(new File([b], 'shot' + i, { type: b.type || 'image/png' })); }
+    }
+    for (var j = 0; j < keys.length; j++) await c.delete(keys[j]);
+  } catch (e) {}
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  if (!files.length) return;
+  if (!(debts || []).some(function (d) { return d && d.balance > 0; })) { showSection('dashboard'); goAddDebt(); openScan(); runScan({ files: files }); return; }
+  openStmtUpdate(null, 'share');
+  runScan({ files: files });
+}
+// ══════════════════════════════════════════════════════════════════════
+// v1.83.0 — A DATE YOU CAN TRUST
+// The Freedom Date assumes every month goes to plan. Real months slip, so
+// the tile also says when the plan is very likely done if some months go to
+// minimums only. The plan is run RANGE_RUNS times with the same inputs as
+// getPlanSim(); in each run every month has a 1 in 12 chance of minimums
+// only (the same lever as Ask your plan's "minimums only"). The random
+// numbers are seeded, so the answer is the same on every render and every
+// device for the same plan. Runs in small chunks after render so the page
+// never waits for it. Changes nothing.
+// ══════════════════════════════════════════════════════════════════════
+var RANGE_RUNS = 240, RANGE_SLIP = 1 / 12, RANGE_CHUNK = 20;
+var _range = { key: null, sim: null, out: null, job: null };
+function _rangeRand(seed) {
+  var a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    var t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function _rangeKey(base) {
+  var act = _activePlanDebts();
+  return JSON.stringify([base.months, Math.round(base.totalInterest * 100), planExtra(), strategy, act.length,
+    act.map(function (d) { return [d.id, Math.round(d.balance * 100), d.apr, d.minPayment]; })]);
+}
+// One run. `slips` is the list of months that go to minimums only.
+function _rangeRun(act, extra, disb, baseSched, slips) {
+  var sched = Float64Array.from(baseSched);
+  slips.forEach(function (m) { sched[m] += 1e9; });
+  return simulate(act.map(function (d) { return Object.assign({}, d); }), extra, 0, strategy, disb, { sinkSchedule: sched });
+}
+// Synchronous (tests, and the sheet if the async job hasn't finished).
+function likelyRange(runs) {
+  var base = getPlanSim();
+  var act = _activePlanDebts();
+  if (!base || base.diverged || !act.length) return null;
+  var key = _rangeKey(base);
+  if (_range.key === key && _range.out && !runs) return _range.out;
+  var st = _rangeStart(base, act, runs || RANGE_RUNS);
+  while (st.i < st.n) _rangeStep(st, st.n);
+  var out = _rangeFinish(st);
+  if (!runs) { _range.key = key; _range.out = out; }
+  return out;
+}
+function _rangeStart(base, act, n) {
+  var extra = planExtra();
+  return { base: base, act: act, extra: extra, disb: plannedDisbursements(), sched: buildSinkSchedule(SINK_HORIZON),
+           rnd: _rangeRand(20261216), n: n, i: 0, months: [], stuck: 0, horizon: Math.min(SINK_HORIZON - 1, Math.max(12, base.months * 3)) };
+}
+function _rangeStep(st, upTo) {
+  for (; st.i < upTo; st.i++) {
+    var slips = [];
+    // Draw for every month the run could last, so a run's draws don't depend
+    // on how long the run before it took.
+    for (var m = 1; m <= st.horizon; m++) if (st.rnd() < RANGE_SLIP) slips.push(m);
+    var r = _rangeRun(st.act, st.extra, st.disb, st.sched, slips);
+    if (!r || r.diverged) { st.stuck++; continue; }
+    st.months.push(r.months);
+  }
+}
+function _rangeFinish(st) {
+  // A run whose balances stop going down counts as never finishing.
+  var a = st.months.slice();
+  for (var k = 0; k < st.stuck; k++) a.push(Infinity);
+  a.sort(function (p, q) { return p - q; });
+  if (!a.length) return null;
+  var pick = function (q) { return a[Math.min(a.length - 1, Math.ceil(q * a.length) - 1)]; };
+  return { plan: st.base.months, p50: pick(0.5), p90: pick(0.9), worst: a[a.length - 1], runs: st.n, stuck: st.stuck,
+           extra: st.extra, spread: pick(0.9) - st.base.months };
+}
+// Called from render(): shows the cached answer at once, or starts a job.
+function renderRange() {
+  var el = document.getElementById('stat-range');
+  if (!el) return;
+  var base = null, act = [];
+  try { base = getPlanSim(); act = _activePlanDebts(); } catch (e) {}
+  if (!base || base.diverged || !act.length) { el.hidden = true; return; }
+  var key = _rangeKey(base);
+  if (_range.key === key && _range.out) { _rangeShow(el, _range.out); return; }
+  el.hidden = true;
+  if (_range.job && _range.job.key === key) return;
+  var st = _rangeStart(base, act, RANGE_RUNS);
+  var job = _range.job = { key: key };
+  var tick = function () {
+    if (_range.job !== job) return;        // the plan changed; a newer job owns it
+    _rangeStep(st, Math.min(st.n, st.i + RANGE_CHUNK));
+    if (st.i < st.n) { setTimeout(tick, 0); return; }
+    _range.key = key; _range.out = _rangeFinish(st); _range.job = null;
+    var e2 = document.getElementById('stat-range');
+    if (e2) _rangeShow(e2, _range.out);
+  };
+  setTimeout(tick, 30);
+}
+function _rangeLabel(m) { return planMonthDate(m).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); }
+function _rangeShow(el, r) {
+  if (!r) { el.hidden = true; return; }
+  // Minimums only (no extra to slip), or slips that never move the date:
+  // the plan date is the answer, and the line says so.
+  if (!isFinite(r.p90)) {
+    el.innerHTML = 'Needs every month <span aria-hidden="true">&#9432;</span>';
+    el.setAttribute('aria-label', 'This date needs every month to go to plan. How sure is this date?');
+    el.hidden = false; return;
+  }
+  el.innerHTML = r.p90 > r.plan
+    ? 'Very likely by ' + _rangeLabel(r.p90) + ' <span aria-hidden="true">&#9432;</span>'
+    : 'Holds if a month slips <span aria-hidden="true">&#9432;</span>';
+  el.setAttribute('aria-label', (r.p90 > r.plan ? 'Very likely debt-free by ' + planMonthDate(r.p90).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    : 'The date holds if a month slips') + '. How sure is this date?');
+  el.hidden = false;
+}
+function openRangeSheet() {
+  var r = likelyRange();
+  var box = document.getElementById('range-body');
+  if (!box) return;
+  if (!r) { box.innerHTML = '<p>Add your debts to see how sure your date is.</p>'; }
+  else {
+    var L = function (m) { return isFinite(m) ? planMonthDate(m).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'not paid off'; };
+    var rows = [
+      ['Every month goes to plan', L(r.plan)],
+      ['Half the runs, by', L(r.p50)],
+      ['9 in 10 runs, by', L(r.p90)],
+      ['Slowest run', L(r.worst)]
+    ];
+    var span = Math.max(1, (isFinite(r.worst) ? r.worst : r.p50 + 12) - r.plan);
+    var pos = function (m) { return Math.round((m - r.plan) / span * 100); };
+    box.innerHTML = '<p>Your Freedom Date, <b>' + L(r.plan) + '</b>, assumes every month goes to plan: minimums plus '
+      + (r.extra >= 1 ? '<b>' + fmt(r.extra) + '</b> extra' : 'nothing extra') + '.</p>'
+      + '<p>Real months slip. The app ran your plan ' + r.runs + ' times, each time letting about one month in twelve, picked at random, go to minimums only.</p>'
+      + (r.worst > r.plan && isFinite(r.p90) ? '<div class="rg-bar" aria-hidden="true"><i class="rg-band" style="left:0;width:' + pos(r.p90) + '%"></i>'
+        + '<i class="rg-mark rg-plan" style="left:0"></i><i class="rg-mark" style="left:' + pos(r.p50) + '%"></i><i class="rg-mark rg-90" style="left:' + pos(r.p90) + '%"></i></div>' : '')
+      + '<dl class="rg-list">' + rows.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl>'
+      + (r.stuck ? '<p>In ' + r.stuck + ' of ' + r.runs + ' runs the balances stopped going down: in those months the minimums don&rsquo;t cover the interest.</p>' : '')
+      + (r.p90 === r.plan ? '<p>Here a slipped month doesn&rsquo;t move the date: '
+        + (r.extra >= 1 ? 'the extra is small next to the minimums.' : 'the plan is minimums only, so there is no extra to slip.') + '</p>' : '')
+      + '<p class="rg-note">Debts already paid off keep passing their freed minimum to the next one in every run. Rates, balances and planned lump sums are as you entered them. This is what the math shows for those assumptions, not a promise.</p>';
+  }
+  var m = document.getElementById('range-modal');
+  if (m) m.classList.remove('hidden');
+  trackShare('range_open', { _category: 'engagement' });
+}
+function closeRangeSheet(evt) {
+  if (evt && evt.target && evt.target !== evt.currentTarget) return;
+  var m = document.getElementById('range-modal');
+  if (m) m.classList.add('hidden');
+}
 // ══════════════════════════════════════════════════════════════════════
 // v1.82.0 — PAYCHECKS
 // The plan stays monthly; this is a way of seeing it. People are paid
@@ -18636,7 +19056,9 @@ function renderStats() {
       monthsAway(planMonthsAway(res.months)).replace(/ away$/, '');
     const saved = Math.max(0, minRes.totalInterest - res.totalInterest);
     document.getElementById('stat-saved').textContent = fmt(saved);
+    try { renderRange(); } catch (e) {}
   } else {
+    try { document.getElementById('stat-range').hidden = true; } catch (e) {}
     document.getElementById('stat-date').textContent = '—';
     document.getElementById('stat-months').textContent = 'add debts';
     document.getElementById('stat-saved').textContent = '$0';
@@ -24058,6 +24480,7 @@ setTimeout(function () { try { maybeShowRecap(); } catch (e) {} }, 1800);
 setTimeout(function () { try { maybeShowDueCheck(); } catch (e) {} }, 2600);
 try { if (/^#(paid=|due-check)/.test(location.hash)) handleNotifHash(location.hash); } catch (e) {}
 try { if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'debtfree-notif') handleNotifHash(e.data.hash); }); } catch (e) {}
+try { if (location.hash === '#share-statement') setTimeout(function () { stmtFromShare(); }, 900); } catch (e) {}
 try { if (/^#(year-review|month-recap)$/.test(location.hash)) setTimeout(function () { location.hash === '#year-review' ? openYearReview() : openMonthRecap(_lastMonthYm()); }, 900); } catch (e) {}
 
 // v1.31.1 — RESTORED. This call was lost in v1.18.0 when the milestone
@@ -24197,6 +24620,17 @@ if (isInStandaloneMode() ||
       <button type="button" class="btn btn-ghost" onclick="closeDeleteDebt()">Cancel</button>
       <button type="button" class="btn btn-danger dd-yes" onclick="confirmDeleteDebt()">Delete debt and history</button>
     </div>
+  </div>
+</div>
+<!-- v1.83.0 — how sure is the Freedom Date -->
+<div class="modal-overlay hidden" id="range-modal" onclick="closeRangeSheet(event)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rg-title" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 id="rg-title">How sure is this date?</h3>
+      <button class="modal-close" onclick="closeRangeSheet()" aria-label="Close">&times;</button>
+    </div>
+    <div id="range-body" class="rg-body"></div>
+    <div class="dd-actions"><button type="button" class="btn btn-primary" onclick="closeRangeSheet()">Got it</button></div>
   </div>
 </div>
 <div class="modal-overlay hidden" id="closed-debt-modal" onclick="closeClosedDebtModal(event)">

@@ -4,7 +4,7 @@
 // release so installed PWA clients always re-fetch, and so you can tell at a
 // glance which build a device has cached.
 
-const CACHE_NAME = 'debtfree-1.82.0';
+const CACHE_NAME = 'debtfree-1.83.0';
 // v1.40.6 — './dashboard.html' resolved to /dashboard.html (this file sits at
 // the repo root), which did not exist: every cache.addAll() rejected, the
 // fallback cache.add() rejected too, and the app precached NOTHING. Runtime
@@ -32,7 +32,7 @@ self.addEventListener('activate', function(event) {
     caches.keys().then(function(names) {
       return Promise.all(names.map(function(name) {
         // v1.68.0 — the reminder state is the app's, not a version cache.
-        if (name !== CACHE_NAME && name !== 'debtfree-reminder-state') return caches.delete(name);
+        if (name !== CACHE_NAME && name !== 'debtfree-reminder-state' && name !== 'debtfree-share') return caches.delete(name);
       }));
     }).then(function() {
       return self.clients.claim();
@@ -42,6 +42,24 @@ self.addEventListener('activate', function(event) {
 
 self.addEventListener('fetch', function(event) {
   const req = event.request;
+  // v1.83.0 — Android Share: statement screenshots shared to the installed app
+  // arrive as a POST (manifest share_target). They are held in this device's
+  // cache only until the app opens and reads them (stmtFromShare() deletes
+  // them); nothing is sent anywhere.
+  if (req.method === 'POST' && new URL(req.url).pathname === '/app/share-statement') {
+    event.respondWith((async function () {
+      try {
+        const form = await req.formData();
+        const files = form.getAll('shots').filter(function (f) { return f && f.size && /^image\//.test(f.type || ''); }).slice(0, 4);
+        const c = await caches.open('debtfree-share');
+        const old = await c.keys();
+        for (let i = 0; i < old.length; i++) await c.delete(old[i]);
+        for (let i = 0; i < files.length; i++) await c.put('/__share/' + i, new Response(files[i], { headers: { 'content-type': files[i].type } }));
+      } catch (e) {}
+      return Response.redirect('/app/dashboard.html#share-statement', 303);
+    })());
+    return;
+  }
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);

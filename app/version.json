@@ -1,12 +1,11 @@
 {
-  "version": "1.82.0",
+  "version": "1.83.0",
   "releaseDate": "2026-12-16",
-  "releaseName": "Paychecks",
+  "releaseName": "A date you can trust",
   "notes": [
+    "New: how sure is your Freedom Date? Real months don't always go to plan, so under the date you'll now see when you're very likely debt-free if a month now and then goes to minimums only. Tap it to see how that's worked out.",
+    "New: Update from a statement. Screenshot a debt's latest statement and the app reads the balance, minimum, rate and due day, shows each one next to what it has now, and changes only what you tick. Find it on the + button, or under ⋯ on any This Month row. Screenshots are read on your phone and never uploaded.",
     "New: Paychecks, in This Month on Home (next to List and Calendar). Tell it how often you're paid and see this month's payments grouped by the paycheck they come after, with what the plan comes to per paycheck. It's also one optional question when you first set up. Your plan's numbers don't change.",
-    "New: Ask your plan, at the top of the What If tab. Pick a question (your income drops, you get extra money, minimums only for a while, a rate goes up, or you pay more each month) and see your new debt-free date and total interest, worked out from your own numbers. Nothing in your plan changes unless you choose to keep it.",
-    "On iPhone, in the app added to your Home Screen, pulling past the top of the page no longer drags the whole screen down. The top and bottom bars stay where they are.",
-    "On iPhone, in the app added to your Home Screen, the bottom tab bar could sit too high after logging a payment. iOS sometimes keeps a wrong screen size after the keyboard closes; the app now allows for it.",
-    "Debt cards with a 0% promo now show the rate that starts when the promo ends. They said it jumps to 0%, and a promo that ended earlier this month could stop the page from loading."
+    "New: Ask your plan, at the top of the What If tab. Pick a question (your income drops, you get extra money, minimums only for a while, a rate goes up, or you pay more each month) and see your new debt-free date and total interest, worked out from your own numbers. Nothing in your plan changes unless you choose to keep it."
   ]
 }
