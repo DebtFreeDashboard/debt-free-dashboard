@@ -204,6 +204,7 @@ Besides page views, the site sends:
 | `pay_set`, `pay_clear` | The app's This Month Paychecks view and setup step 2 (v1.82.0) | A pay schedule set (`freq`: `weekly`, `biweekly`, `semimonthly`, `monthly`; `via`: `setup` or `view`; `first` yes/no) or removed. `tm_view` gains `view: pay`; `setup_finish_done` gains `pay` (freq or `none`). No dates or amounts sent |
 | `range_open` | The app's Freedom Date tile (v1.83.0) | "Very likely by …" tapped, explanation opened. No values |
 | `stmt_open`, `stmt_saved` | The app (v1.83.0) | Update from a statement opened (`via`: `plus`, `row`, `share`); changes saved (`fields` = how many, `balance` yes/no). Counts only, never values. The reader also sends `scan_done` / `scan_error` |
+| `text_size`, `explain_open` | The app (v1.84.0) | Text size changed in Settings (`size`: `md`, `lg`, `xl`); a ? explanation opened (`what`: `total`, `interest`, `freedom`, `saved`) |
 | `es_interest` | Spanish pages | Someone tapped "Sí, la quiero en español" (wants the app in Spanish). Once per browser; `location` is `home` or the calculator slug. The Spanish pages' `calc_used`, `calc_handoff` and `arrive_from_*` carry `lang: es` and `calc_page`/`landed_on` starting `es-` / `es/` |
 | `arrive_from_search` | Calculator pages and hub | First page of a visit that came from a search engine. Params `landed_on` (page slug) and `source` (referrer or utm) |
 | `arrive_from_ai` | Calculator pages and hub | Same, for visits from AI assistants (ChatGPT, Perplexity, Claude, Gemini, Copilot and similar) |
@@ -397,6 +398,40 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2026-12-16 (night)** — v1.84.0 "Easier for everyone" (five-feature
+  plan, last of five: accessibility). Audited with axe-core (WCAG 2 A/AA +
+  best practice) on all five tabs and 13 sheets/views, light and dark, free
+  and Premium; now zero violations. Contrast: light `--text-dim` #a0a4a8 ->
+  #62666b, dark #6a6d72 -> #9a9da2, light `--accent3` #c2362b -> #a82c22,
+  light `--t-other` -> #61676e; opacity-dimmed text (`.plan-row-note`,
+  `.hero-excl`, card tags, past paychecks) now uses colours instead. Markup:
+  `.app` is `role="main"`; `.page-title` and `.card-title` are headings
+  (level 2; collapsible card titles stay buttons, `aria-level` removed);
+  Wins track names and the strategy comparison use h3; every sheet overlay
+  has `role="dialog"` + a label; What If sliders named; Premium blur previews
+  `aria-hidden` + `inert`; confetti/share canvases hidden; This Month calendar
+  is a `group`; `#toast-root` is `role="status"` polite. Pinch zoom: the
+  viewport no longer sets `maximum-scale` except on iPhone/iPad (early script;
+  iOS ignores it for pinch but it stops zoom-on-focus). Focus rings
+  (`:focus-visible`, 3px `--accent4`) and a global reduced-motion rule. Text
+  size: Settings radio group Standard / Larger / Largest (`setTextSize()`,
+  `debtfree_text_size`, `html[data-text=lg|xl]` = 112.5% / 125%, applied
+  before first paint; nearly every size is rem). `.btn.money-plan-match`
+  wraps (it pushed the page sideways at large text). Explanations: ? buttons
+  (`.explain-btn`, 38px touch target) on Total Owed, Interest/mo, Freedom
+  Date and Interest saved open `#explain-modal` (`explain(key)`, `EXPLAIN`
+  copy, neutral; focus moves in and back). Charts: `chartA11y()` gives the
+  payoff chart a spoken summary ("falls from $X now to nothing by <month>")
+  and the cash-flow chart a description. Events `text_size`,
+  `explain_open`. Test: `tools/test-a11y.js` (26; needs `npm i -g
+  axe-core`): axe on every tab and sheet in both themes/tiers, Larger and
+  Largest at 344px with no sideways scroll on any tab, the setting, the ?
+  buttons, chart labels, live region, viewport per platform, reduced motion.
+  `tools/test-privacy.js`: retired the v1.41.1 negative control (the old
+  build it loaded is no longer in the repo, so it always failed); the checks
+  on the current build stand (7/7). iOS App Store build: Dynamic Type could
+  map to `setTextSize()` from `ios-native.js` (in the K-Mac handoff).
 
 - **2026-12-16 (evening)** — v1.83.0 "A date you can trust" (five-feature
   plan, third and fourth of five). (1) Likely-date range: `#stat-range` under
