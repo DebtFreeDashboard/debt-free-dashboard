@@ -1,11 +1,12 @@
 {
-  "version": "1.84.1",
+  "version": "1.85.0",
   "releaseDate": "2026-12-16",
-  "releaseName": "Small update",
+  "releaseName": "Ask from anywhere",
   "notes": [
+    "Ask your plan, from anywhere. Questions like \"What if I pay more each month?\" or \"What if I miss or skip a month?\" now open right where you are: from the + button on phones, the Ask your plan button at the top on bigger screens, the ? next to your numbers, the \"Very likely by\" date, and Paychecks.",
+    "When a statement shows a higher rate, you can see what the new rate does to your debt-free date before you save it.",
+    "The questions are worded the way people actually ask them.",
     "Behind the scenes: groundwork for Siri, Home Screen widgets and sharing statement screenshots in the iPhone app. Nothing changes on this screen.",
-    "New: Text size in Settings. Pick Larger or Largest and every number and word in the app gets bigger. Pinch to zoom now works on Android too.",
-    "New: tap the ? next to Total Owed, Interest/mo, Freedom Date or Interest saved for a plain explanation of what that number means and how it's worked out.",
-    "Easier to use with a screen reader (VoiceOver, TalkBack): every button and slider is named, charts are described in a sentence, messages are read out, and sections and cards can be jumped between by heading. Some light grey text was hard to read, so it's darker now."
+    "New: Text size in Settings. Pick Larger or Largest and every number and word in the app gets bigger. Pinch to zoom now works on Android too."
   ]
 }
