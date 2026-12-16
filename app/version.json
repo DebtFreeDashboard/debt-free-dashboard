@@ -1,12 +1,11 @@
 {
-  "version": "1.84.0",
+  "version": "1.84.1",
   "releaseDate": "2026-12-16",
-  "releaseName": "Easier for everyone",
+  "releaseName": "Small update",
   "notes": [
+    "Behind the scenes: groundwork for Siri, Home Screen widgets and sharing statement screenshots in the iPhone app. Nothing changes on this screen.",
     "New: Text size in Settings. Pick Larger or Largest and every number and word in the app gets bigger. Pinch to zoom now works on Android too.",
     "New: tap the ? next to Total Owed, Interest/mo, Freedom Date or Interest saved for a plain explanation of what that number means and how it's worked out.",
-    "Easier to use with a screen reader (VoiceOver, TalkBack): every button and slider is named, charts are described in a sentence, messages are read out, and sections and cards can be jumped between by heading. Some light grey text was hard to read, so it's darker now.",
-    "New: how sure is your Freedom Date? Real months don't always go to plan, so under the date you'll now see when you're very likely debt-free if a month now and then goes to minimums only. Tap it to see how that's worked out.",
-    "New: Update from a statement. Screenshot a debt's latest statement and the app reads the balance, minimum, rate and due day, shows each one next to what it has now, and changes only what you tick. Find it on the + button, or under ⋯ on any This Month row. Screenshots are read on your phone and never uploaded."
+    "Easier to use with a screen reader (VoiceOver, TalkBack): every button and slider is named, charts are described in a sentence, messages are read out, and sections and cards can be jumped between by heading. Some light grey text was hard to read, so it's darker now."
   ]
 }

@@ -5263,7 +5263,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.84.0';
+const APP_VERSION = '1.84.1';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5271,6 +5271,15 @@ const APP_VERSION = '1.84.0';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.84.1',
+    date: 'December 16, 2026',
+    name: 'Small update',
+    whatsNew: [],
+    fixes: [
+      "Behind the scenes: groundwork for Siri, Home Screen widgets and sharing statement screenshots in the iPhone app. Nothing changes on this screen."
+    ]
+  },
   {
     version: '1.84.0',
     date: 'December 16, 2026',
@@ -15157,6 +15166,7 @@ function deletePayment(paymentId) {
 //  RENDER
 // ═══════════════════════════════════════════
 function render() {
+  try { writeSnapshot(); } catch (e) {}   // v1.84.1 — widget numbers, written after this render settles
   // v1.54.4 — Optimized is re-derived on every render (cached on its inputs,
   // so this is cheap when nothing changed). Before, the order was computed
   // only when the strategy was picked, so adding or editing a debt left the
@@ -17887,6 +17897,7 @@ function renderRange() {
     _range.key = key; _range.out = _rangeFinish(st); _range.job = null;
     var e2 = document.getElementById('stat-range');
     if (e2) _rangeShow(e2, _range.out);
+    try { writeSnapshot(); } catch (e) {}
   };
   setTimeout(tick, 30);
 }
@@ -17974,6 +17985,157 @@ function chartA11y() {
   var cf = document.getElementById('cashflowChart');
   if (cf) { cf.setAttribute('role', 'img'); cf.setAttribute('aria-label', 'Chart of the monthly minimums still to pay, month by month, as debts are paid off.'); }
 }
+// ══════════════════════════════════════════════════════════════════════
+// v1.84.1 — NATIVE HOOKS (contract for the iPhone app, 1.1)
+// The App Store build wraps this page. Siri / Shortcuts, Home and Lock
+// Screen widgets, the share sheet and Dynamic Type are native, and talk to
+// the app only through window.DFNative (and window.DFAsk for questions).
+// On the web nothing calls these; they change nothing until called.
+//   snapshot()                 numbers a widget shows (also written to
+//                              localStorage debtfree_widget_snapshot after
+//                              each render and sent as the df:snapshot event)
+//   debts()                    debts with a balance, for Siri's choices
+//   logPayment({debtId|debtName, amount, date})  -> {ok, ...} or {ok:false, error}
+//   paidAsPlanned()            logs what the plan has left this month
+//   statementFromImages([{data: base64, type}])  opens Update from a statement
+//   open(where)                home | this-month | paychecks | calendar |
+//                              what-if | ask | add | log | statement | settings
+//   setTextSize('md'|'lg'|'xl') for Dynamic Type
+// Never sends anything anywhere.
+// ══════════════════════════════════════════════════════════════════════
+var LS_SNAPSHOT = 'debtfree_widget_snapshot';
+var _snapTimer = null, _snapLast = '';
+function _isoDay(d) { return d ? localDateStr(d) : null; }
+function widgetSnapshot() {
+  var act = [];
+  try { act = _activePlanDebts(); } catch (e) {}
+  var snap = { v: 1, at: new Date().toISOString(), app: APP_VERSION, demo: !!_demoMode, hasDebts: act.length > 0, premium: !!isPremium };
+  if (!act.length || _demoMode) return snap;
+  try {
+    var sim = getPlanSim();
+    if (sim && !sim.diverged) {
+      var fd = planMonthDate(sim.months);
+      snap.freedom = { month: localDateStr(fd).slice(0, 7), label: fd.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }), monthsLeft: planMonthsAway(sim.months) };
+    } else snap.freedom = null;
+  } catch (e) { snap.freedom = null; }
+  try {
+    var base = getPlanSim();
+    if (base && _range.out && _range.key === _rangeKey(base) && isFinite(_range.out.p90))
+      snap.likely = { month: localDateStr(planMonthDate(_range.out.p90)).slice(0, 7), label: _rangeLabel(_range.out.p90) };
+  } catch (e) {}
+  try { snap.owed = Math.round(totalBalance() * 100) / 100; snap.paidPct = Math.round(progressPct() * 10) / 10; } catch (e) {}
+  try { snap.interestPerMonth = Math.round(monthlyInterest() * 100) / 100; } catch (e) {}
+  try {
+    var tm = thisMonthModel();
+    snap.thisMonth = { logged: Math.round(tm.logged * 100) / 100, target: Math.round(tm.target * 100) / 100, left: Math.round(tm.remaining * 100) / 100 };
+  } catch (e) {}
+  try {
+    var t0 = new Date(); t0 = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate());
+    var ap = {}; (debts || []).forEach(function (d) { if (d && d.autopay) ap[d.id] = true; });
+    snap.next = tmCalendarItems().filter(function (it) { return it.kind === 'debt' && it.status === 'due' && it.date >= t0; })
+      .sort(function (a, b) { return a.date - b.date; }).slice(0, 3)
+      .map(function (it) { return { id: it.id, name: it.name, date: _isoDay(it.date), amount: Math.round(it.amount * 100) / 100, autopay: !!ap[it.id] }; });
+  } catch (e) { snap.next = []; }
+  try {
+    if (paySchedule) {
+      var np = nextPayday(new Date());
+      snap.payday = np ? { next: _isoDay(np), perPaycheck: (planPerPaycheck() || {}).total || null } : null;
+    }
+  } catch (e) {}
+  return snap;
+}
+function writeSnapshot() {
+  clearTimeout(_snapTimer);
+  _snapTimer = setTimeout(function () {
+    var s; try { s = widgetSnapshot(); } catch (e) { return; }
+    var key = JSON.stringify(Object.assign({}, s, { at: 0 }));
+    if (key === _snapLast) return;
+    _snapLast = key;
+    try { localStorage.setItem(LS_SNAPSHOT, JSON.stringify(s)); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('df:snapshot', { detail: s })); } catch (e) {}
+  }, 400);
+}
+function _nativeFindDebt(q) {
+  var list = (debts || []).filter(function (d) { return d && d.balance > 0; });
+  if (q.debtId != null) { var byId = list.find(function (d) { return String(d.id) === String(q.debtId); }); return byId ? { debt: byId } : { error: 'no_debt' }; }
+  var n = String(q.debtName || '').toLowerCase().trim();
+  if (!n) return { error: 'no_debt', choices: list.map(function (d) { return d.name; }) };
+  var exact = list.filter(function (d) { return d.name.toLowerCase() === n; });
+  if (exact.length === 1) return { debt: exact[0] };
+  var part = list.filter(function (d) { var x = d.name.toLowerCase(); return x.indexOf(n) >= 0 || n.indexOf(x) >= 0; });
+  if (part.length === 1) return { debt: part[0] };
+  return { error: part.length ? 'ambiguous' : 'no_debt', choices: (part.length ? part : list).map(function (d) { return d.name; }) };
+}
+window.DFNative = {
+  version: 1,
+  snapshot: function () { return widgetSnapshot(); },
+  debts: function () {
+    var sp = {};
+    try { var s = stillPlannedThisMonth(true); ((s && s.rows) || []).forEach(function (r) { sp[r.id] = Math.round(r.amount * 100) / 100; }); } catch (e) {}
+    return (debts || []).filter(function (d) { return d && d.balance > 0; }).map(function (d) {
+      return { id: d.id, name: d.name, balance: d.balance, minimum: Number(d.minPayment) || 0, dueDay: sanitizeDueDay(d.dueDay) || null,
+               plannedThisMonth: sp[d.id] || 0, inPlan: inPlan(d), autopay: !!d.autopay };
+    });
+  },
+  logPayment: function (q) {
+    q = q || {};
+    if (_demoMode) return { ok: false, error: 'example' };
+    var amt = Math.round(Number(q.amount) * 100) / 100;
+    if (!(amt > 0) || !isFinite(amt)) return { ok: false, error: 'bad_amount' };
+    var f = _nativeFindDebt(q);
+    if (!f.debt) return { ok: false, error: f.error, choices: f.choices || [] };
+    var date = (typeof q.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(q.date)) ? q.date : localDateStr();
+    var res = logPaymentCore(f.debt.id, amt, date, q.note || null);
+    if (!res) return { ok: false, error: 'not_logged' };
+    try { trackShare('native_log', { _category: 'engagement', via: q.via || 'siri', status: res.status }); } catch (e) {}
+    if (q.toast !== false) try { showUndoToast(res.paymentId, (res.status === 'future' ? 'Scheduled ' : 'Logged ') + fmtDec(res.amount) + ' to ' + escapeHtml(res.debtName)); } catch (e) {}
+    var d = (debts || []).find(function (x) { return x.id === f.debt.id; }) || f.debt;
+    return { ok: true, status: res.status, paymentId: res.paymentId, debtName: res.debtName, amount: res.amount, balance: d.balance };
+  },
+  paidAsPlanned: function () {
+    if (_demoMode) return { ok: false, error: 'example' };
+    var m; try { m = thisMonthModel(); } catch (e) { return { ok: false, error: 'no_plan' }; }
+    var rows = (m.batch || []).filter(function (r) { return r.amount >= 1; });
+    if (!rows.length) return { ok: false, error: 'nothing_left' };
+    var date = localDateStr(), n = 0, total = 0;
+    var ids = [];
+    rows.forEach(function (r) { var res = logPaymentCore(r.id, Math.round(r.amount * 100) / 100, date); if (res) { n++; total += res.amount; ids.push(res.paymentId); } });
+    if (ids.length) try { _showActionToast('Logged ' + ids.length + (ids.length === 1 ? ' payment' : ' payments') + ' \u00b7 ' + fmtDec(total),
+      function () { ids.slice().reverse().forEach(function (id) { deletePayment(id); }); }); } catch (e) {}
+    try { trackShare('native_log', { _category: 'engagement', via: 'siri_batch', rows: n }); } catch (e) {}
+    return { ok: n > 0, count: n, total: Math.round(total * 100) / 100 };
+  },
+  statementFromImages: function (imgs) {
+    var files = (imgs || []).slice(0, 4).map(function (im, i) {
+      var bin = atob(String(im.data || '').replace(/^data:[^,]*,/, '')), u = new Uint8Array(bin.length);
+      for (var k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+      return new File([u], 'shot' + i, { type: im.type || 'image/png' });
+    }).filter(function (f) { return f.size > 0; });
+    if (!files.length) return { ok: false, error: 'no_images' };
+    if (!(debts || []).some(function (d) { return d && d.balance > 0; })) { showSection('dashboard'); goAddDebt(); openScan(); runScan({ files: files }); return { ok: true, mode: 'add' }; }
+    openStmtUpdate(null, 'share'); runScan({ files: files });
+    return { ok: true, mode: 'update' };
+  },
+  open: function (where) {
+    try { document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(function (m) { if (m.id !== 'lock-screen') m.classList.add('hidden'); }); } catch (e) {}
+    switch (where) {
+      case 'this-month': case 'paychecks': case 'calendar':
+        showSection('dashboard');
+        if (where !== 'this-month') setTmView(where === 'paychecks' ? 'pay' : 'cal');
+        var c = document.getElementById('upcoming-card'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'start' });
+        break;
+      case 'what-if': showSection('whatif'); break;
+      case 'ask': showSection('whatif'); var a = document.getElementById('ask-card'); if (a && a.scrollIntoView) a.scrollIntoView({ block: 'start' }); break;
+      case 'add': showSection('dashboard'); goAddDebt(); break;
+      case 'log': openQuickLog(); break;
+      case 'statement': openStmtUpdate(null, 'native'); break;
+      case 'settings': showSection('settings'); break;
+      default: showSection('dashboard'); window.scrollTo(0, 0);
+    }
+    return true;
+  },
+  setTextSize: function (v) { setTextSize(v); return textSize(); }
+};
 function openRangeSheet() {
   var r = likelyRange();
   var box = document.getElementById('range-body');

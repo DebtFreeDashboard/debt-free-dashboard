@@ -205,6 +205,7 @@ Besides page views, the site sends:
 | `range_open` | The app's Freedom Date tile (v1.83.0) | "Very likely by …" tapped, explanation opened. No values |
 | `stmt_open`, `stmt_saved` | The app (v1.83.0) | Update from a statement opened (`via`: `plus`, `row`, `share`); changes saved (`fields` = how many, `balance` yes/no). Counts only, never values. The reader also sends `scan_done` / `scan_error` |
 | `text_size`, `explain_open` | The app (v1.84.0) | Text size changed in Settings (`size`: `md`, `lg`, `xl`); a ? explanation opened (`what`: `total`, `interest`, `freedom`, `saved`) |
+| `native_log` | The iPhone app (v1.84.1, `DFNative`) | A payment logged from Siri / Shortcuts (`via`: `siri`, `siri_batch` or what the native side passes; `status`, `rows`). No amounts |
 | `es_interest` | Spanish pages | Someone tapped "Sí, la quiero en español" (wants the app in Spanish). Once per browser; `location` is `home` or the calculator slug. The Spanish pages' `calc_used`, `calc_handoff` and `arrive_from_*` carry `lang: es` and `calc_page`/`landed_on` starting `es-` / `es/` |
 | `arrive_from_search` | Calculator pages and hub | First page of a visit that came from a search engine. Params `landed_on` (page slug) and `source` (referrer or utm) |
 | `arrive_from_ai` | Calculator pages and hub | Same, for visits from AI assistants (ChatGPT, Perplexity, Claude, Gemini, Copilot and similar) |
@@ -398,6 +399,28 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2026-12-16 (late night)** — v1.84.1: `window.DFNative`, the contract the
+  iPhone app (1.1) uses for Siri / Shortcuts, widgets, the share sheet and
+  Dynamic Type. Inert on the web (nothing calls it). `snapshot()` /
+  `widgetSnapshot()`: v, at, app, demo, hasDebts, premium, freedom {month,
+  label, monthsLeft}, likely {month, label}, owed, paidPct, interestPerMonth,
+  thisMonth {logged, target, left}, next[3] {id, name, date, amount,
+  autopay}, payday {next, perPaycheck}; sample numbers never included on the
+  example screen. `writeSnapshot()` (start of `render()`, debounced 400 ms,
+  and when the likely-date job finishes) stores it in localStorage
+  `debtfree_widget_snapshot` (ios-native.js already mirrors localStorage to
+  native Preferences) and fires `df:snapshot`, only when something changed.
+  `debts()`; `logPayment({debtId|debtName, amount, date, note, via})` through
+  `logPaymentCore` (name: exact, then unique partial; `ambiguous` / `no_debt`
+  come back with `choices`; `bad_amount`; `example`; shows the usual
+  "Logged … · Undo" toast unless `toast:false`); `paidAsPlanned()` logs
+  `thisMonthModel().batch` (one toast with Undo); `statementFromImages([{data base64, type}])`
+  opens Update from a statement (or Fill from statement with no debts);
+  `open(where)`; `setTextSize(v)`. Event `native_log`. Privacy policy:
+  shared screenshots line now covers the iPhone app too. Test:
+  `tools/test-native-hooks.js` (31). Handoff for K-Mac: project doc
+  `claude/ios-1.1-handoff-2026-12-16.md`.
 
 - **2026-12-16 (night)** — v1.84.0 "Easier for everyone" (five-feature
   plan, last of five: accessibility). Audited with axe-core (WCAG 2 A/AA +
