@@ -4,7 +4,7 @@
 // release so installed PWA clients always re-fetch, and so you can tell at a
 // glance which build a device has cached.
 
-const CACHE_NAME = 'debtfree-1.85.0';
+const CACHE_NAME = 'debtfree-1.85.1';
 // v1.40.6 — './dashboard.html' resolved to /dashboard.html (this file sits at
 // the repo root), which did not exist: every cache.addAll() rejected, the
 // fallback cache.add() rejected too, and the app precached NOTHING. Runtime
@@ -46,7 +46,8 @@ self.addEventListener('fetch', function(event) {
   // arrive as a POST (manifest share_target). They are held in this device's
   // cache only until the app opens and reads them (stmtFromShare() deletes
   // them); nothing is sent anywhere.
-  if (req.method === 'POST' && new URL(req.url).pathname === '/app/share-statement') {
+  const shareUrl = req.method === 'POST' ? new URL(req.url) : null;
+  if (shareUrl && shareUrl.pathname === '/app/share-statement') {
     event.respondWith((async function () {
       try {
         const form = await req.formData();
@@ -56,7 +57,9 @@ self.addEventListener('fetch', function(event) {
         for (let i = 0; i < old.length; i++) await c.delete(old[i]);
         for (let i = 0; i < files.length; i++) await c.put('/__share/' + i, new Response(files[i], { headers: { 'content-type': files[i].type } }));
       } catch (e) {}
-      return Response.redirect('/app/dashboard.html#share-statement', 303);
+      // From the Play app the target carries ?source=twa: keep it, so the page
+      // knows it is the Play app (no Gumroad links) even on a fresh launch.
+      return Response.redirect('/app/dashboard.html' + (shareUrl.searchParams.get('source') === 'twa' ? '?source=twa' : '') + '#share-statement', 303);
     })());
     return;
   }
