@@ -108,7 +108,7 @@ deliberately inert (see below).
   site (GitHub Pages) and the Play app picks it up on next load. A new Play
   *release* (new bundle in Play Console) is only needed to change the wrapper
   itself or to show a "What's new" note on the Play listing.
-- **The wrapper lives in `android/`** (v1.80.0, Dec 2026; Bubblewrap template,
+- **The wrapper lives in `android/`** (v1.80.0, Dec 2026; 2.1.0 adds Share to DebtFree; Bubblewrap template,
   replaces the PWABuilder build). GitHub Actions (`.github/workflows/android.yml`)
   builds it: unsigned on every PR touching `android/`, signed on a manual run
   from secrets Kevin adds himself. Claude never handles the upload key or its
@@ -399,6 +399,18 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2026-12-17** — v1.85.1 and Play wrapper 2.1.0: Share to DebtFree in the
+  Play app. `android/`: intent filter `SEND` / `SEND_MULTIPLE` `image/*` on
+  `LauncherActivity`, meta-data `METADATA_SHARE_TARGET` -> `@string/shareTarget`
+  (resValue in `build.gradle`, escaped as Bubblewrap does; also in
+  `twa-manifest.json`): the website's share target with action
+  `.../app/share-statement?source=twa`. versionName 2.1.0 (2.0.0, the age-check
+  wrapper, was never uploaded: no signed GitHub build has run). Web: `sw.js`
+  keeps `?source=twa` on its redirect so a share that launches the Play app
+  fresh still sets `IS_PLAY_BUILD` (Gumroad hidden). `test-stmt-update.js`
+  (38). Kevin: add the 4 signing secrets, run the signed build, upload to
+  Internal testing, test, promote to Production before Jan 1 (AB 1043).
 
 - **2026-12-16 (late morning)** — v1.85.0 "Ask from anywhere" (Kevin: Ask
   your plan felt buried in What If; ideas 1-4 approved, desktop included,

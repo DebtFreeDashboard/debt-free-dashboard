@@ -41,5 +41,20 @@
   "fingerprints": [],
   "additionalTrustedOrigins": [],
   "retainedBundles": [],
-  "displayOverride": []
+  "displayOverride": [],
+  "shareTarget": {
+    "action": "https://mydebtdashboard.com/app/share-statement?source=twa",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "shots",
+          "accept": [
+            "image/*"
+          ]
+        }
+      ]
+    }
+  }
 }

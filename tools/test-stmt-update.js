@@ -165,10 +165,17 @@ const ledger = () => debts.map(d => {
     const fd = new FormData(); fd.append('shots', new File([blob], 'a.png', { type: 'image/png' })); fd.append('shots', new File(['x'], 'b.txt', { type: 'text/plain' }));
     const r = await fetch('/app/share-statement', { method: 'POST', body: fd, redirect: 'manual' });
     const c = await caches.open('debtfree-share'); const keys = await c.keys();
-    return { type: r.type, status: r.status, keys: keys.map(k => new URL(k.url).pathname) };
+    const fd2 = new FormData(); fd2.append('shots', new File([blob], 'b.png', { type: 'image/png' }));
+    const r2 = await fetch('/app/share-statement?source=twa', { method: 'POST', body: fd2 });
+    const fd3 = new FormData(); fd3.append('shots', new File([blob], 'c.png', { type: 'image/png' }));
+    const r3 = await fetch('/app/share-statement', { method: 'POST', body: fd3 });
+    const c2 = await caches.open('debtfree-share');
+    return { type: r.type, status: r.status, keys: keys.map(k => new URL(k.url).pathname), play: r2.url, web: r3.url, left: (await c2.keys()).length };
   });
   ok(res.keys.join() === '/__share/0', 'shared images held in the share cache (non-images dropped)', res);
   ok(res.type === 'opaqueredirect' || res.status === 303, 'answers with a redirect to the app', res);
+  ok(/\/app\/dashboard\.html\?source=twa$/.test(res.play.split('#')[0]), 'from the Play app (?source=twa) the redirect keeps source=twa, so Gumroad stays hidden', res.play);
+  ok(/\/app\/dashboard\.html$/.test(res.web.split('#')[0]), 'from the website: plain app address', res.web);
   v = await p.evaluate(async () => { window.runScan = function (inp) { window.__got = inp.files.length; }; location.hash = '#share-statement'; await stmtFromShare();
     const c = await caches.open('debtfree-share'); return { got: window.__got, left: (await c.keys()).length, mode: _stmtMode, hash: location.hash }; });
   ok(v.got === 1 && v.left === 0 && v.mode && v.hash === '', 'the app reads them, empties the cache, opens the update flow', v);

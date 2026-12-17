@@ -61,7 +61,7 @@ android {
         // can set it per build (DEBTFREE_VERSION_CODE); 100 leaves room above the
         // PWABuilder releases.
         versionCode((System.getenv('DEBTFREE_VERSION_CODE') ?: '100') as int)
-        versionName "2.0.0"
+        versionName "2.1.0"
 
         // The name for the application
         resValue "string", "appName", twaManifest.name
@@ -85,6 +85,12 @@ android {
         
 
         
+
+        // Share to DebtFree (web share target, Dec 2026): screenshots shared from
+        // another app are POSTed to the site, where sw.js keeps them on the phone
+        // until the app reads them (Update from a statement). Same target as
+        // manifest.json, plus ?source=twa so the page knows it is the Play app.
+        resValue "string", "shareTarget", '{\\"action\\":\\"https://mydebtdashboard.com/app/share-statement?source=twa\\",\\"method\\":\\"POST\\",\\"enctype\\":\\"multipart/form-data\\",\\"params\\":{\\"files\\":[{\\"name\\":\\"shots\\",\\"accept\\":[\\"image/*\\"]}]}}'
 
         // The hostname is used when building the intent-filter, so the TWA is able to
         // handle Intents to open host url of the application.
