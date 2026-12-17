@@ -31,11 +31,35 @@ Code: `app/src/main/java/com/mydebtdashboard/app/LauncherActivity.java`
 Tests: `node tools/test-age-signal.js` (web) and the Android unit test that
 GitHub runs.
 
+## Share to DebtFree (version 2.1.0, Dec 2026)
+
+Screenshots shared from Photos or any other app ("Share" > DebtFree) open
+Update from a statement in the app, which reads them on the phone and asks
+before changing anything. How it works:
+
+- `AndroidManifest.xml`: an intent filter for `SEND` / `SEND_MULTIPLE` with
+  `image/*`, and the `METADATA_SHARE_TARGET` meta-data pointing at
+  `@string/shareTarget`.
+- `build.gradle`: `shareTarget` is the same target as the website's
+  `manifest.json` (POST `/app/share-statement`, field `shots`, images),
+  plus `?source=twa` so the page knows it is the Play app even on a fresh
+  launch (no Gumroad links).
+- Android Browser Helper hands the files to Chrome, Chrome POSTs them to the
+  site, and `sw.js` keeps them in the phone's cache only until the app reads
+  and deletes them (`stmtFromShare()` in `app/dashboard.html`).
+- Needs the site's service worker, which installs on the first normal open.
+  A share that opens the app fresh doesn't carry the age word (adult/minor)
+  for that session; the next normal launch does.
+
+Test after installing: open Photos, pick 1–2 statement screenshots, Share >
+DebtFree. The app should open and show "From your statement" with the right
+debt picked. Nothing changes until you tap Update.
+
 ## Differences from the PWABuilder build
 
 - **Minimum Android 7** (was Android 6). Play will stop offering updates to
   Android 6 phones; they keep the app they have.
-- **Version code 100**, version name 2.0.0. Play needs a higher number than
+- **Version code 100**, version name 2.1.0 (2.0.0 plus Share to DebtFree; 2.0.0 was never uploaded). Play needs a higher number than
   the last bundle you uploaded. Check Play Console > Test and release >
   App bundle explorer; if the last one is 100 or more, type a bigger number
   when you run the build.
@@ -82,7 +106,8 @@ Each release:
 5. Promote the same release to Production.
 
 Google says updates are published as soon as possible, but a review can take
-up to 7 days, so submit by **December 15, 2026** to be live before January 1.
+up to 7 days. The age check must be live by **January 1, 2027**, so submit as
+soon as possible (the Dec 15 target was missed).
 
 ## Data safety
 
