@@ -400,6 +400,34 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
 
+- **2026-12-18** — v1.85.2 "Lump sums follow your plan". Kevin's backup: the
+  March bonus ($22,000, auto split) said Discover $8,865.18 / BOA Promo
+  $3,970 while the plan sent the extra to Discover. Reproduced to the cent:
+  the split was made while Optimized led with BOA Promo (its 0% ends May 31
+  and, without the bonus, couldn't clear in time); adding the bonus clears it
+  anyway, so Optimized switched to Discover, and the stored split was never
+  redone. Plan figures were right (simulate() cascades excess), but the split
+  on screen overpaid Discover by ~$3,190. The stale check
+  (`lumpsNeedRedistribution`) had had no caller since v1.28.3. Second bug:
+  `projectBalancesAt()` ignored pending payments (every split $250 off on BOA
+  for a Dec 30 pending payment), skipped rollover and used the pre-v1.24.2
+  cascade. Fixes: `projectBalancesAt()` removed; `_lumpProjection(date)` reads
+  balances and that month's order from `simulate()` on `getPlanSim()`'s inputs
+  (new `opts.orderAt`, inert when absent); used by `calculateLumpAllocation`
+  (so Add a lump sum and Ask your plan's extra money too) and
+  `staleLumpTargets`. `syncAutoLumps()` (from `render()`, keyed on
+  `_simKeyFor`): an auto lump line more than $1 over what its debt will owe
+  that day is cut to it and the difference goes to the next debts in plan
+  order with room; lines that fit are kept (optimizer splits survive); same
+  totals to the cent; existing entries edited in place (sync-friendly); up to
+  4 passes since a fix can reorder Optimized; toast + `lumps_autofit`. Manual
+  lumps untouched. Kevin's data: now $5,674.34 / $6,870 / $7,332 / $2,123.66
+  (equals the optimizer), plan unchanged (Nov 2027, $325.63). Sweeps on his
+  backup and both fixtures, 4 strategies x 4 totals x 3 date patterns, fresh
+  and deliberately stale splits: no line over what's owed, totals kept,
+  idempotent, never more interest or months; extra and lump-size monotonicity
+  sweeps clean; both tiers render. `calculators/assets/engine.js` regenerated
+  (pages not rebuilt).
 - **2026-12-17** — v1.85.1 and Play wrapper 2.1.0: Share to DebtFree in the
   Play app. `android/`: intent filter `SEND` / `SEND_MULTIPLE` `image/*` on
   `LauncherActivity`, meta-data `METADATA_SHARE_TARGET` -> `@string/shareTarget`
