@@ -49,8 +49,15 @@ Two more cache layers sit between a push and what a device sees:
 - **The service worker serves the previous HTML for one more load.** After a
   release, the first page load still reports the old `APP_VERSION` while the new
   worker installs; the reload after it is correct. This is normal and is not a
-  broken deploy. In Cowork, read from the local clone
-instead: `C:\Users\kevin\Documents\GitHub\debt-free-dashboard` (pull first).
+  broken deploy.
+
+In Cowork, read from the local clone instead:
+`C:\Users\kevin\Documents\GitHub\debt-free-dashboard` (pull first).
+
+**This file is the authoritative copy of every engineering rule.** The claude.ai
+Project instructions only point here (fixed 2026-12-18: they had kept an old
+copy that still said "CRLF", "$12", "Kevin commits" and "raw has no CDN lag").
+If a rule changes, change it here and nowhere else.
 
 ## The product
 
@@ -231,18 +238,23 @@ happened; both cost hours.
 
 Other rules:
 
-- **Commit all changed files in ONE commit** via GitHub Desktop. Separate pushes
+- **Commit all changed files in ONE commit**, whoever commits. Separate pushes
   cancel each other's Pages builds and produce alarming red X's.
-- **Preserve CRLF line endings** — the repo files use them. Normalize to LF for
-  editing, write back as CRLF, or the diff shows every line as changed.
+- **Line endings: git stores LF.** Only Kevin's Windows checkout is CRLF
+  (GitHub Desktop, `core.autocrlf=true`). A cloud session edits and commits LF
+  as is. Never write CRLF into a file in a Linux clone: that rewrites every line
+  in the commit. (Corrected 2026-12-18; this line used to say the repo files
+  were CRLF.)
 - Add a `RELEASE_NOTES` entry in `dashboard.html` and matching notes in
   `version.json`, written for users (plain language, no jargon, explain what it
   means for them, not what the code does).
 - Use real dates. Kevin's date is authoritative if it differs from Claude's.
 - Bump patch for fixes, minor for user-visible features.
-- **Never run `git commit` from the Cowork Linux VM.** It has no `autocrlf`, so
-  it would write CRLF into the blobs and turn a 30-line change into a
-  23,000-line diff. Claude writes files; Kevin commits in GitHub Desktop.
+- **Never run `git commit` from the Cowork Linux VM** (it works on Kevin's
+  CRLF Windows checkout and has no `autocrlf`, so it would write CRLF into the
+  blobs and turn a 30-line change into a 23,000-line diff). There Claude writes
+  files and Kevin commits in GitHub Desktop. Cloud sessions (their own Linux
+  clone) commit and push themselves, below.
   To see what GitHub Desktop will see:
   `git -c core.autocrlf=true --no-optional-locks status --short`
 - **Claude pushes to `main` itself (Kevin, 2026-11-12).** Cloud sessions
@@ -250,8 +262,14 @@ Other rules:
   no separate go-ahead. This reverses the PR-only rule of 2026-11-10. `main` is
   production: a push deploys the website and the Play app within minutes.
   Rules for every push:
-  - Gate is the test run. Any new failure (compared with `main` before the
-    change) means do not push; report it instead.
+  - Gate is the test run: `bash tools/run-tests.sh` (see Testing). It exits
+    non-zero on any failure not listed in `tools/known-failures.txt`; then do
+    not push, report it instead. A run that skips the scaffolding is not a
+    gate: on 2026-12-18 a bare `node tools/test-*.js` loop failed 22 of 53
+    tests on setup alone and could have hidden a real regression.
+  - Regenerate `app/dev.html` (`node tools/make-dev.js`) and, when the app
+    changed, `calculators/assets/engine.js` (`node tools/make-calc-engine.js`)
+    in the same commit, and add a Change log entry below.
   - Read all user-facing copy for compliance before pushing; tests can't.
   - `git fetch origin main` and rebase immediately before pushing (Kevin may
     have committed from GitHub Desktop).
@@ -259,8 +277,9 @@ Other rules:
     `version.json` matching. Several commits may go up in one push; never
     push twice in quick succession (Pages builds cancel each other).
   - Never force-push `main`.
-  - After pushing, confirm with `git ls-remote origin main` and report the
-    commit hash, version and what changed.
+  - After pushing, confirm with `git ls-remote origin main`, then the live
+    `https://mydebtdashboard.com/app/version.json` (Pages takes a few minutes),
+    and report the commit hash, version and what changed.
   - Kevin pulls in GitHub Desktop before any local edit.
   The repo stores LF in git, so a Linux commit is fine; the CRLF warning above
   is about the Cowork VM's working copy.
@@ -342,10 +361,25 @@ Rules that keep a long branch cheap:
 
 ## Testing expectations
 
-Nothing ships without tests run against real data. There is a Node harness
-pattern: extract the second `<script>` block, stub the DOM/localStorage/Chart,
-cut the script at the boot marker, and eval the definitions plus a test body.
-Playwright is available for real-browser checks.
+Nothing ships without tests run against real data.
+
+**Run the suite with `bash tools/run-tests.sh`** (all tests, ~10-15 min) or
+`bash tools/run-tests.sh ask range` (names containing those words). It sets up
+what the tests assume and the repo doesn't hold: Chart.js 4.4.0 in
+`node_modules/` and `tools/node_modules/`, `test-primary.json` copied to the
+root and `tools/`, symlinks `tools/site/app`, `tools/app`,
+`tools/dashboard.html`, `axe-core` installed globally, and the repo served on
+8911 and 8912. All of that is git-ignored. Playwright must be the globally
+installed one (`NODE_PATH=$(npm root -g)`); never npm-install it into the repo.
+Logs land in `tools/test-results/`. Failures listed in
+`tools/known-failures.txt` are reported as known; anything else is new and
+blocks a push. Keep that file honest: remove a line when its test is fixed,
+add one only with a reason and a date.
+
+Most tests are Playwright scripts that load `app/dashboard.html` with a seeded
+backup and assert on what renders. (An older pattern pulled the app's script
+out of the page; the app script is now the 6th of 9 `<script>` blocks, so
+"the second block" in older notes is wrong.)
 
 Always verify:
 
@@ -399,6 +433,22 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2026-12-18 (later)** — Rules audit (no app release). Kevin asked for an
+  audit after v1.85.2. Found and fixed here: the claude.ai Project
+  instructions held an old copy of these rules (CRLF, $12, Kevin commits via
+  GitHub Desktop, raw has no CDN lag, no dev/engine regeneration, no rebase or
+  test gate); now they point to this file. This file said the repo is CRLF
+  (git is LF). The test gate needed undocumented scaffolding (only in a
+  claude.ai doc); `tools/run-tests.sh` now sets it up, runs everything and
+  checks `tools/known-failures.txt`; scaffolding paths added to `.gitignore`.
+  Baseline with full scaffolding at v1.85.2: 46/53 pass; known failures
+  amort, calculators, money, play, sw (older) plus promo-rule and recap, which
+  read today's date and fail by calendar (recap every Dec 15-Jan 31). v1.85.2
+  re-checked under full scaffolding: no new failures vs c0398a0. Open: the
+  public repo holds `test-fixtures/kevin-real-2026-09.json` (Kevin's real
+  Sept backup); no CI runs the web tests (`android.yml` only builds
+  `android/`), so a push from GitHub Desktop has no gate.
 
 - **2026-12-18** — v1.85.2 "Lump sums follow your plan". Kevin's backup: the
   March bonus ($22,000, auto split) said Discover $8,865.18 / BOA Promo

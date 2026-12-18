@@ -5,3 +5,13 @@ android/app/build/
 android/local.properties
 *.keystore
 *.jks
+
+# Test scaffolding made by tools/run-tests.sh (never commit)
+/node_modules/
+/tools/node_modules/
+/test-primary.json
+/tools/test-primary.json
+/tools/site/
+/tools/app
+/tools/dashboard.html
+/tools/test-results/

@@ -1,0 +1,40 @@
+#!/bin/bash
+# Run the whole test suite the way the push gate expects (Project_Instructions.md,
+# "Testing"). Sets up the scaffolding the tests assume, serves the repo on 8911 and
+# 8912, runs every tools/test-*.js plus verify-dev and the reminders worker, and
+# compares failures with tools/known-failures.txt. Exit 0 = no NEW failures.
+#   bash tools/run-tests.sh            # everything (~10-15 min)
+#   bash tools/run-tests.sh ask range  # only tests whose name contains these words
+# Scaffolding is git-ignored; nothing it creates can be committed by accident.
+set -u
+cd "$(dirname "$0")/.."
+ROOT=$(pwd)
+export NODE_PATH="$(npm root -g)"
+node -e "require('playwright')" 2>/dev/null || { echo "Playwright is not installed globally (npm i -g playwright). Do not install it into the repo."; exit 2; }
+node -e "require('axe-core')" 2>/dev/null || npm i -g axe-core >/dev/null 2>&1
+[ -f tools/node_modules/chart.js/dist/chart.umd.js ] || (cd tools && npm install --no-save --no-package-lock chart.js@4.4.0 >/dev/null 2>&1)
+mkdir -p node_modules && cp -r tools/node_modules/chart.js node_modules/ 2>/dev/null
+cp test-fixtures/test-primary.json test-primary.json
+cp test-fixtures/test-primary.json tools/test-primary.json
+mkdir -p tools/site && ln -sfn ../../app tools/site/app && ln -sfn ../app tools/app && ln -sfn ../app/dashboard.html tools/dashboard.html
+# Servers: 8911 (most browser tests, verify-dev) and 8912 (test-sw), both from the repo root.
+for P in 8911 8912; do pkill -f "http.server $P" 2>/dev/null; (python3 -m http.server $P --directory "$ROOT" >/dev/null 2>&1 &); done
+sleep 1
+OUT=tools/test-results; rm -rf "$OUT"; mkdir -p "$OUT"
+LIST=$(ls tools/test-*.js; echo tools/verify-dev.js; echo tools/reminders-worker/test-worker.mjs)
+if [ $# -gt 0 ]; then LIST=$(for t in $LIST; do for w in "$@"; do case "$t" in *"$w"*) echo "$t";; esac; done; done | sort -u); fi
+KNOWN=$(grep -v '^#' tools/known-failures.txt | awk '{print $1}')
+pass=0; fail=0; new=""; known=""
+for t in $LIST; do
+  b=$(basename "$t")
+  timeout 300 node "$t" > "$OUT/$b.log" 2>&1
+  if [ $? -eq 0 ]; then pass=$((pass+1)); echo "PASS $b"
+  else fail=$((fail+1))
+    if echo "$KNOWN" | grep -qx "$b"; then known="$known $b"; echo "known $b"
+    else new="$new $b"; echo "FAIL $b   (log: $OUT/$b.log)"; fi
+  fi
+done
+for P in 8911 8912; do pkill -f "http.server $P" 2>/dev/null; done
+echo; echo "$pass passed, $fail failed (known:${known:- none})"
+if [ -n "$new" ]; then echo "NEW FAILURES:$new  -> do not push"; exit 1; fi
+echo "No new failures."
