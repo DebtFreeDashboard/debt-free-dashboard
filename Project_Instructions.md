@@ -376,6 +376,17 @@ Logs land in `tools/test-results/`. Failures listed in
 blocks a push. Keep that file honest: remove a line when its test is fixed,
 add one only with a reason and a date.
 
+**GitHub runs the same suite on every push to `main` and every pull request**
+(`.github/workflows/tests.yml`, added 2026-12-18; Markdown-only and `android/`
+-only changes skip it). It installs Playwright 1.63.0, Chromium (linked at
+`/opt/pw-browsers/chromium`, the path several tests hard-code), and axe-core,
+runs in Eastern time, and calls `tools/run-tests.sh`. Logs are kept 14 days as
+the run's `test-logs` artifact. It cannot block a push: Pages deploys `main`
+on its own, so a failing run shows as a red X on the commit plus GitHub's
+failure email within ~15 minutes. It does catch pushes that skipped the local
+gate, including ones made from GitHub Desktop. If it goes red, fix or revert
+before the next release. When you bump Playwright, bump it in the workflow too.
+
 Most tests are Playwright scripts that load `app/dashboard.html` with a seeded
 backup and assert on what renders. (An older pattern pulled the app's script
 out of the page; the app script is now the 6th of 9 `<script>` blocks, so
@@ -433,6 +444,18 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2026-12-18 (evening)** — CI: `.github/workflows/tests.yml` runs
+  `tools/run-tests.sh` on every push to `main` and every PR (see Testing). It
+  flags a bad push within ~15 minutes; it can't stop one, because Pages
+  deploys `main` directly (blocking would need a protected `main` and
+  pull requests; not set up). Kevin on the audit's open
+  items: `test-fixtures/kevin-real-2026-09.json` stays (no account numbers in
+  it; fine as test data). The claude.ai Project instructions and description
+  still carry "never build a native app" and "two pricing tiers"; Kevin is
+  updating those himself (the tools can't edit them). Today there are two
+  options, Free and Premium ($24 one-time, Gumroad on the web, in-app
+  purchase on Google Play and the App Store).
 
 - **2026-12-18 (later)** — Rules audit (no app release). Kevin asked for an
   audit after v1.85.2. Found and fixed here: the claude.ai Project
