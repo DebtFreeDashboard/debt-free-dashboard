@@ -46,12 +46,12 @@ jobs:
 
       - name: Block analytics and other outside hosts
         # Reaching analytics would send test visits into the real GA4 and
-        # Clarity data. Google Fonts stays reachable on purpose: layout checks
-        # (nothing wider than the screen) only mean something with the app's
-        # real font, Atkinson Hyperlegible, not a machine's fallback font.
+        # Clarity data. Google Fonts is blocked too: run-tests.sh installs the
+        # app's font (Atkinson Hyperlegible) on the machine, so width checks
+        # use the real font from the first frame instead of racing a download.
         run: |
           for h in www.googletagmanager.com www.google-analytics.com region1.google-analytics.com \
-                   analytics.google.com www.clarity.ms c.clarity.ms \
+                   analytics.google.com www.clarity.ms c.clarity.ms fonts.googleapis.com fonts.gstatic.com \
                    accounts.google.com apis.google.com www.googleapis.com oauth2.googleapis.com \
                    cdn.jsdelivr.net api.gumroad.com debtfreedashboard.gumroad.com play.google.com \
                    calendar.google.com mydebtdashboard.com www.mydebtdashboard.com \

@@ -380,14 +380,20 @@ add one only with a reason and a date.
 (`.github/workflows/tests.yml`, added 2026-12-18; Markdown-only and `android/`
 -only changes skip it). It installs Playwright 1.63.0, Chromium (linked at
 `/opt/pw-browsers/chromium`, the path several tests hard-code), and axe-core,
-runs in Eastern time, blocks analytics, Gumroad, Google sign-in, the Workers
-and the live site in `/etc/hosts` (reaching GA4/Clarity would put test visits
-into the real data), and calls `tools/run-tests.sh`. Google Fonts is left
-reachable on purpose: the width checks only mean something with the real font
-(Atkinson Hyperlegible). A cloud sandbox can't load it and falls back to a
-narrower font (Inter), so a width check can pass there and fail in CI; CI is
-the one to believe. The run page shows a per-test table, an annotation for
-each new failure and the tail of its log, readable without signing in. Logs are kept 14 days as
+runs in Eastern time, blocks analytics, fonts, Gumroad, Google sign-in, the
+Workers and the live site in `/etc/hosts` (reaching GA4/Clarity would put test
+visits into the real data), and calls `tools/run-tests.sh`. The run page shows
+a per-test table, an annotation for each new failure and the tail of its log,
+readable without signing in.
+
+**Fonts and width checks.** `run-tests.sh` installs the app's font, Atkinson
+Hyperlegible (`@fontsource/atkinson-hyperlegible`, from npm), on the machine.
+Without it, width checks ("nothing wider than the screen") measure whatever
+fallback font the machine has: Inter in the cloud sandbox (narrow, passes),
+DejaVu on GitHub's runner (wide, failed `test-a11y` and `test-ask-anywhere`
+at 344px on 2026-12-18), or a half-loaded web font. Not tested: the moment on
+a phone before the web font arrives, when system-ui (Roboto, San Francisco)
+shows. Logs are kept 14 days as
 the run's `test-logs` artifact. It cannot block a push: Pages deploys `main`
 on its own, so a failing run shows as a red X on the commit plus GitHub's
 failure email within ~15 minutes. It does catch pushes that skipped the local
@@ -451,6 +457,19 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2026-12-18 (night)** — v1.85.3 "Messages wait their turn". v1.85.2's
+  lump re-split note (`_infoToast`, 0.8 s after an app open) overwrote
+  `#toast-root`, so on an open that also logged autopay it wiped "Autopay
+  logged · Undo" and its Undo (reproduced on Kevin's backup). Now
+  `_toastWhenFree()` waits for the toast area to be empty (up to ~12 s, then
+  skips; the split is saved and on the Strategy tab). CI bring-up: runs 1-3
+  failed on environment, not app: test-autopay once on runner timing (passed
+  on run 3), test-a11y xl and test-ask-anywhere at 344px on the runner's wide
+  fallback font. `run-tests.sh` now installs Atkinson Hyperlegible from npm
+  (`@fontsource/atkinson-hyperlegible@5.3.1`) and CI blocks Google Fonts
+  again; both pass with the real font in the sandbox. Gate on 1.85.3: 46/53,
+  no new failures.
 
 - **2026-12-18 (evening)** — CI: `.github/workflows/tests.yml` runs
   `tools/run-tests.sh` on every push to `main` and every PR (see Testing). It
