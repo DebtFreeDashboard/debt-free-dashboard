@@ -34,6 +34,10 @@ OUT=tools/test-results; rm -rf "$OUT"; mkdir -p "$OUT"; : > "$OUT/summary.md"
 LIST=$(ls tools/test-*.js; echo tools/verify-dev.js; echo tools/reminders-worker/test-worker.mjs)
 if [ $# -gt 0 ]; then LIST=$(for t in $LIST; do for w in "$@"; do case "$t" in *"$w"*) echo "$t";; esac; done; done | sort -u); fi
 KNOWN=$(grep -v '^#' tools/known-failures.txt | awk '{print $1}')
+# Extra known failures for one environment only (CI sets KNOWN_EXTRA in the
+# workflow). The local gate doesn't have them, so they still block a push.
+KNOWN="$KNOWN ${KNOWN_EXTRA:-}"
+KNOWN=$(echo $KNOWN | tr ' ' '\n')
 pass=0; fail=0; new=""; known=""
 for t in $LIST; do
   b=$(basename "$t")
