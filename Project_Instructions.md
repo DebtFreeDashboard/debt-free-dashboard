@@ -380,11 +380,14 @@ add one only with a reason and a date.
 (`.github/workflows/tests.yml`, added 2026-12-18; Markdown-only and `android/`
 -only changes skip it). It installs Playwright 1.63.0, Chromium (linked at
 `/opt/pw-browsers/chromium`, the path several tests hard-code), and axe-core,
-runs in Eastern time, blocks analytics, fonts, Gumroad, Google sign-in, the
-Workers and the live site in `/etc/hosts` (the tests were baselined where
-those can't be reached, and reaching GA4/Clarity would put test visits into the
-real data), and calls `tools/run-tests.sh`. The run page shows a per-test table
-and an annotation for each new failure, readable without signing in. Logs are kept 14 days as
+runs in Eastern time, blocks analytics, Gumroad, Google sign-in, the Workers
+and the live site in `/etc/hosts` (reaching GA4/Clarity would put test visits
+into the real data), and calls `tools/run-tests.sh`. Google Fonts is left
+reachable on purpose: the width checks only mean something with the real font
+(Atkinson Hyperlegible). A cloud sandbox can't load it and falls back to a
+narrower font (Inter), so a width check can pass there and fail in CI; CI is
+the one to believe. The run page shows a per-test table, an annotation for
+each new failure and the tail of its log, readable without signing in. Logs are kept 14 days as
 the run's `test-logs` artifact. It cannot block a push: Pages deploys `main`
 on its own, so a failing run shows as a red X on the commit plus GitHub's
 failure email within ~15 minutes. It does catch pushes that skipped the local
