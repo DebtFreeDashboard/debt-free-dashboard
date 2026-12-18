@@ -44,6 +44,20 @@ jobs:
           ln -sfn "$(ls -d /opt/pw-browsers/chromium-*/chrome-linux64/chrome | head -1)" /opt/pw-browsers/chromium
           /opt/pw-browsers/chromium --version
 
+      - name: Block analytics and other outside hosts
+        # The tests were written and baselined where these can't be reached.
+        # Reaching them here would send test visits into the real GA4 and
+        # Clarity data, and slow pages that wait for them.
+        run: |
+          for h in www.googletagmanager.com www.google-analytics.com region1.google-analytics.com \
+                   analytics.google.com www.clarity.ms c.clarity.ms fonts.googleapis.com fonts.gstatic.com \
+                   accounts.google.com apis.google.com www.googleapis.com oauth2.googleapis.com \
+                   cdn.jsdelivr.net api.gumroad.com debtfreedashboard.gumroad.com play.google.com \
+                   calendar.google.com mydebtdashboard.com www.mydebtdashboard.com \
+                   debtfree-verify.debtfreedashboard.workers.dev debtfree-reminders.debtfreedashboard.workers.dev; do
+            echo "0.0.0.0 $h" | sudo tee -a /etc/hosts >/dev/null
+          done
+
       - name: Run the suite
         run: bash tools/run-tests.sh
 

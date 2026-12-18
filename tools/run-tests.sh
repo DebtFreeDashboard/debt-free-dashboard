@@ -20,20 +20,29 @@ mkdir -p tools/site && ln -sfn ../../app tools/site/app && ln -sfn ../app tools/
 # Servers: 8911 (most browser tests, verify-dev) and 8912 (test-sw), both from the repo root.
 for P in 8911 8912; do pkill -f "http.server $P" 2>/dev/null; (python3 -m http.server $P --directory "$ROOT" >/dev/null 2>&1 &); done
 sleep 1
-OUT=tools/test-results; rm -rf "$OUT"; mkdir -p "$OUT"
+OUT=tools/test-results; rm -rf "$OUT"; mkdir -p "$OUT"; : > "$OUT/summary.md"
 LIST=$(ls tools/test-*.js; echo tools/verify-dev.js; echo tools/reminders-worker/test-worker.mjs)
 if [ $# -gt 0 ]; then LIST=$(for t in $LIST; do for w in "$@"; do case "$t" in *"$w"*) echo "$t";; esac; done; done | sort -u); fi
 KNOWN=$(grep -v '^#' tools/known-failures.txt | awk '{print $1}')
 pass=0; fail=0; new=""; known=""
 for t in $LIST; do
   b=$(basename "$t")
+  t0=$(date +%s)
   timeout 300 node "$t" > "$OUT/$b.log" 2>&1
-  if [ $? -eq 0 ]; then pass=$((pass+1)); echo "PASS $b"
+  rc=$?; secs=$(( $(date +%s) - t0 )); [ $rc -eq 124 ] && echo "TIMED OUT after 300 s" >> "$OUT/$b.log"
+  if [ $rc -eq 0 ]; then pass=$((pass+1)); res=pass; echo "PASS $b (${secs}s)"
   else fail=$((fail+1))
-    if echo "$KNOWN" | grep -qx "$b"; then known="$known $b"; echo "known $b"
-    else new="$new $b"; echo "FAIL $b   (log: $OUT/$b.log)"; fi
+    if echo "$KNOWN" | grep -qx "$b"; then known="$known $b"; res=known; echo "known $b (${secs}s)"
+    else new="$new $b"; res=FAIL; echo "FAIL $b (${secs}s)  (log: $OUT/$b.log)"
+      # On GitHub: an annotation on the run page, readable without signing in.
+      [ -n "${GITHUB_ACTIONS:-}" ] && echo "::error title=New test failure: $b::$(grep -E 'FAIL|Error|TIMED OUT' "$OUT/$b.log" | grep -v '^ *at ' | head -3 | tr '\n' ' ' | cut -c1-400)"
+    fi
   fi
+  echo "| $b | $res | ${secs}s |" >> "$OUT/summary.md"
 done
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  { echo "| Test | Result | Time |"; echo "|---|---|---|"; cat "$OUT/summary.md"; } >> "$GITHUB_STEP_SUMMARY"
+fi
 for P in 8911 8912; do pkill -f "http.server $P" 2>/dev/null; done
 echo; echo "$pass passed, $fail failed (known:${known:- none})"
 if [ -n "$new" ]; then echo "NEW FAILURES:$new  -> do not push"; exit 1; fi
