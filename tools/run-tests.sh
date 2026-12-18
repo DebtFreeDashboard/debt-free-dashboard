@@ -41,7 +41,11 @@ for t in $LIST; do
   echo "| $b | $res | ${secs}s |" >> "$OUT/summary.md"
 done
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-  { echo "| Test | Result | Time |"; echo "|---|---|---|"; cat "$OUT/summary.md"; } >> "$GITHUB_STEP_SUMMARY"
+  { echo "| Test | Result | Time |"; echo "|---|---|---|"; cat "$OUT/summary.md"
+    for b in $new; do
+      echo; echo "<details><summary>$b log (last 60 lines)</summary>"; echo; echo '```'
+      grep -v '^ *at ' "$OUT/$b.log" | tail -60 | cut -c1-300; echo '```'; echo "</details>"
+    done; } >> "$GITHUB_STEP_SUMMARY"
 fi
 for P in 8911 8912; do pkill -f "http.server $P" 2>/dev/null; done
 echo; echo "$pass passed, $fail failed (known:${known:- none})"
