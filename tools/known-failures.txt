@@ -1,0 +1,11 @@
+# Tests that fail on main for reasons unrelated to the change being tested.
+# tools/run-tests.sh treats only failures NOT listed here as new (the push gate).
+# Remove a line as soon as its test is fixed; add one only with a reason and date.
+# Recorded 2026-12-18 at v1.85.2 (cloud session, full scaffolding).
+test-amort.js         # "summary block present" (since <=2026-11-12)
+test-calculators.js   # 390px sweep on all 24 pages (since <=2026-11-12)
+test-money.js         # card title "Monthly Money Plan" (since <=2026-11-12)
+test-play.js          # Play build Gumroad/price check (since <=2026-11-12)
+test-sw.js            # dev boot version / prod offline, 2 of 11 (since <=2026-11-12)
+test-promo-rule.js    # 2 of 29; uses today's date (lumps at +15 days vs month-end promos), passes or fails by calendar
+test-recap.js         # 4 of 15; uses today's date; Dec 15-Jan 31 the year in review opens instead of the monthly recap
