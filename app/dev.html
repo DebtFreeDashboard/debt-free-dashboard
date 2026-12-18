@@ -5403,7 +5403,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.85.1';
+const APP_VERSION = '1.85.2';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5411,6 +5411,16 @@ const APP_VERSION = '1.85.1';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.85.2',
+    date: 'December 18, 2026',
+    name: 'Lump sums follow your plan',
+    whatsNew: [],
+    fixes: [
+      "Your lump sums now follow your plan. If your plan changes which debt it pays first, a planned lump sum's split updates to match, so it never sends more to a debt than that debt will owe on the day. Same total, same date.",
+      "Lump sum splits now count payments you've scheduled for later this month, so the amounts shown for each debt line up with the rest of your plan."
+    ]
+  },
   {
     version: '1.85.1',
     date: 'December 17, 2026',
@@ -9934,6 +9944,7 @@ function simulate(debtList, extraPerMonth, lumpSum, customStrategy, plannedLumps
   // on the existing opt-in trace flag so a caller that doesn't ask for it
   // pays nothing and sees an unchanged result shape.
   const _traceOn = !!(opts && opts.trace);
+  let _orderAt = null;   // v1.85.2 — filled only when opts.orderAt is set
   // v1.43.0 — optional per-month diversion into sinking funds. Absent,
   // this is a no-op and the engine behaves exactly as it did before.
   const _sink = (opts && opts.sinkSchedule) || null;
@@ -10063,6 +10074,9 @@ function simulate(debtList, extraPerMonth, lumpSum, customStrategy, plannedLumps
     // v1.54.0 — Avalanche re-checks rates every month, so a 0% card moves up
     // the line the month its promo ends (see avalancheSort).
     if (strat === 'avalanche' && month > 1) avalancheSort(balances, null, null, month);
+    // v1.85.2 — opt-in: the payoff order in effect in one month, for splitting
+    // a lump that lands then (see _lumpProjection). No effect when absent.
+    if (opts && opts.orderAt === month) _orderAt = balances.map(function(b) { return b.id; });
     // Opening balance must be captured before any interest posts.
     if (_traceOn) for (let d of balances) { d._open = d.bal; d._mInt = 0; d._mPay = 0; }
 
@@ -10210,7 +10224,7 @@ function simulate(debtList, extraPerMonth, lumpSum, customStrategy, plannedLumps
     return { months: month, totalInterest, order: balances, monthlyData, perDebt, diverged: true };
   }
 
-  return { months: month, totalInterest, order: balances, monthlyData, perDebt, diverged: false };
+  return { months: month, totalInterest, order: balances, monthlyData, perDebt, diverged: false, orderAt: _orderAt };
 }
 
 // v1.12.0 — removed simulateStrategyResult(): zero call sites (superseded by
@@ -14573,166 +14587,58 @@ function setLumpMode(mode) {
 // Core projection engine: simulate balances month by month from startingBalances,
 // applying previousLumps at the correct months along the way.
 // Returns a map of { debtId -> projectedBalance } at targetMonth.
-function projectBalancesAt(startingBalances, targetMonth, extra, previousLumps) {
-  // v1.6.0 — parity with simulate(): promo-APR handling, safeMinPayment,
-  // MAX_MONTHS cap.  The previous version used d.apr across the whole
-  // horizon and a naive min-payment rule, so the lump-allocation preview
-  // could drift from the main simulator on promo-debt scenarios.
-  const today = new Date();
-  const todayNormalized = new Date(today.getFullYear(), today.getMonth(), 1);
-
-  // Build a map of month -> [{debtId, amount}] for previously scheduled lumps
-  const lumpByMonth = {};
-  if (previousLumps && previousLumps.length) {
-    previousLumps.forEach(function(l) {
-      const mth = planMonthIndex(l.date);   // v1.38.0 — anchored
-      if (mth <= targetMonth) {
-        if (!lumpByMonth[mth]) lumpByMonth[mth] = [];
-        lumpByMonth[mth].push({ debtId: l.debtId, amount: l.amount, pending: !!l.pending });
-      }
+// v1.85.2 — LUMP PROJECTION, ONE ENGINE.
+// What each debt will owe on a lump date, and the payoff order in force that
+// month, read from the SAME simulate() run every plan figure uses. Replaces
+// projectBalancesAt(), a second engine that had drifted from simulate(): it
+// ignored pending payments (a $250 payment logged for later this month left
+// every split $250 off), never rolled a paid-off debt's minimum forward, and
+// cascaded earlier lumps from the target's position instead of the front.
+// Kevin, Dec 18: his March split disagreed with the plan by $3,190 on one card.
+//
+// Counts every planned disbursement dated before targetDate, plus same-date
+// ones that are not auto lumps (a manual lump or pending payment that day
+// lands alongside). The row read is the lump's own month: simulate() applies
+// lumps after that month's minimums and extra, so its close (with this
+// date's auto lumps left out) is exactly what those lumps can pay down.
+function _lumpProjection(targetDate) {
+  const active = _activePlanDebts();
+  const m = planMonthIndex(targetDate);
+  const autoIds = {};
+  lumpSums.forEach(function(l) { if (!l.mode || l.mode === 'auto') autoIds[l.id] = true; });
+  const sameDayAuto = function(x) {
+    return lumpSums.some(function(l) {
+      return autoIds[l.id] && l.date === x.date && l.debtId === x.debtId && Math.abs(l.amount - x.amount) < 0.005;
     });
-  }
-
-  // Pre-compute per-debt safeMinPayment + promoSwitchMonth (mirrors simulate())
-  const sim = startingBalances.map(function(d) {
-    const safeApr = (!isNaN(d.apr) && d.apr >= 0 && d.apr <= 100) ? d.apr : 0;
-    const safeBal = Math.max(0, d.bal || 0);
-    // v1.37.0 — promo-aware minimum floor, mirroring simulate()
-    const _floors = minPaymentFloors(Object.assign({}, d, { apr: safeApr, balance: safeBal }));
-    let promoSwitchMonth = null;
-    if (d.promoEnd) promoSwitchMonth = promoSwitchIndex(d.promoEnd);   // v1.38.0 — anchored
-    return {
-      id: d.id,
-      name: d.name,
-      bal: safeBal,
-      apr: safeApr,
-      realApr: d.realApr || safeApr,
-      postPromoApr: d.postPromoApr || null,
-      promoApr: d.promoApr || null,
-      hasPromo: d.hasPromo === true,
-      minPayment: _floors.now,
-      minNow: _floors.now,
-      minPost: _floors.post,
-      promoSwitchMonth: promoSwitchMonth
-    };
+  };
+  const disb = plannedDisbursements().filter(function(x) {
+    return x.date < targetDate || (x.date === targetDate && !sameDayAuto(x));
   });
-
-  // Sort by strategy. v1.8.0 — Smart Avalanche uses passive interest cost.
-  // For projectBalancesAt's purposes we hand it the same `previousLumps` that
-  // were filtered to be < targetDate (matches what's actually scheduled).
-  if (effectiveStrategy() === 'avalanche') {
-    // sim items hold .bal not .balance — synthesize a balance field for the
-    // helper without mutating the sim entries permanently.
-    var _avShim = sim.map(function(s){ return Object.assign({}, s, {balance: s.bal}); });
-    avalancheSort(_avShim, previousLumps || [], todayNormalized);
-    var _orderById = {};
-    _avShim.forEach(function(s, i){ _orderById[s.id] = i; });
-    sim.sort(function(a, b){ return (_orderById[a.id] || 0) - (_orderById[b.id] || 0); });
-  } else if (strategy === 'snowball') {
-    sim.sort(function(a, b){ return a.bal - b.bal; });
-  }
-
-  const MAX_MONTHS = 600;
-  const cap = Math.min(targetMonth, MAX_MONTHS);
-  // v1.38.0 — month 1 is the current month; mirror simulate()'s ledger netting.
-  const _ledger = currentMonthLedger();
-  const _net = _netMonthOne(sim, lumpByMonth[1], _ledger);
-  const _extraAlreadyPaid = _net.extraAlreadyPaid;
-  for (let month = 1; month <= cap; month++) {
-    // v1.54.0 — mirror simulate(): Avalanche re-checks rates every month.
-    if (effectiveStrategy() === 'avalanche' && month > 1) avalancheSort(sim, null, null, month);
-    let extraLeft = (month === 1) ? Math.max(0, extra - _extraAlreadyPaid) : extra;
-    // Accrue interest and apply min payments
-    for (let i = 0; i < sim.length; i++) {
-      const d = sim[i];
-      if (d.bal <= 0) continue;
-      // Effective APR: promo vs post-promo (mirrors simulate())
-      let effectiveApr = d.apr;
-      if (d.promoSwitchMonth !== null) {
-        const isStillPromo = month <= d.promoSwitchMonth;
-        const rawApr = isStillPromo
-          ? (d.promoApr || 0)
-          : (d.postPromoApr || d.realApr || d.apr);
-        effectiveApr = (!isNaN(rawApr) && rawApr >= 0 && rawApr <= 100) ? rawApr : 0;
-      }
-      const interest = (month === 1 && _ledger.accrued[d.id]) ? 0 : d.bal * (effectiveApr / 100 / 12);
-      d.bal += interest;
-      const _due = (month === 1) ? Math.max(0, minDueFor(d, 1) - (_net.minCovered[d.id] || 0)) : minDueFor(d, month);
-      const minPay = Math.min(d.bal, _due);
-      d.bal = Math.max(0, d.bal - minPay);
-    }
-    // Apply extra to focus debt
-    for (let i = 0; i < sim.length; i++) {
-      const d = sim[i];
-      if (d.bal <= 0 || extraLeft <= 0) continue;
-      const pay = Math.min(d.bal, extraLeft);
-      d.bal -= pay;
-      extraLeft -= pay;
-      d.bal = Math.max(0, d.bal);
-    }
-    // Apply any previously scheduled lump sums due this month
-    if (lumpByMonth[month]) {
-      lumpByMonth[month].forEach(function(lump) {
-        const target = sim.find(function(b) { return b.id === lump.debtId; });
-        if (target) {
-          var lumpRem = lump.amount;
-          var si = sim.indexOf(target);
-          if (si < 0) si = 0;
-          for (var pi = si; pi < sim.length && lumpRem > 0; pi++) {
-            if (sim[pi].bal <= 0) continue;
-            var lp2 = Math.min(sim[pi].bal, lumpRem);
-            sim[pi].bal = Math.max(0, sim[pi].bal - lp2);
-            lumpRem -= lp2;
-          }
-        }
-      });
-    }
-  }
-
-  // Build result map
-  const result = {};
-  sim.forEach(function(d) { result[d.id] = Math.max(0, d.bal); });
-  return { balanceMap: result, simOrder: sim };
+  const bal = {};
+  if (!active.length) return { month: m, bal: bal, order: [] };
+  const res = simulate(active.map(function(d) { return Object.assign({}, d); }), planExtra(), 0, strategy, disb,
+                       { trace: true, orderAt: m, sinkSchedule: buildSinkSchedule(SINK_HORIZON) });
+  const row = (res.monthlyData || []).find(function(r) { return r.month === m; });
+  active.forEach(function(d) {
+    // No row: the plan finished before this month, so nothing is owed.
+    bal[d.id] = (row && row.byDebt && row.byDebt[d.id] != null) ? Math.max(0, row.byDebt[d.id]) : 0;
+  });
+  const order = (res.orderAt && res.orderAt.length) ? res.orderAt : active.map(function(d) { return d.id; });
+  return { month: m, bal: bal, order: order };
 }
 
 function calculateLumpAllocation(totalAmount, targetDate) {
-  // v1.5.0 — calendar-accurate month delta. v1.38.0 — anchored plan index.
-  const monthsUntil = planMonthIndex(targetDate);
-
   // v1.7.0 — lump sums only cascade through debts in the payoff plan
   const activeDebts = debts.filter(function(d) { return d.balance > 0 && d.includeInStrategy !== false; });
   if (!activeDebts.length) return [];
 
-  const extra = planExtra();   // v1.38.0 — user's extra + rolled minimums
-
-  // Build starting balances including ALL previously scheduled lump sums
-  // that occur BEFORE this new lump sum's date
-  const priorLumps = lumpSums.filter(function(l) { return l.date < targetDate; });
-
-  // v1.6.0 — forward promo fields so projectBalancesAt() can honor them
-  const startingBalances = activeDebts.map(function(d) {
-    return {
-      id: d.id, name: d.name, bal: d.balance,
-      apr: d.apr, realApr: d.realApr || d.apr,
-      minPayment: d.minPayment,
-      hasPromo: d.hasPromo,
-      promoApr: d.promoApr,
-      postPromoApr: d.postPromoApr,
-      promoEnd: d.promoEnd
-    };
-  });
-
-  // Project balances at targetMonth, accounting for all prior lump sums
-  const { balanceMap, simOrder } = projectBalancesAt(startingBalances, monthsUntil, extra, priorLumps);
-
-  // Build projected list from simulation order (already strategy-sorted)
-  const projected = simOrder.map(function(d) {
-    return {
-      debtId: d.id,
-      debtName: activeDebts.find(function(x){ return x.id === d.id; }).name,
-      projBal: balanceMap[d.id] || 0,
-      apr: d.apr
-    };
+  // v1.85.2 — balances and order come from the plan simulation itself
+  // (pending payments, earlier lumps and rolled minimums included).
+  const proj = _lumpProjection(targetDate);
+  const byId = {};
+  activeDebts.forEach(function(d) { byId[d.id] = d; });
+  const projected = proj.order.filter(function(id) { return byId[id]; }).map(function(id) {
+    return { debtId: id, debtName: byId[id].name, projBal: proj.bal[id] || 0, apr: byId[id].apr };
   }).filter(function(d) { return d.projBal > 0; });
 
   // Fallback: if everything is paid off by that date, allocate against current balances
@@ -15389,6 +15295,7 @@ function render() {
   // plan running a stale order; and since v1.54.2 the "run as monthly
   // Avalanche" decision has to be current before any plan figure is drawn.
   if (strategy === 'optimized') { try { applyOptimizedOrder(); } catch (e) {} }
+  try { syncAutoLumps(); } catch (e) {}   // v1.85.2 — auto lump splits follow the plan
   syncRolledMinimums();    // v1.38.0 — keep rolled minimums in step with payoffs
   renderRolledSettings();
   renderStats();
@@ -20831,25 +20738,11 @@ function renderTransfer() {
 // about.
 function staleLumpTargets() {
   const out = [];
-  const extra = planExtra();   // v1.38.0 — user's extra + rolled minimums
-  const active = debts.filter(function(d) { return d.balance > 0 && d.includeInStrategy !== false; });
-  if (!active.length) return out;
-
+  if (!_activePlanDebts().length) return out;
   autoLumpGroups().forEach(function(g) {
-    const monthsUntil = planMonthIndex(g.date);   // v1.38.0 — anchored
-
-    const starting = active.map(function(d) {
-      return { id: d.id, name: d.name, bal: d.balance, apr: d.apr,
-               realApr: d.realApr || d.apr, minPayment: d.minPayment,
-               hasPromo: d.hasPromo, promoApr: d.promoApr,
-               postPromoApr: d.postPromoApr, promoEnd: d.promoEnd };
-    });
-    const prior = lumpSums.filter(function(l) { return l.date < g.date; });
-    let projected;
-    try { projected = projectBalancesAt(starting, monthsUntil, extra, prior); }
+    let bal;
+    try { bal = _lumpProjection(g.date).bal; }   // v1.85.2 — plan engine
     catch (e) { return; }
-    const bal = (projected && projected.balanceMap) || {};
-
     lumpSums.forEach(function(l) {
       if (l.mode && l.mode !== 'auto') return;      // manual lumps are the user's call
       if (l.date !== g.date) return;
@@ -20859,6 +20752,108 @@ function staleLumpTargets() {
     });
   });
   return out;
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// v1.85.2 — AUTO LUMP SUMS FOLLOW THE PLAN.
+// Kevin, Dec 18. A lump sum's split is worked out against the plan's order on
+// the day it is added, then stored. Adding it can change that order: before
+// his March bonus existed, Optimized had to lead with BOA Promo to clear its
+// 0% in time; with the bonus clearing it anyway, Optimized rightly switched
+// to Discover. The stored split still said $8,865 to Discover (which would
+// owe $5,674 by then) and $3,970 to BOA (which would owe $6,870). The plan
+// figures were right, because simulate() passes any excess on, but the split
+// on screen was a payment that could not be made as written, and the only
+// check for a stale split (lumpsNeedRedistribution) had lost its last caller
+// in v1.28.3.
+//
+// Rule: an auto lump may never ask a debt to take more than it will owe that
+// day. Over-by-more-than-$1 lines are cut to what is owed and the difference
+// goes to the next debts in the plan's order that still have room. Lines that
+// fit are left alone, so a split from "Optimize my lump sums" is kept as is.
+// Same dates, same totals to the cent. Fixing one date can change the
+// Optimized order, so it repeats (at most 4 passes) until nothing moves.
+// Manual lumps are never touched.
+// ══════════════════════════════════════════════════════════════════════
+let _autoLumpKey = null;
+function _autoLumpStateKey() {
+  return _simKeyFor(_activePlanDebts(), planExtra(), plannedDisbursements(), true);
+}
+function _fitAutoLumpGroup(date) {
+  const items = lumpSums.filter(function(l) { return (!l.mode || l.mode === 'auto') && l.date === date; });
+  if (!items.length) return false;
+  const proj = _lumpProjection(date);
+  const capC = {};   // cents each debt can take that day
+  Object.keys(proj.bal).forEach(function(id) { capC[id] = Math.round(proj.bal[id] * 100); });
+  const haveC = {};
+  items.forEach(function(l) { haveC[l.debtId] = (haveC[l.debtId] || 0) + Math.round(l.amount * 100); });
+  let over = false;
+  Object.keys(haveC).forEach(function(id) { if (haveC[id] > (capC[id] || 0) + 100) over = true; });
+  if (!over) return false;
+  const newC = {};
+  let spill = 0;
+  Object.keys(haveC).forEach(function(id) {
+    const keep = Math.min(haveC[id], capC[id] || 0);
+    newC[id] = keep; spill += haveC[id] - keep;
+  });
+  for (let i = 0; i < proj.order.length && spill > 0; i++) {
+    const id = String(proj.order[i]);
+    const room = (capC[id] || 0) - (newC[id] || 0);
+    if (room <= 0) continue;
+    const give = Math.min(room, spill);
+    newC[id] = (newC[id] || 0) + give; spill -= give;
+  }
+  // Nothing left to pay that day: leave it, the Strategy tab explains it.
+  if (spill > 0) return false;
+  const nameOf = {};
+  debts.forEach(function(d) { nameOf[d.id] = d.name; });
+  const gid = items[0].groupId;
+  const seen = {};
+  for (let i = lumpSums.length - 1; i >= 0; i--) {
+    const l = lumpSums[i];
+    if (!((!l.mode || l.mode === 'auto') && l.date === date)) continue;
+    const id = String(l.debtId);
+    if (seen[id] || !(newC[id] > 0)) { lumpSums.splice(i, 1); continue; }
+    seen[id] = true;
+    const amt = newC[id] / 100;
+    if (Math.abs(l.amount - amt) > 0.004) l.amount = amt;
+  }
+  Object.keys(newC).forEach(function(id) {
+    if (seen[id] || !(newC[id] > 0)) return;
+    const l = { id: mintId(), debtId: +id, debtName: nameOf[+id] || '', amount: newC[id] / 100, date: date, mode: 'auto' };
+    if (gid != null) l.groupId = gid;
+    lumpSums.push(l);
+  });
+  return true;
+}
+function syncAutoLumps() {
+  if (typeof _demoMode !== 'undefined' && _demoMode) return false;
+  if (!lumpSums.length || !_activePlanDebts().length) return false;
+  const key = _autoLumpStateKey();
+  if (key === _autoLumpKey) return false;
+  const changedDates = {};
+  for (let pass = 0; pass < 4; pass++) {
+    let moved = false;
+    autoLumpGroups().forEach(function(g) {
+      if (_fitAutoLumpGroup(g.date)) { moved = true; changedDates[g.date] = true; }
+    });
+    if (!moved) break;
+    _planSimCache = { key: null, res: null };
+    if (typeof _optCache !== 'undefined' && _optCache.clear) _optCache.clear();
+    if (strategy === 'optimized') { try { applyOptimizedOrder(); } catch (e) {} }
+  }
+  _autoLumpKey = _autoLumpStateKey();
+  const dates = Object.keys(changedDates).sort();
+  if (!dates.length) return false;
+  save();
+  try {
+    const when = dates.map(function(ds) {
+      return new Date(ds + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    }).join(' and ');
+    setTimeout(function() { try { _infoToast('Your ' + when + ' lump sum split was updated to match your plan. Same total, same date.'); } catch (e) {} }, 800);
+  } catch (e) {}
+  if (typeof trackShare === 'function') trackShare('lumps_autofit', { _category: 'planning', dates: dates.length });
+  return true;
 }
 
 function autoLumpGroups() {

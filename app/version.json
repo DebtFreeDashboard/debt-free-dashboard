@@ -1,11 +1,9 @@
 {
-  "version": "1.85.1",
-  "releaseDate": "2026-12-17",
-  "releaseName": "Small update",
+  "version": "1.85.2",
+  "releaseDate": "2026-12-18",
+  "releaseName": "Lump sums follow your plan",
   "notes": [
-    "Getting ready for sharing statement screenshots straight into the Google Play app (coming with its next update).",
-    "Ask your plan, from anywhere. Questions like \"What if I pay more each month?\" or \"What if I miss or skip a month?\" now open right where you are: from the + button on phones, the Ask your plan button at the top on bigger screens, the ? next to your numbers, the \"Very likely by\" date, and Paychecks.",
-    "When a statement shows a higher rate, you can see what the new rate does to your debt-free date before you save it.",
-    "The questions are worded the way people actually ask them."
+    "Your lump sums now follow your plan. If your plan changes which debt it pays first, a planned lump sum's split updates to match, so it never sends more to a debt than that debt will owe on the day. Same total, same date.",
+    "Lump sum splits now count payments you've scheduled for later this month, so the amounts shown for each debt line up with the rest of your plan."
   ]
 }

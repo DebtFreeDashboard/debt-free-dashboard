@@ -79,24 +79,27 @@ async function boot(b, premium) {
     const act = _activePlanDebts(), ex = planExtra(), disb = plannedDisbursements();
     const sim = simulate(act.map(d => ({ ...d })), ex, 0, 'avalanche', disb, { trace: true });
     const diffs = [];
-    // Months 1–2 only: projectBalancesAt() does not roll freed minimums forward
-    // the way simulate() does, so it drifts later in the plan under EVERY
-    // strategy (Snowball included, and Avalanche before v1.54.0). Known,
-    // pre-existing, logged for a separate fix; not what this suite is about.
-    [1, 2].forEach(m => {
-      if (!sim.monthlyData[m - 1]) return;
-      const start = act.map(d => Object.assign({}, d, { bal: d.balance }));
-      const p = projectBalancesAt(start, m, ex, disb).balanceMap;
-      const s = sim.monthlyData[m - 1].byDebt;
-      Object.keys(s).forEach(id => { if (Math.abs((p[id] || 0) - s[id]) > 0.05) diffs.push('m' + m + ' #' + id + ' sim ' + s[id].toFixed(2) + ' proj ' + (p[id] || 0).toFixed(2)); });
-    });
+    // v1.85.2 — the lump planner reads simulate() itself (_lumpProjection),
+    // so it must match the plan in EVERY month, not just months 1–2 as the
+    // old projectBalancesAt() did. Compared with getPlanSim(), whose inputs it
+    // uses; months with a disbursement dated after the 28th are skipped (a
+    // lump on the 28th would not see it, by design).
+    const ps = getPlanSim();
+    for (let m = 1; m <= ps.monthlyData.length; m++) {
+      const md = planMonthDate(m);
+      const ds = localDateStr(new Date(md.getFullYear(), md.getMonth(), 28));
+      if (disb.some(x => planMonthIndex(x.date) === m && x.date >= ds)) continue;
+      const p = _lumpProjection(ds).bal;
+      const s = ps.monthlyData[m - 1].byDebt;
+      Object.keys(s).forEach(id => { if (Math.abs((p[id] || 0) - Math.max(0, s[id])) > 0.01) diffs.push('m' + m + ' #' + id + ' sim ' + s[id].toFixed(2) + ' proj ' + (p[id] || 0).toFixed(2)); });
+    }
     const plan = getPlanSim();
     const attack = currentAttackDebt();
     const rates = act.map(d => avalancheRateAt(d, 1));
     return { diffs, planMonths: plan.months, simMonths: sim.months, planInt: Math.round(plan.totalInterest), simInt: Math.round(sim.totalInterest),
       attack: attack && attack.name, attackRate: attack && avalancheRateAt(attack, 1), maxRate: Math.max.apply(null, rates) };
   });
-  ck('projectBalancesAt (lump planner) re-sorts like simulate(): identical balances, months 1–2', !agree.diffs.length, agree.diffs.slice(0, 5).join('; '));
+  ck('lump planner (_lumpProjection) matches the plan simulation in every month', !agree.diffs.length, agree.diffs.slice(0, 5).join('; '));
   ck('the plan the Dashboard shows is the same simulation', agree.planMonths === agree.simMonths && agree.planInt === agree.simInt, JSON.stringify(agree));
   ck('Next Target / "Where your extra goes" names the debt with the highest rate today', agree.attackRate === agree.maxRate, JSON.stringify({ attack: agree.attack, rate: agree.attackRate, max: agree.maxRate }));
 
