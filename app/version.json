@@ -1,9 +1,8 @@
 {
-  "version": "1.85.2",
+  "version": "1.85.3",
   "releaseDate": "2026-12-18",
-  "releaseName": "Lump sums follow your plan",
+  "releaseName": "Messages wait their turn",
   "notes": [
-    "Your lump sums now follow your plan. If your plan changes which debt it pays first, a planned lump sum's split updates to match, so it never sends more to a debt than that debt will owe on the day. Same total, same date.",
-    "Lump sum splits now count payments you've scheduled for later this month, so the amounts shown for each debt line up with the rest of your plan."
+    "When a lump sum split updates at the same moment another message is on screen (like an autopay Undo), it now waits its turn instead of replacing that message."
   ]
 }

@@ -5280,7 +5280,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.85.2';
+const APP_VERSION = '1.85.3';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5288,6 +5288,15 @@ const APP_VERSION = '1.85.2';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.85.3',
+    date: 'December 18, 2026',
+    name: 'Messages wait their turn',
+    whatsNew: [],
+    fixes: [
+      "When a lump sum split updates at the same moment another message is on screen (like an autopay Undo), it now waits its turn instead of replacing that message."
+    ]
+  },
   {
     version: '1.85.2',
     date: 'December 18, 2026',
@@ -20703,6 +20712,21 @@ function _fitAutoLumpGroup(date) {
   });
   return true;
 }
+// v1.85.3 — a note that must not replace a message already on screen. An
+// _infoToast() overwrites #toast-root, so the lump re-split note shown 0.8 s
+// after an app open could wipe that open's "Autopay logged · Undo" toast (and
+// its Undo). Waits for the toast area to be empty, up to ~12 s, then gives up
+// quietly: the split is already saved and visible on the Strategy tab.
+function _toastWhenFree(text, tries) {
+  tries = tries || 0;
+  setTimeout(function() {
+    try {
+      const root = document.getElementById('toast-root');
+      if (root && root.innerHTML.trim()) { if (tries < 12) _toastWhenFree(text, tries + 1); return; }
+      _infoToast(text);
+    } catch (e) {}
+  }, tries ? 1000 : 800);
+}
 function syncAutoLumps() {
   if (typeof _demoMode !== 'undefined' && _demoMode) return false;
   if (!lumpSums.length || !_activePlanDebts().length) return false;
@@ -20727,7 +20751,7 @@ function syncAutoLumps() {
     const when = dates.map(function(ds) {
       return new Date(ds + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     }).join(' and ');
-    setTimeout(function() { try { _infoToast('Your ' + when + ' lump sum split was updated to match your plan. Same total, same date.'); } catch (e) {} }, 800);
+    _toastWhenFree('Your ' + when + ' lump sum split was updated to match your plan. Same total, same date.');
   } catch (e) {}
   if (typeof trackShare === 'function') trackShare('lumps_autofit', { _category: 'planning', dates: dates.length });
   return true;

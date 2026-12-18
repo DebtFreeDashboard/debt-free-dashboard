@@ -14,6 +14,16 @@ node -e "require('playwright')" 2>/dev/null || { echo "Playwright is not install
 node -e "require('axe-core')" 2>/dev/null || npm i -g axe-core >/dev/null 2>&1
 [ -f tools/node_modules/chart.js/dist/chart.umd.js ] || (cd tools && npm install --no-save --no-package-lock chart.js@4.4.0 >/dev/null 2>&1)
 mkdir -p node_modules && cp -r tools/node_modules/chart.js node_modules/ 2>/dev/null
+# The app's font, installed on this machine, so width checks measure the real
+# text from the first frame (a web font that is blocked or still loading falls
+# back to whatever the machine has, which differs between the sandbox and CI).
+if ! fc-list 2>/dev/null | grep -qi "Atkinson Hyperlegible"; then
+  FT=$(mktemp -d) && (cd "$FT" && npm install --no-save --no-package-lock @fontsource/atkinson-hyperlegible@5.3.1 >/dev/null 2>&1) \
+    && mkdir -p "$HOME/.local/share/fonts" \
+    && cp "$FT"/node_modules/@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-{400,700}-{normal,italic}.woff2 "$HOME/.local/share/fonts/" \
+    && fc-cache -f >/dev/null 2>&1
+  fc-list | grep -qi "Atkinson Hyperlegible" || echo "warning: Atkinson Hyperlegible not installed; width checks use a fallback font"
+fi
 cp test-fixtures/test-primary.json test-primary.json
 cp test-fixtures/test-primary.json tools/test-primary.json
 mkdir -p tools/site && ln -sfn ../../app tools/site/app && ln -sfn ../app tools/app && ln -sfn ../app/dashboard.html tools/dashboard.html
