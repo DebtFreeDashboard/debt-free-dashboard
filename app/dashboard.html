@@ -39,6 +39,14 @@
   if (DF_AGE === 'minor') window['ga-disable-G-NCP56TD9BG'] = true;
   // v1.63.0: Android phones in an ordinary browser get the Google Play badge.
   try { if (/Android/i.test(navigator.userAgent || '')) document.documentElement.classList.add('is-android'); } catch (e) {}
+  // v1.86.0: iPhones in a browser (or the Home Screen web app) get the App Store
+  // badge and card. Never inside the App Store app itself, which runs this page
+  // from capacitor:// with IS_IOS_BUILD set. iPad is left out: the app is made
+  // for iPhone.
+  try {
+    if (/iPhone|iPod/.test(navigator.userAgent || '') && location.protocol !== 'capacitor:' && !window.Capacitor
+        && !(typeof IS_IOS_BUILD !== 'undefined' && IS_IOS_BUILD)) document.documentElement.classList.add('is-iphone-web');
+  } catch (e) {}
 </script>
 <style>
   .play-build a[href*="gumroad.com"], .play-build .price-copy, .play-build [data-deadline] { display: none !important; }
@@ -46,6 +54,9 @@
   /* v1.63.0: the Play badge is for Android browsers only; never inside the Play app or on iPhone. */
   .android-web-only { display: none !important; }
   html.is-android:not(.play-build) .android-web-only { display: inline-flex !important; }
+  /* v1.86.0: the App Store badge is for iPhone browsers only. */
+  .iphone-web-only { display: none !important; }
+  html.is-iphone-web:not(.play-build) .iphone-web-only { display: inline-flex !important; }
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" id="vp-meta" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -3591,6 +3602,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
       <!-- v1.63.0: Android browsers only. Most web-app visitors land here
            straight from a bio or shared link and never see the homepage badge. -->
       <a class="demo-banner-play android-web-only" data-play-badge="app_demo" href="https://play.google.com/store/apps/details?id=com.mydebtdashboard.app&amp;referrer=utm_source%3Dmydebtdashboard%26utm_medium%3Dbadge%26utm_campaign%3Dapp_demo" target="_blank" rel="noopener"><img src="/assets/badges/google-play-badge.png" alt="Get it on Google Play" width="104" height="40"><span>On Android? Get the app.</span></a>
+      <a class="demo-banner-play iphone-web-only" data-appstore-badge="app_demo" href="https://apps.apple.com/us/app/debtfree-debt-payoff-tracker/id6846223454" target="_blank" rel="noopener"><img src="/assets/badges/app-store-badge.svg" alt="Download on the App Store" width="120" height="40"><span>On iPhone? Get the app.</span></a>
     </div>
 
     <!-- v1.80.4 — payments or lump sums left over from deleted debts.
@@ -3694,17 +3706,18 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
       <div class="po-offer-msg" id="play-offer-msg" role="status"></div>
     </div>
 
-    <!-- v1.78.0 — iPhone App Store interest (backlog: iOS feasibility, Nov 22).
-         iPhone/iPad only, never in the Play app, never during setup or the
-         example. One answer per device; the answer is a GA count, nothing else. -->
+    <!-- v1.86.0 — the iPhone app is in the App Store (Dec 24, 2026). Replaces the
+         v1.78.0 "would you use it?" question in the same card (same id, so the
+         App Store build keeps hiding it). iPhone web app only, never during
+         setup or the example. Stays until closed. -->
     <div class="card po-offer" id="ios-app-ask" hidden>
-      <button type="button" class="guide-hide" aria-label="Hide this question" onclick="answerIosAsk('dismiss')">&times;</button>
+      <button type="button" class="guide-hide" aria-label="Hide this" onclick="dismissIosApp('x')">&times;</button>
       <div class="po-offer-flag">iPhone</div>
-      <div class="po-offer-title">Would you use DebtFree from the App Store?</div>
-      <div class="po-offer-why" id="ios-app-ask-why">An App Store version for iPhone is being considered. It would install in one tap, with no Add to Home Screen steps. Nothing is decided yet; your answer is just counted.</div>
-      <div class="po-offer-actions" id="ios-app-ask-actions">
-        <button type="button" class="btn btn-primary" onclick="answerIosAsk('yes')">Yes, I&rsquo;d use it</button>
-        <button type="button" class="btn btn-ghost" onclick="answerIosAsk('no')">No thanks</button>
+      <div class="po-offer-title">DebtFree is now on the App Store</div>
+      <div class="po-offer-why">The free planner as an app, with reminders that come from the app itself. A few of the newest features here will reach it in its next update. It starts empty. To bring your debts, tap Export Backup in Settings here, then Import Backup in Settings there. Or keep using this one; nothing changes.</div>
+      <div class="po-offer-actions">
+        <a class="btn btn-primary" data-appstore-badge="app_card" href="https://apps.apple.com/us/app/debtfree-debt-payoff-tracker/id6846223454" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Get the iPhone app</a>
+        <button type="button" class="btn btn-ghost" onclick="dismissIosApp('not_now')">Not now</button>
       </div>
     </div>
 
@@ -5280,7 +5293,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.85.3';
+const APP_VERSION = '1.86.0';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5288,6 +5301,16 @@ const APP_VERSION = '1.85.3';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.86.0',
+    date: 'December 24, 2026',
+    name: 'Now on iPhone',
+    whatsNew: [
+      "DebtFree now has an iPhone app in the App Store (US). It's free to use, and your debts still stay on your phone. A few of the newest features here will reach it in its next update.",
+      "Using DebtFree in Safari or from your Home Screen? You can keep doing that. To move your debts to the App Store app, tap Export Backup in Settings here, then Import Backup in Settings there."
+    ],
+    fixes: []
+  },
   {
     version: '1.85.3',
     date: 'December 18, 2026',
@@ -12169,6 +12192,13 @@ function trackBuyClick(placement) {
 // the same play_badge_click the homepage and calculator pages send.
 function trackPlayBadges() {
   document.addEventListener('click', function (e) {
+    // v1.86.0: App Store links send their own event.
+    const s = (e.target && e.target.closest) ? e.target.closest('[data-appstore-badge]') : null;
+    if (s) trackShare('appstore_badge_click', {
+      _category: 'acquisition',
+      location: s.getAttribute('data-appstore-badge'),
+      page_path: window.location.pathname
+    });
     const a = (e.target && e.target.closest) ? e.target.closest('[data-play-badge]') : null;
     if (!a) return;
     trackShare('play_badge_click', {
@@ -14046,19 +14076,13 @@ function dismissPremiumOffer(how) {
   trackShare('premium_offer_dismiss', { _category: 'revenue', via: how === 'x' ? 'x' : 'not_now' });
   try { _infoToast('Premium is always in Settings.'); } catch (e) {}
 }
-// v1.78.0 — would iPhone users use an App Store version? (Nov 22: 39% of web
-// visitors are on iPhone.) Asked once per device, after first setup, on the
-// website only (the Play app is Android). The answer is a GA count.
-var LS_IOS_ASK = 'debtfree_ios_ask';   // 'yes' | 'no' | 'dismiss'
-function _isAppleMobile() {
-  try {
-    var ua = navigator.userAgent || '';
-    return /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  } catch (e) { return false; }
-}
+// v1.86.0 — "DebtFree is now on the App Store" card, for people using the web
+// app on an iPhone. Replaces the v1.78.0 interest question; anyone who answered
+// that (debtfree_ios_ask) still sees this once, so it has its own key.
+var LS_IOS_APP = 'debtfree_ios_app_card';   // 'x' | 'not_now' once closed
 function _iosAskDue() {
-  if (IS_PLAY_BUILD || !_isAppleMobile()) return false;
-  try { if (localStorage.getItem(LS_IOS_ASK)) return false; } catch (e) { return false; }
+  if (IS_PLAY_BUILD || !document.documentElement.classList.contains('is-iphone-web')) return false;
+  try { if (localStorage.getItem(LS_IOS_APP)) return false; } catch (e) { return false; }
   try {
     if (_demoMode || _inFirstSetup()) return false;
     return _activePlanDebts().length > 0;
@@ -14080,29 +14104,21 @@ function hideAgeNote() {
   _ageNoteHidden = true;
   renderAgeNote();
 }
-var _iosAskAnswered = false;
 function renderIosAsk() {
   var card = document.getElementById('ios-app-ask');
   if (!card) return;
-  if (_iosAskAnswered) return;   // keep the thank-you on screen until the next launch
   var due = _iosAskDue();
   card.hidden = !due;
   if (!due) return;
   var n = 0; try { n = _activePlanDebts().length; } catch (e) {}
-  trackOnce('ios_app_ask_shown', 'ios_app_ask_shown', { _category: 'research', where: 'app', home_screen: _iosStandalone() ? 'yes' : 'no', debt_count: n });
+  trackOnce('ios_app_card_shown', 'ios_app_card_shown', { _category: 'acquisition', home_screen: _iosStandalone() ? 'yes' : 'no', debt_count: n });
 }
-function answerIosAsk(answer) {
-  answer = answer === 'yes' ? 'yes' : answer === 'no' ? 'no' : 'dismiss';
-  try { localStorage.setItem(LS_IOS_ASK, answer); } catch (e) {}
-  trackShare('ios_app_interest', { _category: 'research', answer: answer, where: 'app', home_screen: _iosStandalone() ? 'yes' : 'no' });
+function dismissIosApp(how) {
+  how = how === 'x' ? 'x' : 'not_now';
+  try { localStorage.setItem(LS_IOS_APP, how); } catch (e) {}
   var card = document.getElementById('ios-app-ask');
-  if (!card) return;
-  if (answer === 'dismiss') { card.hidden = true; return; }
-  _iosAskAnswered = true;
-  var why = document.getElementById('ios-app-ask-why'), acts = document.getElementById('ios-app-ask-actions');
-  if (why) why.textContent = 'Thanks, your answer is counted.';
-  if (acts) acts.hidden = true;
-  setTimeout(function () { card.hidden = true; }, 4000);
+  if (card) card.hidden = true;
+  trackShare('ios_app_card_dismiss', { _category: 'acquisition', via: how });
 }
 // Re-check when the app comes back to the foreground (a refund, or a purchase
 // finished on another device), at most every 10 minutes.
@@ -15207,7 +15223,7 @@ function render() {
   applyPremiumState();     // v1.13.0 — show/hide gated features + teasers
   applyDataCardVisibility(); // v1.14.0 — cash-flow + roadmap cards/teasers
   renderPremiumOffer();      // v1.76.0 — Play app only
-  renderIosAsk();            // v1.78.0 — iPhone/iPad, website only
+  renderIosAsk();            // v1.86.0 — iPhone web app only: App Store card
   renderAgeNote();           // v1.80.0 — Play app, under-18 account only
   // Keep What If in sync — only update if sliders are at zero to avoid disrupting active scenario
   const wiExtra = document.getElementById('wi-extra');
@@ -24959,7 +24975,8 @@ var _bannerHasData = false;
 try { _bannerHasData = !_demoMode && (debts || []).some(function (d) { return d && d.balance > 0; }); } catch (e) {}
 var _bannerInSetup = false;
 try { _bannerInSetup = _inFirstSetup(); } catch (e) {}
-if (isIos() && !isInStandaloneMode() && !localStorage.getItem('installDismissed') && !_bannerInSetup) {
+// v1.86.0 — iPad only now: iPhones get the App Store badge and card instead.
+if (isIos() && !document.documentElement.classList.contains('is-iphone-web') && !isInStandaloneMode() && !localStorage.getItem('installDismissed') && !_bannerInSetup) {
   const banner = document.createElement('div');
   banner.id = 'install-banner';
   banner.style.cssText = `

@@ -20,7 +20,7 @@
     },
     {
       "h2": "How DebtFree Dashboard works",
-      "html": "<p>DebtFree Dashboard is the planner on this page, kept on your device. It is free with unlimited debts and every payoff strategy, including Optimized, which tests payoff orders to find the cheapest one for your numbers. There is no account and no bank login.</p><p>On Android, it is on Google Play. On iPhone, iPad and computers, it runs in the browser and can be added to your home screen. Premium is a one-time $24 and adds What-If modeling, the payoff roadmap, bills and sinking funds, and amortization export.</p>"
+      "html": "<p>DebtFree Dashboard is the planner on this page, kept on your device. It is free with unlimited debts and every payoff strategy, including Optimized, which tests payoff orders to find the cheapest one for your numbers. There is no account and no bank login.</p><p>On iPhone, it is in the App Store. On Android, it is on Google Play. On iPad and computers, it runs in the browser. Premium is a one-time $24 and adds What-If modeling, the payoff roadmap, bills and sinking funds, and amortization export.</p>"
     }
   ],
   "faq": [
@@ -34,7 +34,7 @@
     },
     {
       "q": "Is there a DebtFree app for iPhone?",
-      "a": "There is no App Store download. On iPhone and iPad, DebtFree runs in Safari: open the dashboard, tap Share, then Add to Home Screen, and it opens like an app. Android users can install it from Google Play."
+      "a": "Yes. DebtFree: Debt Payoff Tracker is in the US App Store, free to use, with Premium as a one-time in-app purchase. On iPad, or outside the US, it also runs in the browser. Android users can install it from Google Play."
     },
     {
       "q": "How is the payment for each debt this month worked out?",

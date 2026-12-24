@@ -104,11 +104,11 @@ const HOME = {
     ['¿Es gratis?', 'Sí. Las calculadoras y la app son gratis, con deudas ilimitadas. Hay una versión Premium opcional con herramientas de planificación avanzadas, con un solo pago.'],
     ['¿Tengo que conectar mi cuenta del banco?', 'No. DebtFree funciona con los números que tú escribes y los guarda en tu dispositivo. No pide tu contraseña del banco ni crea una cuenta.'],
     ['¿La app está en español?', 'Todavía no. La app está en inglés por ahora; estas páginas son en español. Si te gustaría la app completa en español, toca «Sí, la quiero en español». Así sabemos cuánta gente la quiere.'],
-    ['¿Hay app para iPhone?', 'En iPhone, abre la app en Safari, toca Compartir y luego «Agregar a pantalla de inicio». Se abre como una app y funciona sin conexión. En Android está en Google Play.']
+    ['¿Hay app para iPhone?', 'Sí. «DebtFree: Debt Payoff Tracker» está en la App Store de Estados Unidos (en inglés). Es gratis y funciona sin conexión. En Android está en Google Play.']
   ]
 };
 
-const STYLE = `<style>.is-ios .play-badge,.in-play-app .play-badge{display:none!important}.in-play-app .web-only{display:none!important}
+const STYLE = `<style>.is-android .appstore-badge,.in-play-app .appstore-badge,.is-ios .play-badge,.in-play-app .play-badge{display:none!important}.in-play-app .web-only{display:none!important}
 .lang-note{margin:14px 0 0;background:var(--surface2);border-radius:10px;padding:10px 14px;font-size:0.86rem;color:var(--text-mid)}
 .lang-note a{color:var(--ink)}
 .es-ask{margin:22px 0;border:1px solid var(--border);border-radius:14px;padding:16px 18px;background:var(--surface)}
@@ -116,7 +116,7 @@ const STYLE = `<style>.is-ios .play-badge,.in-play-app .play-badge{display:none!
 .es-ask button{font:700 0.9rem inherit;font-family:inherit;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:10px 16px;cursor:pointer}
 .es-thanks{font-weight:700;color:var(--ink)!important}</style>`;
 
-const SCRIPTS_TAIL = `<script>(function(){var h=document.documentElement,u=navigator.userAgent||'';if(/iPhone|iPad|iPod/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))h.className+=' is-ios';try{if(sessionStorage.getItem('debtfree_play')==='1')h.className+=' in-play-app'}catch(e){}document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-play-badge]');if(a&&typeof gtag==='function')gtag('event','play_badge_click',{event_category:'acquisition',location:a.getAttribute('data-play-badge'),page_path:location.pathname})});})();</script>
+const SCRIPTS_TAIL = `<script>(function(){var h=document.documentElement,u=navigator.userAgent||'';if(/iPhone|iPad|iPod/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))h.className+=' is-ios';if(/iPhone|iPod/.test(u))h.className+=' is-iphone';if(/Android/i.test(u)&&!/ is-android/.test(h.className))h.className+=' is-android';try{if(sessionStorage.getItem('debtfree_play')==='1')h.className+=' in-play-app'}catch(e){}document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('[data-appstore-badge]');if(s&&typeof gtag==='function')gtag('event','appstore_badge_click',{event_category:'acquisition',location:s.getAttribute('data-appstore-badge'),page_path:location.pathname});var a=e.target.closest&&e.target.closest('[data-play-badge]');if(a&&typeof gtag==='function')gtag('event','play_badge_click',{event_category:'acquisition',location:a.getAttribute('data-play-badge'),page_path:location.pathname})});})();</script>
 <script>(function(){try{
 if(sessionStorage.getItem('debtfree_arrival_seen'))return;sessionStorage.setItem('debtfree_arrival_seen','1');
 var q=new URLSearchParams(location.search),utm=(q.get('utm_source')||'').toLowerCase(),ref='';
@@ -148,6 +148,7 @@ function head({ title, desc, url, enUrl, ld }) {
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#ffffff">
+<meta name="apple-itunes-app" content="app-id=6846223454">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="DebtFree Dashboard">
 <meta property="og:locale" content="es_US">
@@ -193,7 +194,7 @@ function ldFor(url, name, desc, faq, crumbs) {
 const LANG_NOTE = enUrl => `<p class="lang-note">Estas páginas están en español. La app de DebtFree está en inglés por ahora. <a href="${enUrl}" hreflang="en" lang="en">Read in English</a></p>`;
 const ASK = where => `<section class="es-ask"><h2>¿Te gustaría la app completa en español?</h2><p>Hoy la app está en inglés. Un toque nos dice cuánta gente la quiere en español. No pedimos tu correo ni ningún dato.</p><button type="button" data-es-interest="${where}">Sí, la quiero en español</button><p class="es-thanks" hidden>¡Gracias! Lo tomamos en cuenta.</p></section>`;
 const FAQ = faq => `<section class="faq"><h2>Preguntas frecuentes</h2>\n${faq.map(q => `<details><summary>${esc(q[0])}</summary><p>${esc(q[1])}</p></details>`).join('\n')}\n</section>`;
-const CTA = (campaign, title) => `<section class="cta"><div><h2>${title}</h2><a href="/app/dashboard.html" class="btn-primary" data-handoff>Abrir en la app gratis (en inglés) &rarr;</a><p class="fine">Tus números pasan de esta página a la app en este dispositivo. Nada se envía a un servidor.</p><a class="play-badge" href="${PLAY(campaign)}" target="_blank" rel="noopener" data-play-badge="${campaign}" style="display:inline-block;margin-top:14px;line-height:0"><img src="/assets/badges/google-play-badge.png" alt="Disponible en Google Play" width="162" height="63" loading="lazy" style="display:block;height:auto"></a></div><ul>
+const CTA = (campaign, title) => `<section class="cta"><div><h2>${title}</h2><a href="/app/dashboard.html" class="btn-primary" data-handoff>Abrir en la app gratis (en inglés) &rarr;</a><p class="fine">Tus números pasan de esta página a la app en este dispositivo. Nada se envía a un servidor.</p><a class="appstore-badge" href="https://apps.apple.com/us/app/debtfree-debt-payoff-tracker/id6846223454" target="_blank" rel="noopener" data-appstore-badge="${campaign}" style="display:inline-block;margin:14px 12px 0 0;line-height:0"><img src="/assets/badges/app-store-badge.svg" alt="Descargar en la App Store" width="132" height="44" loading="lazy" style="display:block"></a><a class="play-badge" href="${PLAY(campaign)}" target="_blank" rel="noopener" data-play-badge="${campaign}" style="display:inline-block;margin-top:14px;line-height:0"><img src="/assets/badges/google-play-badge.png" alt="Disponible en Google Play" width="162" height="63" loading="lazy" style="display:block;height:auto"></a></div><ul>
 ${APP_POINTS.map(p => `<li>${esc(p)}</li>`).join('\n')}
 <li class="web-only">Premium es opcional: un solo pago de $24, sin suscripción.</li></ul></section>`;
 const DISCLAIMER = '<p class="disclaimer">Estimaciones con fines ilustrativos. El cálculo supone intereses mensuales (tasa anual &divide; 12), pagos a tiempo y ningún cargo nuevo; las cifras de tu banco pueden variar. Estas páginas muestran lo que indican los números y no son asesoría financiera.</p>';
@@ -261,9 +262,9 @@ function homePage() {
 </article>
 ${related(url)}
 ${ASK('home')}
-<section class="cta"><div><h2>Tu plan completo, en tu teléfono</h2><a href="/app/dashboard.html" class="btn-primary" data-handoff>Abrir la app gratis (en inglés) &rarr;</a><p class="fine">Sin cuenta. Tus números se quedan en tu dispositivo.</p><a class="play-badge" href="${PLAY('es_home')}" target="_blank" rel="noopener" data-play-badge="es_home" style="display:inline-block;margin-top:14px;line-height:0"><img src="/assets/badges/google-play-badge.png" alt="Disponible en Google Play" width="162" height="63" loading="lazy" style="display:block;height:auto"></a></div><ul>
+<section class="cta"><div><h2>Tu plan completo, en tu teléfono</h2><a href="/app/dashboard.html" class="btn-primary" data-handoff>Abrir la app gratis (en inglés) &rarr;</a><p class="fine">Sin cuenta. Tus números se quedan en tu dispositivo.</p><a class="appstore-badge" href="https://apps.apple.com/us/app/debtfree-debt-payoff-tracker/id6846223454" target="_blank" rel="noopener" data-appstore-badge="es_home" style="display:inline-block;margin:14px 12px 0 0;line-height:0"><img src="/assets/badges/app-store-badge.svg" alt="Descargar en la App Store" width="132" height="44" loading="lazy" style="display:block"></a><a class="play-badge" href="${PLAY('es_home')}" target="_blank" rel="noopener" data-play-badge="es_home" style="display:inline-block;margin-top:14px;line-height:0"><img src="/assets/badges/google-play-badge.png" alt="Disponible en Google Play" width="162" height="63" loading="lazy" style="display:block;height:auto"></a></div><ul>
 <li>En Android: descárgala de Google Play</li>
-<li>En iPhone: ábrela en Safari, toca Compartir y luego «Agregar a pantalla de inicio»</li>
+<li>En iPhone: descárgala de la App Store (Estados Unidos)</li>
 <li>En computadora: ábrela en tu navegador</li>
 <li class="web-only">Gratis con deudas ilimitadas. Premium es opcional: un solo pago de $24.</li></ul></section>
 ${FAQ(HOME.faq)}

@@ -1,12 +1,13 @@
 # DebtFree Dashboard
 
-> A free, private debt payoff planner and tracker. Enter your debts and see your debt-free date, total interest and payoff order under the Snowball, Avalanche or a custom order. Runs in the browser and as an Android app; no bank login and no account, and debt data stays on the user's device.
+> A free, private debt payoff planner and tracker. Enter your debts and see your debt-free date, total interest and payoff order under the Snowball, Avalanche or a custom order. Runs in the browser and as iPhone and Android apps; no bank login and no account, and debt data stays on the user's device.
 
 DebtFree Dashboard is an independent tool, not a lender, credit counselor or financial adviser. Its results are estimates based on the numbers the user enters, and nothing on the site is financial advice.
 
 ## The app
 
 - [DebtFree Dashboard web app](https://mydebtdashboard.com/app/dashboard.html): the full planner. Free tier plus a one-time $24 Premium upgrade (no subscription).
+- [iPhone app](https://apps.apple.com/us/app/debtfree-debt-payoff-tracker/id6846223454): "DebtFree: Debt Payoff Tracker" in the US App Store.
 - [Google Play app](https://play.google.com/store/apps/details?id=com.mydebtdashboard.app): "DebtFree: Debt Payoff Tracker", the same app for Android.
 - [Homepage](https://mydebtdashboard.com/): features, FAQ and pricing.
 - [User guide](https://mydebtdashboard.com/user-guide.html): how to install it, add debts, log a month of payments in one tap, turn on payment reminders, compare payoff orders, lock the app and back up data.

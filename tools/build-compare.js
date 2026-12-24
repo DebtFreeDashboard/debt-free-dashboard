@@ -45,7 +45,7 @@ const ROWS = [
   ['Account', 'None. No sign-up at all', 'Free account (email or Google) to save and track a plan', 'Optional, for a backup and other devices'],
   ['Bank login', 'Never. You type your own numbers', 'Optional bank sync with Undebt.it+', 'None. Payments are typed in'],
   ['Where your data lives', 'On your device. Optional backup to your own Google Drive', 'In your Undebt.it account', 'In the app, and in your account if you make one'],
-  ['Phones', 'Android app on Google Play. On iPhone, a Home Screen web app', 'Web app, installable from the browser on iPhone and Android', 'App Store and Google Play apps'],
+  ['Phones', 'iPhone app in the App Store (US) and Android app on Google Play, or in a browser', 'Web app, installable from the browser on iPhone and Android', 'App Store and Google Play apps'],
   ['Computers', 'Any browser', 'Any browser', 'Phone and tablet apps'],
   ['Payoff orders', 'Snowball, avalanche, your own order, and Optimized (tests orders for the lowest total interest)', '8 methods, including snowball, avalanche and custom', 'Snowball, avalanche, custom, plus one-time extra payments'],
   ['Payment tracking', 'One-tap logging, autopay logged for you, due-date reminders', 'Payment manager in your dashboard', 'Type in the amount and date']
@@ -77,7 +77,7 @@ const PAGES = [
       ['What all three do', '<p>Each one takes your balances, interest rates and minimum payments, adds the extra you can put toward debt each month, and shows a payoff order and a debt-free date. Each one does the debt snowball (smallest balance first) and the debt avalanche (highest rate first), and lets you set your own order. The differences are in price, sign-up, bank access and where your numbers are kept.</p>'],
       ['Where each one is strongest', `<ul>
 <li><strong>Undebt.it:</strong> the most payoff methods of the three, a very low yearly price for its paid tier, and optional bank sync for people who want balances to update on their own.</li>
-<li><strong>Debt Payoff Planner:</strong> native apps on both the App Store and Google Play, and an optional account that carries a plan across devices.</li>
+<li><strong>Debt Payoff Planner:</strong> apps on both the App Store and Google Play, and an optional account that carries a plan across devices.</li>
 <li><strong>DebtFree:</strong> nothing to sign up for and no bank login, an Optimized order that tests payoff orders for the lowest total interest, autopay payments logged for you, and a one-time price instead of a subscription.</li></ul>`],
       ['Compare one at a time', `<div class="card-grid">
 <a class="card-link" href="/compare/undebt-it-alternative/"><strong>DebtFree vs Undebt.it</strong><span>No account versus an account-based web planner</span></a>
@@ -88,7 +88,7 @@ const PAGES = [
       ['Which debt payoff app is free?', 'All three have a free version. DebtFree’s planner, tracking and reminders are free with unlimited debts, and Premium is a one-time $24. Undebt.it’s core planner is free with an account, and Undebt.it+ is $10 a year. Debt Payoff Planner is free with ads, and Pro is a subscription.'],
       ['Which debt payoff apps work without linking a bank account?', 'DebtFree never asks for a bank login. Debt Payoff Planner has you type in payments. Undebt.it works without one, and offers bank sync as an option in its paid tier.'],
       ['Do I need to create an account?', 'Not for DebtFree, which has no accounts at all. Debt Payoff Planner’s account is optional. Undebt.it uses a free account to save and track a plan.'],
-      ['Is there a DebtFree app for iPhone?', 'Not in the App Store yet. On iPhone, DebtFree runs in Safari and can be added to the Home Screen, where it opens like an app and works offline. On Android it is on Google Play.']
+      ['Is there a DebtFree app for iPhone?', 'Yes. DebtFree: Debt Payoff Tracker is in the US App Store. It is free to use and works offline. On Android it is on Google Play.']
     ]
   },
   {
@@ -103,7 +103,7 @@ const PAGES = [
 <li><strong>Sign-up.</strong> Undebt.it saves and tracks a plan in a free account, created with an email or a Google login. DebtFree has no accounts: open it and start typing.</li>
 <li><strong>Where your numbers live.</strong> Undebt.it keeps your plan in your account on its service. DebtFree keeps everything on your phone or computer, with an optional backup to your own Google Drive.</li>
 <li><strong>Bank access.</strong> Undebt.it+ offers bank sync as an option. DebtFree never connects to a bank; you type your own balances and payments, and autopay payments are logged for you on their due day.</li>
-<li><strong>Phones.</strong> Both run in a browser and can be added to a phone’s home screen. DebtFree is also on Google Play as an Android app.</li>
+<li><strong>Phones.</strong> Both run in a browser and can be added to a phone’s home screen. DebtFree is also in the App Store (US) and on Google Play.</li>
 <li><strong>Price.</strong> Undebt.it’s core is free and Undebt.it+ is $10 a year. DebtFree’s core is free and Premium is a single payment of $24, with no renewal.</li></ul>`],
       ['Where Undebt.it is stronger', '<p>Undebt.it offers eight payoff methods to DebtFree’s four, has years of history behind it, and its paid tier costs less in its first two years than DebtFree Premium. If automatic balance updates from your bank matter most, its optional bank sync does something DebtFree deliberately does not.</p>'],
       ['What DebtFree adds', `<ul>
@@ -133,8 +133,8 @@ const PAGES = [
 <li><strong>Account.</strong> Both work without one. Debt Payoff Planner offers an optional account for backup and other devices; DebtFree has none and offers an optional backup to your own Google Drive.</li>
 <li><strong>Payoff orders.</strong> Both do snowball, avalanche and a custom order. DebtFree adds Optimized, which tests orders and uses the one with the lowest total interest.</li>
 <li><strong>Tracking.</strong> Both have you record payments yourself. DebtFree logs autopay payments for you on their due day, logs a month of planned payments in one tap, and can remind you before each due date.</li>
-<li><strong>Phones.</strong> Debt Payoff Planner is in both app stores. DebtFree is on Google Play; on iPhone it runs from the Home Screen as a web app.</li></ul>`],
-      ['Where Debt Payoff Planner is stronger', '<p>It has a native iPhone app in the App Store, years of updates and a large community of users and reviews. Its optional account also carries a plan between devices automatically.</p>'],
+<li><strong>Phones.</strong> Both are in the App Store and on Google Play. DebtFree’s iPhone app is US only; it also runs in a browser.</li></ul>`],
+      ['Where Debt Payoff Planner is stronger', '<p>It has years of updates in the App Store and a large community of users and reviews. Its optional account also carries a plan between devices automatically.</p>'],
       ['What DebtFree adds', `<ul>
 <li><strong>0% promos that end on time:</strong> promo and balance-transfer rates switch to the regular rate on the end date.</li>
 <li><strong>What-If slider:</strong> drag an extra monthly amount and watch the debt-free date and interest change.</li>
@@ -145,7 +145,7 @@ const PAGES = [
       ['Does DebtFree have ads?', 'No. There are no ads in the free version or in Premium.'],
       ['Is DebtFree a subscription?', 'No. The planner is free, and Premium is a one-time $24 purchase with nothing to renew.'],
       ['Does DebtFree do the debt snowball?', 'Yes. It does the debt snowball, the debt avalanche, your own order, and an Optimized order that tests orders for the lowest total interest. You can compare them on your own numbers.'],
-      ['Can I use DebtFree on iPhone?', 'Yes, in Safari. Add it to the Home Screen and it opens like an app and works offline. It is not in the App Store yet.']
+      ['Can I use DebtFree on iPhone?', 'Yes. It is in the US App Store as DebtFree: Debt Payoff Tracker. It also runs in Safari.']
     ]
   },
   {
@@ -171,7 +171,7 @@ const PAGES = [
     faq: [
       ['Is it safe to use a debt app without linking my bank?', 'Without a bank login there are no bank credentials to share. In DebtFree your debt details stay on your device; nothing about your debts is sent to a server.'],
       ['How accurate is a plan if I type my own balances?', 'As accurate as the numbers you enter. Updating each balance from your statement once a month keeps the plan close to what your lender shows.'],
-      ['Does DebtFree work offline?', 'Yes. Once opened, it works without a connection on Android and on the iPhone Home Screen.'],
+      ['Does DebtFree work offline?', 'Yes. Once opened, it works without a connection in the iPhone and Android apps.'],
       ['Is it free?', 'Yes. Planning, tracking, autopay logging and reminders are free with unlimited debts. Premium is a one-time $24.']
     ]
   }

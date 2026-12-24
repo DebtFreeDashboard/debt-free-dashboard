@@ -65,7 +65,7 @@ DebtFree Dashboard — a single-file PWA debt payoff tool. `dashboard.html` is t
 entire app (HTML/CSS/JS, localStorage, Chart.js, no backend). Freemium: generous
 free tier, $24 one-time Premium.
 
-It ships two ways from the same files:
+It ships three ways from the same files:
 
 - **Website / PWA** at `mydebtdashboard.com`. Premium is sold on Gumroad ($24)
   and unlocked with a license key.
@@ -74,6 +74,15 @@ It ships two ways from the same files:
   wrapper that loads this website, so **merging to `main` updates the website
   and the Play app together**. Premium is a Play in-app purchase
   (`premium_unlock`, $24, same price as Gumroad). See "Google Play app" below.
+
+- **iPhone app** "DebtFree: Debt Payoff Tracker" in the US App Store, live since
+  **December 24, 2026** (Kevin's date; Apple's release date field says Dec 23).
+  Listing, use exactly this link:
+  `https://apps.apple.com/us/app/debtfree-debt-payoff-tracker/id6846223454`.
+  A Capacitor app with its own copy of the web app inside (project on K-Mac,
+  `~/Claude/debtfree-ios`), so a merge to `main` does **not** update it. iPhone
+  only, US only. Premium is an Apple in-app purchase. 1.0 was built before
+  v1.81.0: no Ask your plan, Paychecks or statement updates until 1.1.
 
 Kevin is a non-coder founder and product owner. He decides direction; Claude
 handles technical execution end to end.
@@ -202,11 +211,12 @@ Besides page views, the site sends:
 | `premium_offer_shown`, `premium_offer_dismiss` | The app's dashboard (Play app only) | The Premium offer was shown (once per launch, `debt_count`); hidden for good with Not now or × (`via`: `not_now`, `x`) |
 | `play_purchase_start`, `play_purchase_success`, `play_purchase_cancel`, `play_purchase_error` | The app (Play app only) | Google Play's purchase sheet opened, finished, was closed, or failed. Since v1.76.0 `via` says which button: `offer` (dashboard offer) or `settings` |
 | `home_calc_used` | Homepage | Someone typed in the hero calculator (once per page load) |
-| `ios_guide_open`, `ios_guide_safari`, `ios_guide_copy` | Homepage (iPhone/iPad) | The Home Screen guide opened from "Get the free app" (`location`: `hero`, `final`, `sticky`, `link`; `browser`: `safari`, `chrome`, `other`, `inapp`), "Try opening in Safari" tapped, the link copied (`ok`) |
+| `ios_guide_open`, `ios_guide_safari`, `ios_guide_copy` | Homepage (iPad only since Dec 24, 2026) | The Home Screen guide opened from "Get the free app" (`location`: `hero`, `final`, `sticky`, `link`; `browser`: `safari`, `chrome`, `other`, `inapp`), "Try opening in Safari" tapped, the link copied (`ok`) |
 | `first_debt_exit` | The app (website and Play app, v1.78.2) | The app was put away (switched from or closed) before a first debt was saved. `via` is the stage: `example` (never left the example), `untouched` (form open, nothing typed), `typing`, `error` (a form message on screen). `time_band` (`under_10s` … `over_3min`, from Start with my numbers or page load), `focused` (a form field had focus, so the keyboard was likely up), `fields_filled` (0-4). Once per stage per page load; counts and bands only, never values |
 | `promo_rule` | The app's Strategy card (v1.79.0) | "Pay off 0% promos before they end" switched (`on`: `yes` or `no`). The rule is on unless turned off; per device |
 | `scan_open`, `scan_done`, `scan_saved`, `scan_error` | The app's Add a Debt card (v1.77.0) | Fill from statement opened (`in_setup` yes/no); screenshots read (`pages`, `kind`, `found` = fields filled, `secs`); a debt saved from a filled form; the reader failed (`stage`: `load` or `read`). Counts only, never values |
-| `ios_app_ask_shown`, `ios_app_interest` | The app's dashboard (iPhone/iPad, website only) and the homepage Home Screen guide | The App Store question was shown (`where: app`, `home_screen`, `debt_count`; once per launch); answered (`answer`: `yes`, `no`, `dismiss`; `where`: `app` or `home_guide`, plus `location` on the homepage). One answer per device (`debtfree_ios_ask`, shared by the homepage and the app) |
+| `appstore_badge_click` | Homepage, calculator, compare and Spanish pages, the app's example and card, install page (v1.86.0) | Someone tapped an App Store link (`location`: `home_hero`, `home_final`, `home_hero_button`, `home_final_button`, `home_sticky`, calculator slots, `app_demo`, `app_card`, `install_page`). `/ig/` and `/tt/` have no analytics |
+| `ios_app_card_shown`, `ios_app_card_dismiss` | The app's dashboard in an iPhone browser or Home Screen web app (v1.86.0) | The "now on the App Store" card shown (`home_screen`, `debt_count`; once per launch); closed (`via`: `x`, `not_now`). Replaced `ios_app_ask_shown` / `ios_app_interest`, retired Dec 24, 2026 |
 | `ask_open`, `ask_answer`, `ask_keep` | The app: What If card (v1.81.0) and the Ask sheet from anywhere (v1.85.0) | Ask your plan: a question picked (or the sheet opened, `kind: none`), its first answer shown, "Add this to my plan" / "Use $X more" used. `kind` (`cut`, `windfall`, `minimums`, `rate`, `more`); `ask_open` also has `via`: `card`, `plus`, `header`, `explain_total`, `explain_interest`, `explain_freedom`, `explain_saved`, `range`, `statement`, `paychecks`, `native`. Amounts never sent. Free users tapping the Premium keep also send `teaser_click` with `placement: ask` |
 | `pay_set`, `pay_clear` | The app's This Month Paychecks view and setup step 2 (v1.82.0) | A pay schedule set (`freq`: `weekly`, `biweekly`, `semimonthly`, `monthly`; `via`: `setup` or `view`; `first` yes/no) or removed. `tm_view` gains `view: pay`; `setup_finish_done` gains `pay` (freq or `none`). No dates or amounts sent |
 | `range_open` | The app's Freedom Date tile (v1.83.0) | "Very likely by …" tapped, explanation opened. No values |
@@ -457,6 +467,21 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2026-12-24** — v1.86.0 "Now on iPhone". The App Store app is live. App
+  Store badge (`assets/badges/app-store-badge.svg`, Apple's artwork, unaltered)
+  beside the Play badge on the homepage, calculators, compare and Spanish
+  pages, install page, user guide and `llms.txt`; Safari's Smart App Banner on
+  the public pages. iPhone visitors: homepage buttons go to the App Store,
+  `/ig/` and `/tt/` offer the App Store or the browser (they used to jump
+  straight to the web app), the example screen has the badge, and people with
+  debts see a closable card that says how to move them (Export / Import
+  Backup). iPad keeps the Home Screen steps. The "would you use an App Store
+  version?" question and the iPhone Add to Home Screen banner are gone; setup
+  step 3 still offers the Home Screen steps for notifications. Everything new
+  is hidden in the App Store build (`IS_IOS_BUILD`, Capacitor). The card keeps
+  the id `ios-app-ask` because the iOS build hides it by that id. Tests:
+  `tools/test-ios-ask.js`.
 
 - **2026-12-18 (night, later)** — CI runs 1-4 all failed (Kevin got the
   emails) while the runner was brought up; none was an app failure. After the

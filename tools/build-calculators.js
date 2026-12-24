@@ -201,6 +201,7 @@ function head({ title, desc, url, jsonld }) {
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#ffffff">
+<meta name="apple-itunes-app" content="app-id=6846223454">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="DebtFree Dashboard">
 <meta property="og:title" content="${esc(title)}">
@@ -221,23 +222,34 @@ const NAV = `<nav class="nav"><a href="/" class="nav-brand" aria-label="DebtFree
 // stored at /assets/badges/google-play-badge.png. The install link carries a Play
 // install referrer so installs from each placement show up in Play Console.
 // Hidden on iPhone/iPad (can't install) and inside the Play app itself.
+// 2026-12-24 — App Store badge beside it (Apple's artwork, unaltered; Apple asks
+// for its badge first in a line-up). Hidden on Android and inside the Play app.
+// APPSTORE_URL is the plain listing link; clicks send appstore_badge_click.
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.mydebtdashboard.app';
+const APPSTORE_URL = 'https://apps.apple.com/us/app/debtfree-debt-payoff-tracker/id6846223454';
+function APPSTORE_BADGE(loc) {
+  return `<a class="appstore-badge" href="${APPSTORE_URL}" target="_blank" rel="noopener" data-appstore-badge="${loc}" style="display:inline-block;margin-top:14px;line-height:0"><img src="/assets/badges/app-store-badge.svg" alt="Download on the App Store" width="132" height="44" loading="lazy" style="display:block"></a>`;
+}
+function STORE_BADGES(loc) {
+  return `<div class="store-badges" style="display:flex;flex-wrap:wrap;align-items:center;gap:0 12px">${APPSTORE_BADGE(loc)}${PLAY_BADGE(loc)}</div>`;
+}
 function PLAY_BADGE(loc) {
   const ref = encodeURIComponent('utm_source=mydebtdashboard&utm_medium=badge&utm_campaign=' + loc);
   return `<a class="play-badge" href="${PLAY_URL}&amp;referrer=${ref}" target="_blank" rel="noopener" data-play-badge="${loc}" style="display:inline-block;margin-top:14px;line-height:0"><img src="/assets/badges/google-play-badge.png" alt="Get it on Google Play" width="162" height="63" loading="lazy" style="display:block;height:auto"></a>`;
 }
-const PLAY_SCRIPT = `<style>.is-ios .play-badge,.in-play-app .play-badge,.is-ios .play-only,.in-play-app .play-only,.in-play-app .web-only{display:none!important}</style>
-<script>(function(){var h=document.documentElement,u=navigator.userAgent||'';if(/iPhone|iPad|iPod/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))h.className+=' is-ios';try{if(sessionStorage.getItem('debtfree_play')==='1')h.className+=' in-play-app'}catch(e){}document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-play-badge]');if(a&&typeof gtag==='function')gtag('event','play_badge_click',{event_category:'acquisition',location:a.getAttribute('data-play-badge'),page_path:location.pathname});var g=e.target.closest&&e.target.closest('[data-gumroad]');if(g&&typeof gtag==='function')gtag('event','gumroad_click',{event_category:'acquisition',location:g.getAttribute('data-gumroad'),page_path:location.pathname})});})();</script>`;
+const PLAY_SCRIPT = `<style>.is-android .appstore-badge,.in-play-app .appstore-badge,.is-ios .play-badge,.in-play-app .play-badge,.is-ios .play-only,.in-play-app .play-only,.in-play-app .web-only{display:none!important}</style>
+<script>(function(){var h=document.documentElement,u=navigator.userAgent||'';if(/iPhone|iPad|iPod/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))h.className+=' is-ios';if(/iPhone|iPod/.test(u))h.className+=' is-iphone';if(/Android/i.test(u)&&!/ is-android/.test(h.className))h.className+=' is-android';try{if(sessionStorage.getItem('debtfree_play')==='1')h.className+=' in-play-app'}catch(e){}document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('[data-appstore-badge]');if(s&&typeof gtag==='function')gtag('event','appstore_badge_click',{event_category:'acquisition',location:s.getAttribute('data-appstore-badge'),page_path:location.pathname});var a=e.target.closest&&e.target.closest('[data-play-badge]');if(a&&typeof gtag==='function')gtag('event','play_badge_click',{event_category:'acquisition',location:a.getAttribute('data-play-badge'),page_path:location.pathname});var g=e.target.closest&&e.target.closest('[data-gumroad]');if(g&&typeof gtag==='function')gtag('event','gumroad_click',{event_category:'acquisition',location:g.getAttribute('data-gumroad'),page_path:location.pathname})});})();</script>`;
 // 2026-11-11 — "Keep this plan going" strip for app-intent pages
-// (debt payoff planner). Android sees the Play badge; iPhone, iPad and computers
-// see the web app and the one-time Premium on Gumroad. Inside the Play app
+// (debt payoff planner). iPhone sees the App Store badge, Android the Play
+// badge, everyone the web app and the one-time Premium on Gumroad. Inside the Play app
 // (sessionStorage debtfree_play) the Gumroad tile is hidden: Play billing rules
 // do not allow pointing Play users to another way to pay.
 const GUMROAD_URL = 'https://debtfreedashboard.gumroad.com/l/prfzv';
 function APP_STRIP(loc) {
   return `<section class="app-strip" aria-labelledby="get-app"><h2 id="get-app">Keep this plan going on your phone</h2><p class="sub">A plan only works if it stays current. DebtFree Dashboard is the same planner, saved on your device, with your debt-free date updating every time you log a payment.</p><div class="app-tiles">
+<div class="app-tile appstore-badge"><h3>iPhone</h3><p>Install DebtFree from the App Store. Free to use, with Premium as a one-time in-app purchase.</p>${APPSTORE_BADGE(loc)}</div>
 <div class="app-tile play-only"><h3>Android</h3><p>Install DebtFree from Google Play. Free to use, with Premium as a one-time in-app purchase.</p>${PLAY_BADGE(loc)}</div>
-<div class="app-tile"><h3>iPhone, iPad and computer</h3><p>Runs in your browser with no download and no account. On iPhone, tap Share, then Add to Home Screen, to keep it like an app.</p><a href="/app/dashboard.html" class="btn-primary" data-handoff>Open the free dashboard &rarr;</a></div>
+<div class="app-tile"><h3>iPad, computer or any browser</h3><p>Runs in your browser with no download and no account.</p><a href="/app/dashboard.html" class="btn-primary" data-handoff>Open the free dashboard &rarr;</a></div>
 <div class="app-tile web-only"><h3>Premium, one time</h3><p>Unlocks What-If modeling, the payoff roadmap, bills and sinking funds, and amortization export. $24 once, no subscription.</p><a href="${GUMROAD_URL}" class="btn-ghost" target="_blank" rel="noopener" data-gumroad="${loc}">Get Premium for $24 &rarr;</a></div>
 </div></section>`;
 }
@@ -266,7 +278,7 @@ ${ARRIVAL_SCRIPT}`;
 const DISCLAIMER = `<p class="disclaimer">Estimates for illustration. The calculations assume interest is charged monthly at APR &divide; 12, payments are made on time, and no new charges are added; your lender’s figures may differ. These pages describe what the math shows and are not financial advice.</p>`;
 const FOUNDER = `<aside class="founder"><div class="av" aria-hidden="true">K</div><div><h2>Why I built this</h2><p>I’m Kevin. About a year ago I sat down with my own credit card balances and couldn’t get a straight answer to one question: when does this actually end? Most tools I found wanted an account or a bank login. So I built the one I wanted &mdash; the same math running on this page &mdash; and I use it on my own debt every month.</p><p class="sig">&mdash; Kevin, founder of DebtFree Dashboard</p></div></aside>`;
 function CTA(loc = 'calculator') {
-  return `<section class="cta"><div><h2>A calculator is a snapshot. Your plan keeps moving.</h2><p>The free dashboard keeps your debt-free date current as you pay &mdash; and it picks up right where this page leaves off.</p><a href="/app/dashboard.html" class="btn-primary" data-handoff>Open the free dashboard &rarr;</a><p class="fine">Your numbers go from this page into the dashboard on this device. Nothing is sent to a server.</p>${PLAY_BADGE(loc)}</div><ul>
+  return `<section class="cta"><div><h2>A calculator is a snapshot. Your plan keeps moving.</h2><p>The free dashboard keeps your debt-free date current as you pay &mdash; and it picks up right where this page leaves off.</p><a href="/app/dashboard.html" class="btn-primary" data-handoff>Open the free dashboard &rarr;</a><p class="fine">Your numbers go from this page into the dashboard on this device. Nothing is sent to a server.</p>${STORE_BADGES(loc)}</div><ul>
 <li>Your debt-free date updates every time you log a payment</li>
 <li>Snowball, Avalanche, your own order &mdash; plus Optimized, which finds the cheapest order</li>
 <li>0% promo rates that switch automatically when they end</li>

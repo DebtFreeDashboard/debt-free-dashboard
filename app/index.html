@@ -237,6 +237,8 @@
 
   <!-- iOS -->
   <div class="step-panel active" id="panel-ios">
+    <!-- 2026-12-24: the App Store app is the easiest install on iPhone. Hidden inside the Play app. -->
+    <a class="appstore-badge" id="install-appstore-badge" href="https://apps.apple.com/us/app/debtfree-debt-payoff-tracker/id6846223454" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;margin-bottom:16px;"><img src="/assets/badges/app-store-badge.svg" alt="Download on the App Store" width="144" height="48" style="display:block"><span style="font-size:0.85rem;line-height:1.4;opacity:0.8;">Easiest on iPhone: get DebtFree from the App Store (US). On iPad, or to use it from Safari:</span></a>
     <div class="step">
       <div class="step-num">01</div>
       <div class="step-text">Tap the <strong>Open Dashboard</strong> button below to open it in Safari</div>
@@ -341,6 +343,8 @@ try {
   if (sessionStorage.getItem('debtfree_play') === '1') {
     var _pb = document.getElementById('install-play-badge');
     if (_pb) _pb.style.display = 'none';
+    var _ab = document.getElementById('install-appstore-badge');
+    if (_ab) _ab.style.display = 'none';
   }
 } catch (e) {}
 
@@ -369,6 +373,15 @@ try {
     var badge = document.getElementById('install-play-badge');
     if (badge) badge.addEventListener('click', function () {
       gtag('event', 'play_badge_click', {
+        event_category: 'acquisition',
+        location: 'install_page',
+        page_path: location.pathname
+      });
+    });
+
+    var abadge = document.getElementById('install-appstore-badge');
+    if (abadge) abadge.addEventListener('click', function () {
+      gtag('event', 'appstore_badge_click', {
         event_category: 'acquisition',
         location: 'install_page',
         page_path: location.pathname

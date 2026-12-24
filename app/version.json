@@ -1,8 +1,9 @@
 {
-  "version": "1.85.3",
-  "releaseDate": "2026-12-18",
-  "releaseName": "Messages wait their turn",
+  "version": "1.86.0",
+  "releaseDate": "2026-12-24",
+  "releaseName": "Now on iPhone",
   "notes": [
-    "When a lump sum split updates at the same moment another message is on screen (like an autopay Undo), it now waits its turn instead of replacing that message."
+    "DebtFree now has an iPhone app in the App Store (US). It's free to use, and your debts still stay on your phone. A few of the newest features here will reach it in its next update.",
+    "Using DebtFree in Safari or from your Home Screen? You can keep doing that. To move your debts to the App Store app, tap Export Backup in Settings here, then Import Backup in Settings there."
   ]
 }
