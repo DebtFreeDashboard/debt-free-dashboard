@@ -87,6 +87,9 @@ const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
   ok(/How often are you paid/.test(v.html) && v.chips.join('|') === 'Weekly|Every 2 weeks|Twice a month|Monthly', 'Paychecks with no schedule asks the one question', v.chips);
   ok(v.on === 'true' && v.ev.join() === 'pay', 'the switch shows Paychecks pressed and sends tm_view pay');
   await p.click('#upcoming-body .pay-chips button:has-text("Every 2 weeks")');
+  v = await p.evaluate(() => ({ s: paySchedule, line: document.getElementById('pay-draft-line').textContent }));
+  ok(v.s === null && /Upcoming paydays: Fri, Dec 18 · Fri, Jan 1 · Fri, Jan 15/.test(v.line), 'a choice shows its paydays and saves nothing yet', v);
+  await p.click('#pay-save');
   await p.waitForTimeout(200);
   v = await p.evaluate(() => ({ s: paySchedule, ls: localStorage.getItem('debtfree_pay'), ev: window.__events.filter(e => e[0] === 'pay_set').map(e => e[1]) }));
   ok(v.s && v.s.freq === 'biweekly' && v.s.anchor === '2026-12-18' && JSON.parse(v.ls).anchor === '2026-12-18', 'Every 2 weeks starts from the next Friday (Dec 18) and is stored', v.s);
@@ -97,7 +100,8 @@ const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
   const model = () => p.evaluate(() => {
     const mm = tmPaychecks(), sp = stillPlannedThisMonth(true);
     return { wins: mm.pays.map(w => ({ d: w.date.getDate() + '/' + (w.date.getMonth() + 1), cur: w.current, past: w.past, total: Math.round(w.total * 100) / 100,
-      items: w.items.map(it => [it.name, it.status, Math.round(it.amount * 100) / 100, it.open]) })), inMonth: mm.inMonth, any: mm.anyTime.map(r => [r.name, r.amount]),
+      now: Math.round(w.items.filter(it => it.open && !it.delta).reduce((t, it) => t + it.amount, 0) * 100) / 100,   // this month's part (v1.87.0: a paycheck can run into the next)
+      items: w.items.filter(it => !it.delta).map(it => [it.name, it.status, Math.round(it.amount * 100) / 100, it.open]) })), inMonth: mm.inMonth, any: mm.anyTime.map(r => [r.name, r.amount]),
       spTotal: sp ? Math.round(sp.total * 100) / 100 : 0, sp: sp ? sp.rows.map(r => [r.name, Math.round(r.amount * 100) / 100]) : [] };
   });
   let md = await model();
@@ -105,7 +109,7 @@ const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
   ok(md.wins[1].cur && !md.wins[2].cur && md.wins[0].past, 'Dec 16 is in the Dec 4 paycheck; Nov 20 is past');
   ok(md.wins[0].items.map(i => i[0]).join() === 'Visa' && md.wins[1].items.length === 0 && md.wins[2].items.map(i => i[0]).join() === 'Car loan,Store <b>card</b>',
      'Visa (3rd) after Nov 20; Car loan (18th) and Store card (25th) after Dec 18', md.wins.map(w => w.items.map(i => i[0])));
-  const sumW = Math.round((md.wins.reduce((t, w) => t + w.total, 0) + md.any.reduce((t, r) => t + r[1], 0)) * 100) / 100;
+  const sumW = Math.round((md.wins.reduce((t, w) => t + w.now, 0) + md.any.reduce((t, r) => t + r[1], 0)) * 100) / 100;
   ok(Math.abs(sumW - md.spTotal) < 0.02, 'paychecks add up to exactly what This Month still plans ($' + md.spTotal + ')', [sumW, md.spTotal, md.sp, md.wins]);
   const visaPlan = md.sp.find(r => r[0] === 'Visa');
   ok(visaPlan && Math.abs(md.wins[0].items[0][2] - visaPlan[1]) < 0.02, 'Visa carries the plan’s extra on its due day (avalanche target)', [md.wins[0].items[0], visaPlan]);
@@ -121,7 +125,7 @@ const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
     payments.push({ id: 900, debtId: 1, debtName: 'Visa', amount: r.amount, date: '2026-12-02', note: '' }); debts[0].balance -= r.amount; save(); render(); });
   md = await model();
   ok(md.wins[0].items[0][1] === 'done' && md.wins[0].total === 0, 'Visa paid in full: marked logged, its paycheck has nothing left', md.wins[0]);
-  const sum2 = Math.round((md.wins.reduce((t, w) => t + w.total, 0) + md.any.reduce((t, r) => t + r[1], 0)) * 100) / 100;
+  const sum2 = Math.round((md.wins.reduce((t, w) => t + w.now, 0) + md.any.reduce((t, r) => t + r[1], 0)) * 100) / 100;
   ok(Math.abs(sum2 - md.spTotal) < 0.02, 'still adds up after logging', [sum2, md.spTotal]);
 
   console.log('Twice a month, 15th and last day');
@@ -145,19 +149,45 @@ const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
   const car = v.find(r => r[0] === 'Car loan');
   ok(car && !car[1] && /autopay/.test(car[2]), 'autopay debt: labelled autopay, no Log button', car);
   ok(all.some(i => i[0] === 'Phone'), 'Premium bills show in their paycheck', all.map(i => i[0]));
-  const sum3 = Math.round((md.wins.reduce((t, w) => t + w.total, 0) + md.any.reduce((t, r) => t + r[1], 0)) * 100) / 100;
+  const sum3 = Math.round((md.wins.reduce((t, w) => t + w.now, 0) + md.any.reduce((t, r) => t + r[1], 0)) * 100) / 100;
   const billT = all.filter(i => i[0] === 'Phone' && i[3]).reduce((t, i) => t + i[2], 0);
   ok(Math.abs(sum3 - billT - md.spTotal) < 0.02, 'debts add up to This Month’s plan, bills on top', [sum3, billT, md.spTotal]);
   ok(errs.length === 0, 'no page errors', errs);
 
   console.log('Change and remove');
   await p.click('.pay-foot button:has-text("Change")');
-  v = await p.evaluate(() => ({ chips: document.querySelectorAll('#upcoming-body .pay-chips button.on').length, rm: !!document.querySelector('.pay-foot button:nth-child(2)') }));
-  ok(v.chips === 1 && v.rm, 'Change shows the question with the current answer, Cancel and Remove');
+  v = await p.evaluate(() => ({ chips: document.querySelectorAll('#upcoming-body .pay-chips button.on').length, rm: !!document.querySelector('.pay-foot button'), save: !!document.getElementById('pay-save') }));
+  ok(v.chips === 1 && v.rm && v.save, 'Change shows the question with the current answer, Save, Cancel and Remove');
   await p.click('.pay-foot button:has-text("Remove pay schedule")');
   v = await p.evaluate(() => ({ s: paySchedule, ls: localStorage.getItem('debtfree_pay'), ev: window.__events.filter(e => e[0] === 'pay_clear').length }));
   ok(v.s === null && v.ls === null && v.ev === 1, 'Remove clears it everywhere and sends pay_clear');
   await ctx.close();
+
+  console.log('Changing the schedule: Save, Cancel, and where the page lands');
+  for (const tz of [{ width: 400, height: 860 }, { width: 1200, height: 700 }]) {
+    ({ ctx, p, errs } = await open(b, { vp: tz, ls: { debtfree_pay: JSON.stringify({ freq: 'biweekly', anchor: '2026-12-04' }), debtfree_tm_view: 'pay' } }));
+    const st = () => p.evaluate(() => { const f = document.querySelector('.pay-setup'), h = document.querySelector('header').getBoundingClientRect(), r = f && f.getBoundingClientRect(), sv = document.getElementById('pay-save');
+      return { y: Math.round(window.pageYOffset), top: r && Math.round(r.top), hdr: Math.round(h.bottom), vh: innerHeight, dis: sv && sv.disabled, ls: localStorage.getItem('debtfree_pay'), date: (document.getElementById('pay-date-view') || {}).value,
+        saveB: sv && Math.round(sv.getBoundingClientRect().bottom), line: (document.getElementById('pay-draft-line') || {}).textContent }; });
+    await p.evaluate(() => document.querySelector('.pay-foot button').scrollIntoView({ block: 'center' }));
+    const y0 = (await st()).y; await p.click('.pay-foot button:has-text("Change")'); v = await st();
+    ok(v.top >= v.hdr && v.top < v.hdr + 60 && v.saveB < v.vh, tz.width + 'px: Change lands on the form, Save in view', v);
+    await p.fill('#pay-date-view', '2026-12-25'); v = await st();
+    ok(/2026-12-04/.test(v.ls) && /Fri, Dec 25 · Fri, Jan 8 · Fri, Jan 22/.test(v.line) && v.date === '2026-12-25', 'a new date is only a draft', v);
+    await p.evaluate(() => render()); ok((await st()).date === '2026-12-25', 'and survives a redraw');
+    await p.click('.pay-acts button:has-text("Cancel")'); v = await st();
+    ok(/2026-12-04/.test(v.ls) && v.top === null && Math.abs(v.y - y0) < 3, 'Cancel keeps the old schedule and goes back to where Change was', [v, y0]);
+    await p.click('.pay-foot button:has-text("Change")'); await p.fill('#pay-date-view', ''); ok((await st()).dis === true, 'no date: Save is off');
+    await p.fill('#pay-date-view', '2026-12-25'); await p.click('#pay-save'); v = await st();
+    ok(/2026-12-25/.test(v.ls) && v.top === null, 'Save stores it and closes the form', v);
+    ok(await p.evaluate(() => /saved/.test(document.getElementById('toast-root').textContent) && (g => g >= 0 && g < 60)(document.getElementById('upcoming-card').getBoundingClientRect().top - document.querySelector('header').getBoundingClientRect().bottom)), 'says so, with the top of the card in view');
+    await p.click('.pay-foot button:has-text("Change")'); await p.click('.pay-chips button:has-text("Twice a month")'); ok((await st()).dis === true, 'twice a month waits for the days');
+    await p.click('.pay-seg button:has-text("15th & last")'); await p.click('#pay-save'); ok(/"days":\[15,31\]/.test((await st()).ls), 'then saves');
+    await p.evaluate(() => setPaySchedule({ freq: 'monthly', anchor: '2026-10-31' }, 'view')); await p.clock.setFixedTime(new Date(2027, 1, 3, 10));
+    await p.evaluate(() => payChange()); v = await st(); await p.click('#pay-save');
+    ok(v.date === '2027-02-28' && /2026-10-31/.test((await st()).ls), 'monthly on the 31st, saved untouched in February, is still the 31st', v);
+    ok(errs.length === 0, 'no page errors', errs); await ctx.close();
+  }
 
   console.log('Setup step 2');
   ({ ctx, p, errs } = await open(b, { ls: { debtfree_extra: '0' } }));

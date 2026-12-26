@@ -1,9 +1,13 @@
 {
-  "version": "1.86.0",
-  "releaseDate": "2026-12-24",
-  "releaseName": "Now on iPhone",
+  "version": "1.87.0",
+  "releaseDate": "2026-12-26",
+  "releaseName": "Look back, look ahead",
   "notes": [
-    "DebtFree now has an iPhone app in the App Store (US). It's free to use, and your debts still stay on your phone. A few of the newest features here will reach it in its next update.",
-    "Using DebtFree in Safari or from your Home Screen? You can keep doing that. To move your debts to the App Store app, tap Export Backup in Settings here, then Import Backup in Settings there."
+    "New: last month and next month. Use the arrows in Calendar and Paychecks (in This Month on Home) to look back at what you logged or ahead at what your plan sends next month.",
+    "Changing your pay schedule now has a Save button and shows your upcoming paydays before you save. Tapping Change takes you straight to the form.",
+    "Paychecks now shows everything each paycheck has to last for. The last paycheck of a month used to stop at the end of the month and leave out payments due early the next one, so it could look like more was left over than there was.",
+    "In months with an extra payday, Paychecks explains why the per-paycheck average adds up to more than one month of your plan.",
+    "Debts paid twice a month show half on each day in Calendar and Paychecks. The second day used to show the full minimum.",
+    "Planned lump sums now show on their own date in Calendar and Paychecks."
   ]
 }

@@ -468,6 +468,28 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
 
+- **2026-12-26** — v1.87.0 "Look back, look ahead" (Kevin: what happens in a
+  3-paycheck month, and can he see last / next month). Paychecks stopped at
+  month end, so the last window (Jan 29 to Feb 11, say) left out what was due
+  Feb 1-11. Now a paycheck holds everything from its payday to the day before
+  the next, across months, and reads the same from either month
+  (`tmPaychecks(off)`). `tmMonthItems(delta)` is the one list behind it and
+  the other-month calendar: past = logged payments by date, 0 =
+  `tmCalendarItems()` + `stillPlannedThisMonth()`, future =
+  `getPlanSim().monthlyData[delta].amort` (debts outside the plan through
+  `simulate()` alone at their minimum). Lump sums sit on their own date; a
+  payment scheduled after the due day no longer counts twice; bills aren't in
+  last month (only `paidThrough` is kept). Arrows `#tm-nav`, last / this / next
+  only, never on List; other months have no Log button because a log lands in
+  this month. Same sweep found split-day debts asking for 1.5x the minimum in
+  `tmCalendarItems()` (half, then the whole); each day now carries its half
+  (this also corrects `DFNative` snapshot `next`). Pay schedule form in the
+  view is a draft (`_payDraftStart`, `_payDraft`, `paySave`): Save / Cancel,
+  shows the next three paydays, `payChange()` scrolls to the form; setup step 2
+  still saves as you tap. No new events. Weekend paydays still not moved.
+  Tests: `tools/test-pay-months.js` (54 schedules x 75 days x 3 months x 4
+  cases), `test-paychecks.js`.
+
 - **2026-12-24** — v1.86.0 "Now on iPhone". The App Store app is live. App
   Store badge (`assets/badges/app-store-badge.svg`, Apple's artwork, unaltered)
   beside the Play badge on the homepage, calculators, compare and Spanish

@@ -40,6 +40,7 @@ function world(ua, demo) {
     // v1.65.0 — This Month reads these
     currentMonthKey: () => '2026-11', _monthKey: s => String(s || '').slice(0, 7), monthKeyOf: () => '2026-11',
     sanitizeDueDay: v => (v >= 1 && v <= 31 ? v : null), splitDueDays: () => null, fmt: n => '$' + n,
+    tmMonthOff: () => 0, _tmNavRender: () => {},   // v1.87.0 — month arrows
     DUE_SOON_DAYS: 7, localDateStr: () => '2026-11-13', dueRowLabel: () => '', dueDayLabel: () => ''
   };
   vm.createContext(ctx);
