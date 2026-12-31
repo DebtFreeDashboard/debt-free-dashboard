@@ -264,6 +264,7 @@ Besides page views, the site sends:
 | `range_open` | The app's Freedom Date tile (v1.83.0) | "Very likely by …" tapped, explanation opened. No values |
 | `stmt_open`, `stmt_saved` | The app (v1.83.0) | Update from a statement opened (`via`: `plus`, `row`, `share`); changes saved (`fields` = how many, `balance` yes/no). Counts only, never values. The reader also sends `scan_done` / `scan_error` |
 | `text_size`, `explain_open` | The app (v1.84.0) | Text size changed in Settings (`size`: `md`, `lg`, `xl`); a ? explanation opened (`what`: `total`, `interest`, `freedom`, `saved`) |
+| `view_set` | The app (v1.89.0) | Simple or Detailed picked (`view`; `via`: `settings`, `home`, `plan`, `note`). `tab_view` gains `view`; `tm_log` gains `via: simple` and `simple_ahead`; `teaser_click` gains `placement: simple` |
 | `native_log` | The iPhone app (v1.84.1, `DFNative`) | A payment logged from Siri / Shortcuts (`via`: `siri`, `siri_batch` or what the native side passes; `status`, `rows`). No amounts |
 | `ios_offer_code_redeemed` | The iPhone app, 1.2 and later (sent by `ios-native.js` through `trackShare`) | Premium came from an App Store offer code. Once per device; no amounts or ids. A redemption is not a sale, and purchases don't send it |
 | `es_interest` | Spanish pages | Someone tapped "Sí, la quiero en español" (wants the app in Spanish). Once per browser; `location` is `home` or the calculator slug. The Spanish pages' `calc_used`, `calc_handoff` and `arrive_from_*` carry `lang: es` and `calc_page`/`landed_on` starting `es-` / `es/` |
@@ -510,6 +511,25 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2026-12-31 (evening)** — v1.89.0 "Simple or Detailed" (on branch
+  `simple-view`; only the dev build is on `main` until Kevin approves). Kevin's
+  wife, family and coworkers: powerful, but overwhelming right after setup.
+  Simple is a second face on the same app: Home (`#sv-home`: Freedom Date,
+  one month, one-line debts) and Plan (`#sv-plan`: extra, strategy, payoff
+  order, Ask). `html.view-simple` hides the Detailed cards; it is set before
+  first paint. No math of its own: `getPlanSim()`, `tmMonthItems()`,
+  `logPaymentCore()`, `toggleBillPaid()`. Who starts where (`debtfree_view`):
+  no saved debts or payments = Simple, otherwise Detailed plus a one-time note
+  (`#sv-note`, `debtfree_view_note`). Backups carry `view`; a device's own pick
+  (`debtfree_view_set`) wins, and a backup without it opens Detailed. Not in
+  the backup hash. `svMonthRows(delta)` splits a month into to do / autopay /
+  paid; once this month is fully logged Simple opens on next month
+  (`svBaseMonth`), where Log asks whether the payment counts for that month
+  (scheduled on its due day) or was paid today. Detailed is unchanged (Kevin).
+  Links to a card Simple lacks open Detailed with a "Back to Simple" strip
+  (`svReveal`, `svPeek`); any new `expandCollapse(key)` target needs a thought
+  there. iPhone: `DFNative.open` handled. Test: `tools/test-simple-view.js`.
 
 - **2026-12-31 (morning)** — Rules only, no release. Kevin created the private
   repo `DebtFreeDashboard/debtfree-ios` so the laptop, K-Mac and cloud sessions
