@@ -91,6 +91,22 @@
     var _ts = localStorage.getItem('debtfree_text_size');
     if (_ts === 'lg' || _ts === 'xl') document.documentElement.setAttribute('data-text', _ts);
   } catch (e) {}
+  // v1.89.0 — Simple or Detailed, before the first paint. No stored choice:
+  // someone who already has data here stays on Detailed (and is told once that
+  // Simple exists); a new visitor starts in Simple. The answer is stored at
+  // once, so adding a first debt doesn't turn a new user into an existing one.
+  var DF_VIEW = 'simple';
+  try {
+    var _vw = localStorage.getItem('debtfree_view');
+    if (_vw !== 'simple' && _vw !== 'detailed') {
+      var _has = function (k) { var v = localStorage.getItem(k); return !!v && v !== '[]'; };
+      _vw = (_has('debtfree_debts') || _has('debtfree_payments')) ? 'detailed' : 'simple';
+      localStorage.setItem('debtfree_view', _vw);
+      if (_vw === 'detailed') localStorage.setItem('debtfree_view_note', 'due');
+    }
+    DF_VIEW = _vw;
+  } catch (e) {}
+  if (DF_VIEW === 'simple') document.documentElement.classList.add('view-simple');
   // v1.67.0 — app lock: hide the numbers before the first paint.
   try {
     var _al = JSON.parse(localStorage.getItem('debtfree_applock') || 'null');
@@ -619,6 +635,64 @@ html.bnav-pin, html.bnav-pin body { overscroll-behavior-y: none; }
   body:not(.is-demo) .fab-log { display:none !important; }
   .toast { bottom:calc(88px + env(safe-area-inset-bottom)); }
 }
+
+
+/* ══ v1.89.0 — SIMPLE VIEW ══
+   html.view-simple hides the Detailed cards and shows #sv-home / #sv-plan.
+   Taken off while a Detailed screen is open from Simple (svPeek). */
+#sv-home, #sv-plan, .sv-only, #sv-add-back { display:none; }
+html.view-simple .dv-only { display:none; }
+html.view-simple .sv-only { display:inline; }
+html.view-simple #sv-home, html.view-simple #sv-plan { display:block; max-width:560px; margin:0 auto; }
+html.view-simple #section-dashboard > *:not(#sv-home):not(#demo-banner):not(#orphan-card):not(#ios-app-ask):not(#age-note):not(#add-debt-card):not(#sv-add-back) { display:none !important; }
+html.view-simple #section-strategy > *:not(#sv-plan) { display:none !important; }
+html.view-simple #add-debt-card { display:none; max-width:560px; margin-left:auto; margin-right:auto; }
+html.view-simple.sv-add #add-debt-card, html.view-simple.sv-empty #add-debt-card { display:block; }
+html.view-simple.sv-add #sv-home, html.view-simple.sv-empty #sv-home { display:none; }
+html.view-simple.sv-add:not(.sv-empty) #sv-add-back:not([hidden]) { display:block; max-width:560px; margin:0 auto 10px; }
+html.view-simple .nav-tab[data-dv], html.view-simple .bnav-item[data-dv],
+html.view-simple #guide-btn, html.view-simple #ask-hdr-btn, html.view-simple #install-link,
+html.view-simple.sv-nobackup #drive-btn { display:none !important; }
+html.view-simple .bnav-plus { order:1; } html.view-simple .bnav-item[data-sec=strategy] { order:2; }
+.sv-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px; margin-bottom:14px; box-shadow:var(--shadow); }
+.sv-h { font-family:var(--font-display); font-size:1.12rem; font-weight:700; color:var(--text); margin:0; }
+.sv-m { font-size:0.88rem; color:var(--text-muted); line-height:1.45; }
+.sv-date { font-family:var(--font-display); font-size:clamp(2.3rem, 12vw, 3rem); font-weight:700; line-height:1.05; letter-spacing:-0.02em; color:var(--text); margin:2px 0 4px; }
+.sv-lnk { background:none; border:0; padding:6px 0; min-height:44px; font:inherit; font-size:0.95rem; font-weight:700; color:var(--text); cursor:pointer; text-decoration:underline; text-decoration-color:var(--hl); text-decoration-thickness:3px; text-underline-offset:4px; }
+.sv-lnk.sv-sub { min-height:32px; padding:2px 0; font-weight:400; }
+.sv-track { height:12px; border-radius:8px; background:var(--surface3); overflow:hidden; margin:14px 0 8px; }
+.sv-track i { display:block; height:100%; background:var(--hl); border-radius:8px; }
+.sv-sp { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+.sv-row { display:flex; align-items:center; gap:12px; width:100%; min-height:62px; padding:9px 0; border:0; border-top:1px solid var(--border); background:none; color:var(--text); font:inherit; text-align:left; }
+.sv-rows > .sv-row:first-child { border-top:0; }
+button.sv-row { cursor:pointer; }
+.sv-g { flex:1; min-width:0; overflow-wrap:anywhere; }
+.sv-g b, .sv-g .sv-m { display:block; }
+.sv-num { font-weight:700; white-space:nowrap; }
+.sv-act { flex:none; min-width:70px; min-height:44px; padding:0 14px; border:0; border-radius:12px; background:var(--hl); color:var(--on-hl); font:inherit; font-weight:700; cursor:pointer; }
+.sv-ok { flex:none; min-width:70px; text-align:center; font-weight:700; color:var(--good); }
+.sv-row.sv-done b, .sv-row.sv-done .sv-num { color:var(--text-muted); }
+.sv-mon { display:grid; grid-template-columns:44px 1fr 44px; align-items:center; text-align:center; margin-bottom:4px; }
+.sv-mon button { height:44px; border:0; border-radius:12px; background:var(--surface2); color:var(--text); font-size:1.5rem; line-height:1; cursor:pointer; }
+.sv-mon button[aria-disabled=true] { background:none; color:var(--text-dim); cursor:default; }
+.sv-step { display:grid; grid-template-columns:54px 1fr 54px; gap:10px; margin:12px 0 10px; }
+.sv-step button { height:54px; border:0; border-radius:12px; background:var(--surface2); color:var(--text); font-size:1.6rem; cursor:pointer; }
+.sv-amt { display:flex; align-items:center; justify-content:center; border:1px solid var(--border2); border-radius:12px; background:var(--bg); font-size:1.7rem; font-weight:700; color:var(--text); }
+.sv-amt input { width:5.2ch; min-width:0; border:0; background:none; color:inherit; font:inherit; padding:0; }
+.sv-amt input:focus { outline:none; } .sv-amt:focus-within { outline:3px solid var(--accent4); outline-offset:1px; }
+.sv-ans { background:var(--surface2); border-radius:12px; padding:14px; }
+.sv-ans strong { display:block; font-size:1.4rem; color:var(--text); }
+.sv-seg { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:4px; background:var(--surface2); border-radius:12px; padding:4px; margin:12px 0 8px; }
+.sv-seg button { min-height:46px; min-width:0; border:0; border-radius:9px; background:none; color:var(--text); font:inherit; font-size:0.92rem; font-weight:700; cursor:pointer; padding:0 2px; }
+.sv-seg button[aria-checked=true] { background:var(--hl); color:var(--on-hl); }
+html[data-text] .sv-seg.sv-strats { grid-auto-flow:row; }
+.sv-rank { flex:none; width:28px; height:28px; border-radius:50%; background:var(--surface2); display:grid; place-items:center; font-size:0.86rem; font-weight:700; }
+.sv-foot { text-align:center; margin-top:4px; }
+.sv-opt { display:block; width:100%; min-height:56px; margin-top:10px; padding:12px 14px; border:1px solid var(--border2); border-radius:12px; background:var(--surface2); color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+.sv-opt[aria-checked=true] { border:2px solid var(--hl); }
+.sv-opt b, .sv-opt span { display:block; }
+#sv-peek { display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap; padding:6px 14px; background:var(--surface2); border-bottom:1px solid var(--border); font-size:0.88rem; color:var(--text); }
+#sv-peek[hidden], #sv-note[hidden] { display:none; }
 
 /* v1.67.0 — app lock */
 #applock-screen { display:none; }
@@ -3570,13 +3644,15 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 
 <nav class="tab-nav">
   <div class="tab-nav-inner">
-    <button class="nav-tab active" onclick="showSection('dashboard')">Dashboard</button>
-    <button class="nav-tab" onclick="showSection('strategy')">Strategy</button>
-    <button class="nav-tab" onclick="showSection('whatif')">What If</button>
-    <button class="nav-tab" onclick="showSection('milestones')">Wins</button>
+    <button class="nav-tab active" onclick="showSection('dashboard')"><span class="dv-only">Dashboard</span><span class="sv-only">Home</span></button>
+    <button class="nav-tab" onclick="showSection('strategy')"><span class="dv-only">Strategy</span><span class="sv-only">Plan</span></button>
+    <button class="nav-tab" data-dv onclick="showSection('whatif')">What If</button>
+    <button class="nav-tab" data-dv onclick="showSection('milestones')">Wins</button>
     <button class="nav-tab" onclick="showSection('settings')">Settings</button>
   </div>
 </nav>
+<!-- v1.89.0 — a Detailed screen opened from Simple -->
+<div id="sv-peek" role="status" hidden><span>This screen is part of Detailed.</span><button type="button" class="sv-lnk" onclick="svPeek(false)">Back to Simple</button></div>
 </div><!-- /sticky-top -->
 
 <div class="app" role="main" id="main">
@@ -3628,6 +3704,21 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     <!-- v1.80.4 — payments or lump sums left over from deleted debts.
          Filled by renderOrphanCard(); a normal card in the page flow. -->
     <div class="card orphan-card" id="orphan-card" hidden role="region" aria-label="Entries for deleted debts"></div>
+
+    <!-- v1.89.0 — told once to people who were here before Simple existed -->
+    <div class="card po-offer" id="sv-note" hidden>
+      <button type="button" class="guide-hide" aria-label="Hide this" onclick="svNote('x')">&times;</button>
+      <div class="po-offer-flag">New</div>
+      <div class="po-offer-title">There&rsquo;s a Simple view now</div>
+      <div class="po-offer-why">Your debt-free date, this month&rsquo;s payments and your debts, and not much else. Same numbers, and nothing is removed. You can switch back any time in Settings.</div>
+      <div class="po-offer-actions">
+        <button type="button" class="btn btn-primary" onclick="svNote('try')">Try Simple</button>
+        <button type="button" class="btn btn-ghost" onclick="svNote('not_now')">Not now</button>
+      </div>
+    </div>
+    <!-- v1.89.0 — Simple view, Home. Filled by svRender(). -->
+    <div id="sv-home"></div>
+    <div id="sv-add-back" hidden><button type="button" class="sv-lnk" onclick="showSection('dashboard')">&lsaquo; Back to Home</button></div>
 
     <!-- v1.48.0 — the hero. Total Owed alone at the top, with Debt-Free
          Progress folded into the same card: the balance and the progress
@@ -4108,6 +4199,8 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 
   <!-- ══════════════════════ STRATEGY ══════════════════════ -->
   <div class="section" id="section-strategy">
+    <!-- v1.89.0 — Simple view, Plan. Filled by svRender(). -->
+    <div id="sv-plan"></div>
     <div class="page-title" role="heading" aria-level="2">Payoff Strategy</div>
     <div class="page-subtitle">Pick your method. See the full payoff order and timeline.</div>
 
@@ -4766,6 +4859,15 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
        the Dashboard as permanent clutter despite being touched about once. Moving
        them here keeps the Dashboard to the daily loop. -->
   <div class="section" id="section-settings">
+<!-- v1.89.0 — Simple or Detailed -->
+<div class="card" id="view-card">
+      <div class="card-title" role="heading" aria-level="2" id="view-label"><div class="dot"></div> View</div>
+      <div role="radiogroup" aria-labelledby="view-label">
+        <button type="button" class="sv-opt" role="radio" data-view="simple" onclick="setView('simple', 'settings')"><b>Simple</b><span class="sv-m">Your date, this month&rsquo;s payments and your debts.</span></button>
+        <button type="button" class="sv-opt" role="radio" data-view="detailed" onclick="setView('detailed', 'settings')"><b>Detailed</b><span class="sv-m">Every chart, planner and comparison.</span></button>
+      </div>
+      <p class="sv-m" style="margin-top:10px;">Same numbers either way. Switching never changes your data.</p>
+</div>
 <!-- v1.67.0 — app lock -->
 <div class="card" id="applock-card">
       <div class="card-title" role="heading" aria-level="2"><div class="dot"></div> App lock</div>
@@ -5239,12 +5341,22 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 <!-- v1.67.0 — bottom tab bar on phones (CSS shows it under 700px) -->
 <nav class="bnav" aria-label="Sections">
   <button type="button" class="bnav-item active" data-sec="dashboard" onclick="showSection('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Home</button>
-  <button type="button" class="bnav-item" data-sec="strategy" onclick="showSection('strategy')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>Strategy</button>
+  <button type="button" class="bnav-item" data-sec="strategy" onclick="showSection('strategy')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg><span class="dv-only">Strategy</span><span class="sv-only">Plan</span></button>
   <button type="button" class="bnav-plus" onclick="bnavPlus()" aria-label="Log a payment or add a debt">+</button>
-  <button type="button" class="bnav-item" data-sec="whatif" onclick="showSection('whatif')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10"/><circle cx="16" cy="6" r="2"/><path d="M4 12h4"/><path d="M12 12h8"/><circle cx="10" cy="12" r="2"/><path d="M4 18h12"/><circle cx="18" cy="18" r="2"/></svg>What If</button>
-  <button type="button" class="bnav-item" data-sec="milestones" onclick="showSection('milestones')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg>Wins</button>
+  <button type="button" class="bnav-item" data-dv data-sec="whatif" onclick="showSection('whatif')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10"/><circle cx="16" cy="6" r="2"/><path d="M4 12h4"/><path d="M12 12h8"/><circle cx="10" cy="12" r="2"/><path d="M4 18h12"/><circle cx="18" cy="18" r="2"/></svg>What If</button>
+  <button type="button" class="bnav-item" data-dv data-sec="milestones" onclick="showSection('milestones')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg>Wins</button>
 </nav>
 
+<!-- v1.89.0 — Simple view: one debt, or when a payment for next month counts -->
+<div id="sv-sheet" class="modal-overlay hidden" onclick="svClose(event)">
+  <div class="modal" style="max-width:460px;" role="dialog" aria-modal="true" aria-labelledby="sv-sheet-title" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title" id="sv-sheet-title"></div>
+      <button class="modal-close" aria-label="Close" onclick="svClose()">&times;</button>
+    </div>
+    <div id="sv-sheet-body"></div>
+  </div>
+</div>
 <!-- v1.51.0 — What's next? -->
 <div id="guide-modal" class="modal-overlay hidden" onclick="closeGuide(event)" role="dialog" aria-modal="true" aria-label="What&rsquo;s next?">
   <div class="modal" style="max-width:460px;">
@@ -5325,7 +5437,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.88.1';
+const APP_VERSION = '1.89.0';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5333,6 +5445,17 @@ const APP_VERSION = '1.88.1';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.89.0',
+    date: 'December 31, 2026',
+    name: 'Simple or Detailed',
+    whatsNew: [
+      "New: a Simple view. Home shows your Freedom Date, this month's payments and your debts, one line each. Plan has your monthly extra, your strategy and the payoff order.",
+      "Payments on autopay fold into one line, and once this month is all logged, Simple moves on to next month.",
+      "Choose Simple or Detailed at the top of Settings. The numbers are the same in both, and switching never changes your data. If you already use the app, nothing changes until you switch."
+    ],
+    fixes: []
+  },
   {
     version: '1.88.1',
     date: 'December 31, 2026',
@@ -7917,6 +8040,11 @@ function localDateStr(d) {
 // every hardcoded showSection('dashboard') that assumed the old layout.
 function goToBudget() {
   showSection('strategy');
+  if (svOn()) {   // v1.89.0
+    var se = document.getElementById('sv-extra');
+    if (se) setTimeout(function () { try { se.focus(); se.select(); } catch (e) {} }, 140);
+    return;
+  }
   if (typeof expandCollapse === 'function') expandCollapse('budget', false);
   setTimeout(function() {
     const el = document.getElementById('extra-payment');
@@ -7940,6 +8068,9 @@ function showSection(id) {
   // v1.28.1 — a tab change resets scroll context, so bring the FAB back rather
   // than leaving it retracted from the previous section's scroll direction.
   if (typeof window.showFab === 'function') window.showFab();
+  document.documentElement.classList.remove('sv-add');   // v1.89.0
+  if (svOn() && (id === 'whatif' || id === 'milestones')) svPeek(true);
+  if (id === 'strategy') svPlanOpened();
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
   document.getElementById('section-' + id).classList.add('active');
@@ -7963,7 +8094,7 @@ function showSection(id) {
   if (id === 'whatif' && typeof renderTransfer === 'function') renderTransfer();
   // v1.50.0 — which tabs get used. GA could not answer a single placement
   // question before this. Tab name only; nothing from the user's data.
-  if (typeof trackShare === 'function') trackShare('tab_view', { _category: 'navigation', tab: id });
+  if (typeof trackShare === 'function') trackShare('tab_view', { _category: 'navigation', tab: id, view: svOn() ? 'simple' : 'detailed' });
   // v1.64.0 — the same, while the example is on screen, as its own event so
   // the report can count it without a custom dimension.
   if (_demoMode && typeof trackShare === 'function') trackShare('demo_tab_view', { _category: 'activation', tab: id });
@@ -8628,7 +8759,7 @@ function guideOptional() {
 
 function guideToUpcoming() {
   showSection('dashboard');
-  var c = document.getElementById('upcoming-card');
+  var c = document.getElementById(svOn() ? 'sv-month' : 'upcoming-card');
   if (c) setTimeout(function () { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120);
 }
 function guideToCard(tab, key, id) {
@@ -12923,6 +13054,7 @@ function expandCollapse(key, persist) {
   const card = document.querySelector('[data-collapse="' + key + '"]');
   if (!card) return;
   card.classList.remove('card-collapsed');
+  svReveal(key);   // v1.89.0 — a card Simple hides
   // Navigational expands (e.g. the FAB jumping to Add Debt) should NOT write a
   // lasting preference — only explicit header taps do. Otherwise one FAB tap
   // would pin the Add Debt card open forever, defeating the dynamic default.
@@ -15335,6 +15467,7 @@ function render() {
   renderPremiumOffer();      // v1.76.0 — Play app only
   renderIosAsk();            // v1.86.0 — iPhone web app only: App Store card
   renderAgeNote();           // v1.80.0 — Play app, under-18 account only
+  try { svRender(); } catch (e) { console.error('Simple view:', e); }   // v1.89.0
   // Keep What If in sync — only update if sliders are at zero to avoid disrupting active scenario
   const wiExtra = document.getElementById('wi-extra');
   const wiLump  = document.getElementById('wi-lump');
@@ -18166,6 +18299,7 @@ function renderRange() {
     _range.key = key; _range.out = _rangeFinish(st); _range.job = null;
     var e2 = document.getElementById('stat-range');
     if (e2) _rangeShow(e2, _range.out);
+    try { svRange(); } catch (e) {}   // v1.89.0
     try { writeSnapshot(); } catch (e) {}
   };
   setTimeout(tick, 30);
@@ -18195,6 +18329,376 @@ function _rangeShow(el, r) {
 // a main landmark, a polite live region for toasts, focus rings, reduced
 // motion, and contrast on every text colour.
 // ══════════════════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════════════
+// v1.89.0 — SIMPLE VIEW
+//
+// A second face on the same app: two tabs (Home, Plan), no charts. It owns no
+// math and no data. Dates and interest come from getPlanSim(), the month from
+// tmMonthItems(), and logging goes through logPaymentCore() / toggleBillPaid(),
+// so it cannot disagree with Detailed.
+//
+// svView   what the person chose ('simple' | 'detailed', localStorage).
+// svOn()   whether Simple is on screen now. False in Detailed and while a
+//          Detailed screen is open from Simple (svPeek), which happens when a
+//          link leads to a card Simple doesn't have.
+// ══════════════════════════════════════════════════════════════════════
+var LS_VIEW = 'debtfree_view', LS_VIEW_SET = 'debtfree_view_set', LS_VIEW_NOTE = 'debtfree_view_note';
+var svView = DF_VIEW, _svPeeking = false;
+var _svMonth = { step: 0, ym: '' }, _svAuto = false, _svRows = [], _svRef = null, _svBack = null, _svTimer = null;
+var SV_STRATS = { optimized: ['Optimized', 'Weighs balances, rates and when each 0% offer ends'], avalanche: ['Avalanche', 'Highest rate first'],
+                  snowball: ['Snowball', 'Smallest balance first'], hybrid: ['My order', 'The order you set in Detailed'] };
+function svOn() { return svView === 'simple' && !_svPeeking; }
+function _svApply() {
+  document.documentElement.classList.toggle('view-simple', svOn());
+  var p = document.getElementById('sv-peek');
+  if (p) p.hidden = !_svPeeking;
+  renderViewSetting();
+}
+function renderViewSetting() {
+  document.querySelectorAll('#view-card [data-view]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-view') === svView)); });
+}
+function _svStore(v) {
+  svView = v; _svPeeking = false;
+  try { localStorage.setItem(LS_VIEW, v); } catch (e) {}
+}
+// The person's own choice. Only this is remembered over what a backup says.
+function setView(v, via) {
+  v = v === 'simple' ? 'simple' : 'detailed';
+  var changed = v !== svView || _svPeeking;
+  _svStore(v);
+  try { localStorage.setItem(LS_VIEW_SET, '1'); localStorage.setItem(LS_VIEW_NOTE, 'done'); } catch (e) {}
+  _svApply();
+  if (!changed) return;
+  trackShare('view_set', { _category: 'engagement', view: v, via: via || 'settings' });
+  render();
+  if (via !== 'settings') { showSection('dashboard'); window.scrollTo(0, 0); }
+  _infoToast(v === 'simple' ? 'Simple view. Detailed is in Settings.' : 'Detailed view. Simple is in Settings.');
+}
+// A restored backup or a sync. A choice made on this device stands; a backup
+// from before views existed came from the Detailed app.
+function svFromBackup(v) {
+  try { if (localStorage.getItem(LS_VIEW_SET) === '1') return; } catch (e) {}
+  v = (v === 'simple' || v === 'detailed') ? v : 'detailed';
+  if (v === svView) return;
+  _svStore(v); _svApply();
+  if (v === 'detailed') { try { if (!localStorage.getItem(LS_VIEW_NOTE)) localStorage.setItem(LS_VIEW_NOTE, 'due'); } catch (e) {} }
+}
+function svPeek(on) {
+  if (svView !== 'simple' || on === _svPeeking) return;
+  _svPeeking = on;
+  _svApply();
+  render();   // the chart can only be measured once its card shows
+  if (!on) { showSection('dashboard'); window.scrollTo(0, 0); }
+}
+// expandCollapse() was asked for this card.
+function svReveal(key) {
+  if (!svOn()) return;
+  if (key === 'adddebt') { document.documentElement.classList.add('sv-add'); _svAddBack(); return; }
+  if (key === 'backup' || key === 'budget' || key === 'picker' || key === 'compare' || key === 'order') return;   // on Settings or Plan
+  svPeek(true);
+}
+function _svAddBack() {
+  var b = document.getElementById('sv-add-back');
+  if (b) b.hidden = _inFirstSetup() || _addSessionStartCount !== null;
+}
+function svNote(via) {
+  if (via === 'try') { setView('simple', 'note'); return; }
+  try { localStorage.setItem(LS_VIEW_NOTE, 'done'); } catch (e) {}
+  var n = document.getElementById('sv-note'); if (n) n.hidden = true;
+}
+
+// ── The month ─────────────────────────────────────────────────────────
+// Splits a month's items into what is the person's to do, what autopay does,
+// and what is already logged. delta: 0 this month, 1+ ahead.
+function svMonthRows(delta) {
+  var r = tmMonthItems(delta), all = r.items.concat(r.anyTime.filter(function (x) { return r.items.indexOf(x) === -1; }));
+  var now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var ym = _tmYm(delta), todo = [], auto = [], paid = [], open = {};
+  var got = {};
+  if (delta === 0) (payments || []).forEach(function (p) {
+    if (p && !p.pending && _monthKey(p.date) === ym) got[p.debtId] = (got[p.debtId] || 0) + (parseFloat(p.amount) || 0);
+  });
+  all.forEach(function (it) {
+    if (it.status === 'covered' || it.status === 'skipped') return;
+    var row = { kind: it.kind, id: it.id, name: it.name, date: it.date, amount: it.amount, ym: ym, delta: delta };
+    if (it.kind === 'bill') {
+      var b = (bills || []).find(function (x) { return x.id === it.id; });
+      // A bill nobody marks by hand isn't chased once its day has gone by.
+      if (it.status !== 'done' && delta === 0 && it.date < today && !billIsTracked(b)) return;
+      row.state = it.status === 'done' ? 'paid' : 'open';
+      (row.state === 'paid' ? paid : todo).push(row);
+      return;
+    }
+    if (it.kind === 'scheduled') { row.state = 'sched'; todo.push(row); return; }
+    if (it.status === 'done') return;                     // counted from the log below
+    if (it.amount < 0.01) return;
+    var d = (debts || []).find(function (x) { return x.id === it.id; });
+    var iso = it.date ? localDateStr(it.date) : null;
+    if (it.kind === 'debt' && it.autopay && d && it.date >= today && !(d.autopaySince && d.autopaySince > iso)) {
+      // The amount that will leave the account, which can be more than the plan
+      // asked for (a fixed autopay amount); `plan` is the plan's share of it.
+      var real = autopayAmountFor(d) * (splitDueDays(d) ? 0.5 : 1), ap = Math.min(it.amount, real);
+      auto.push(Object.assign({}, row, { amount: real, plan: ap, state: 'auto' }));
+      open[it.id] = true;
+      if (it.amount - ap < 1) return;
+      row.amount = it.amount - ap; row.onTop = true;
+    }
+    row.state = 'open';
+    row.rest = it.kind === 'plan' && got[it.id] > 0;
+    open[it.id] = true;
+    todo.push(row);
+  });
+  Object.keys(got).forEach(function (id) {
+    if (open[id] || got[id] < 0.01) return;
+    var d = (debts || []).find(function (x) { return String(x.id) === id; });
+    if (d) paid.push({ kind: 'debt', id: d.id, name: d.name, date: d.dueDay ? dueDateIn(now.getFullYear(), now.getMonth(), sanitizeDueDay(d.dueDay)) : null, amount: got[id], ym: ym, delta: 0, state: 'paid', cleared: d.balance <= 0 });
+  });
+  var byDate = function (a, b) { return (a.date ? a.date.getTime() : Infinity) - (b.date ? b.date.getTime() : Infinity) || 0; };
+  return { todo: todo.concat(paid).sort(byDate), auto: auto.sort(byDate),
+           left: todo.filter(function (x) { return x.state === 'open'; }).length + auto.length,
+           logged: Object.keys(got).length + paid.filter(function (x) { return x.kind === 'bill'; }).length };
+}
+// Simple opens on the month that still has something in it: once this one is
+// fully logged, that is next month. Detailed always opens on this one.
+function svBaseMonth(now0) { return !now0.left && now0.logged > 0 && _activePlanDebts().length ? 1 : 0; }
+function svStep(n) {
+  var to = Math.max(-1, Math.min(1, _svMonth.step + n));
+  if (to === _svMonth.step) return;
+  _svMonth = { step: to, ym: currentMonthKey() };
+  svRender();
+  var b = document.querySelector('#sv-month [data-step="' + n + '"]'); if (b) b.focus({ preventScroll: true });
+}
+function svAutoToggle() { _svAuto = !_svAuto; svRender(); var b = document.getElementById('sv-auto'); if (b) b.focus({ preventScroll: true }); }
+function _svSub(x) {
+  if (x.state === 'paid') return x.kind === 'bill' ? 'Bill, marked paid' : x.cleared ? 'Paid off' : 'Logged this month';
+  if (x.state === 'sched') return 'Scheduled for ' + dueDayLabel(x.date);
+  var n = x.date ? daysUntil(x.date) : null, when = dueDayLabel;
+  if (x.kind === 'lump') return 'Lump sum, ' + when(x.date);
+  if (x.rest) return 'The rest of this month\u2019s plan';
+  var s = !x.date ? 'Any time this month' : n === 0 ? 'Due today' : n < 0 ? 'Was due ' + when(x.date) + ', not ' + (x.kind === 'bill' ? 'marked' : 'logged') + ' yet' : 'Due ' + when(x.date);
+  if (x.onTop) s = 'On top of autopay';
+  return s + (x.kind === 'bill' ? ' \u00b7 bill' : '');
+}
+function _svMonthHtml() {
+  if (_svMonth.ym !== currentMonthKey()) _svMonth = { step: 0, ym: currentMonthKey() };
+  var now0 = svMonthRows(0), base = svBaseMonth(now0), delta = base + _svMonth.step, ym = _tmYm(delta), body = '', head = '';
+  _svRows = [];
+  if (delta < 0 || (delta === 0 && base === 1)) {
+    var by = {}, order = [], total = 0;
+    (payments || []).forEach(function (p) {
+      if (!p || p.pending || _monthKey(p.date) !== ym || !(parseFloat(p.amount) > 0)) return;
+      if (!by[p.debtId]) { by[p.debtId] = { name: p.debtName, n: 0, t: 0, off: false }; order.push(p.debtId); }
+      var o = by[p.debtId], d = (debts || []).find(function (x) { return x.id === p.debtId; });
+      o.n++; o.t += parseFloat(p.amount); if (d) o.name = d.name;
+      if (p.eliminated) o.off = true;
+      o.out = !!d && !inPlan(d);
+      if (!o.out) total += parseFloat(p.amount);
+    });
+    head = order.length ? fmt(total) + ' logged toward your plan' : 'Nothing logged';
+    body = order.map(function (id) { var o = by[id];
+      return '<div class="sv-row"><span class="sv-g"><b>' + escapeHtml(o.name || 'Payment') + '</b><span class="sv-m">' + o.n + (o.n === 1 ? ' payment' : ' payments') + (o.off ? ' \u00b7 paid off' : o.out ? ' \u00b7 not in your plan' : '') + '</span></span><span class="sv-num">' + fmt(o.t) + '</span></div>'; }).join('');
+  } else {
+    var m = delta === 0 ? now0 : svMonthRows(delta), act = delta === base;
+    if (delta === 0) { var tm = thisMonthModel(); head = tm.logged >= 1 ? fmt(tm.logged) + ' of ' + fmt(tm.target) + ' logged' : ''; }
+    else head = delta === 1 && base === 1 ? _billMonthName(currentMonthKey()) + ' is done' : 'Coming up in your plan';
+    body = m.todo.map(function (x) {
+      var i = _svRows.push(x) - 1, nm = escapeHtml(x.name);
+      return '<div class="sv-row' + (x.state === 'paid' ? ' sv-done' : '') + '"><span class="sv-g"><b>' + nm + '</b><span class="sv-m">' + _svSub(x) + '</span></span><span class="sv-num">' + fmt(x.amount) + '</span>'
+        + (x.state === 'paid' ? '<span class="sv-ok">Paid</span>' : x.state === 'open' && act ? '<button type="button" class="sv-act" data-log onclick="svLog(' + i + ')" aria-label="' + (x.kind === 'bill' ? 'Mark ' + nm + ' paid' : 'Log ' + fmt(x.amount) + ' to ' + nm) + '">Log</button>' : '') + '</div>';
+    }).join('');
+    if (m.auto.length) {
+      body += '<button type="button" class="sv-row" id="sv-auto" aria-expanded="' + _svAuto + '" onclick="svAutoToggle()"><span class="sv-g"><b>' + m.auto.length + ' on autopay</b><span class="sv-m">Nothing to do</span></span><span class="sv-num">'
+        + fmt(m.auto.reduce(function (t, x) { return t + x.amount; }, 0)) + '</span><span class="sv-m">' + (_svAuto ? 'Hide' : 'Show') + '</span></button>'
+        + (_svAuto ? m.auto.map(function (x) { return '<div class="sv-row"><span class="sv-g">' + escapeHtml(x.name) + '<span class="sv-m">' + dueDayLabel(x.date) + '</span></span><span>' + fmt(x.amount) + '</span></div>'; }).join('') : '');
+    }
+    if (!body) body = '<p class="sv-m">Nothing due this month.</p>';
+    if (act && !_demoMode && debtsMissingDueDay().length && !dueInviteDismissed()) body += '<div class="sv-sp"><button type="button" class="sv-lnk" onclick="openDueSetter()">Add due dates</button><button type="button" class="sv-lnk sv-sub" onclick="dismissDueInvite()">Not now</button></div>';
+  }
+  var y = ym.slice(0, 4) !== String(new Date().getFullYear()) && delta !== base ? ' ' + ym.slice(0, 4) : '';
+  return '<div class="sv-card" id="sv-month"><div class="sv-mon"><button type="button" data-step="-1" aria-label="Previous month" aria-disabled="' + (_svMonth.step <= -1) + '" onclick="svStep(-1)">&lsaquo;</button>'
+    + '<h2 class="sv-h" tabindex="-1" aria-live="polite">' + _billMonthName(ym) + y + '</h2>'
+    + '<button type="button" data-step="1" aria-label="Next month" aria-disabled="' + (_svMonth.step >= 1) + '" onclick="svStep(1)">&rsaquo;</button></div>'
+    + (head ? '<p class="sv-m" style="text-align:center">' + head + '</p>' : '') + '<div class="sv-rows">' + body + '</div></div>';
+}
+function _svRefocus() { var b = document.querySelector('#sv-month [data-log]') || document.querySelector('#sv-month .sv-h'); if (b) b.focus({ preventScroll: true }); }
+function svLog(i) {
+  var x = _svRows[i];
+  if (!x) return;
+  if (x.kind === 'bill') {
+    toggleBillPaid(x.id, x.ym);
+    _showActionToast(escapeHtml(x.name) + ' marked paid for ' + _billMonthName(x.ym), function () { toggleBillPaid(x.id, x.ym); });
+    _svRefocus(); return;
+  }
+  if (x.delta > 0) { _svAhead(x); return; }
+  _svLogOn(x, localDateStr());
+}
+function _svLogOn(x, iso) {
+  var res = logPaymentCore(x.id, Math.round(x.amount * 100) / 100, iso);
+  if (!res) return;
+  showUndoToast(res.paymentId, (res.status === 'future' ? 'Scheduled ' : 'Logged ') + fmtDec(res.amount) + ' to ' + escapeHtml(res.debtName));
+  trackShare('tm_log', { _category: 'engagement', via: res.status === 'future' ? 'simple_ahead' : 'simple' });
+  _svRefocus();
+}
+// Next month's payment, logged from this month. Which month it belongs to is
+// the person's to say: dated today it counts here, and next month's plan would
+// still ask for its own.
+function _svAhead(x) {
+  var iso = localDateStr(x.date || _tmMonthDate(x.delta)), here = _billMonthName(currentMonthKey()), next = _billMonthName(x.ym);
+  _svPending = x;
+  svSheet('Log ' + fmt(x.amount) + ' to ' + x.name, '<button type="button" class="sv-opt" onclick="svAheadPick(\'' + iso + '\')"><b>Count it for ' + next + '</b><span class="sv-m">Scheduled for ' + dueDayLabel(_isoToDate(iso)) + '. Your balance goes down that day.</span></button>'
+    + '<button type="button" class="sv-opt" onclick="svAheadPick(\'' + localDateStr() + '\')"><b>I paid it today, as extra for ' + here + '</b><span class="sv-m">Your balance goes down now. ' + next + '\u2019s payment stays on the list.</span></button>');
+}
+var _svPending = null;
+function svAheadPick(iso) { var x = _svPending; svClose(); if (x) _svLogOn(x, iso); }
+
+// ── Sheets ────────────────────────────────────────────────────────────
+function svSheet(title, html) {
+  var m = document.getElementById('sv-sheet');
+  _svBack = document.activeElement;
+  document.getElementById('sv-sheet-title').textContent = title;
+  document.getElementById('sv-sheet-body').innerHTML = html;
+  m.classList.remove('hidden');
+  try { m.querySelector('.modal-close').focus(); } catch (e) {}
+}
+function svClose(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.getElementById('sv-sheet').classList.add('hidden');
+  try { if (_svBack && document.body.contains(_svBack)) _svBack.focus({ preventScroll: true }); } catch (x) {}
+}
+document.addEventListener('keydown', function (e) { var m = document.getElementById('sv-sheet'); if (e.key === 'Escape' && m && !m.classList.contains('hidden')) svClose(); });
+function svDebt(id) {
+  var d = (debts || []).find(function (x) { return x.id === id; });
+  if (!d) return;
+  var clear = _svPayoffs()[id], promo = d.hasPromo && d.promoEnd && promoSwitchIndex(d.promoEnd) >= 1;
+  var rate = promo ? (d.promoApr || 0) + '% until ' + _isoToDate(String(d.promoEnd).slice(0, 10)).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) + ', then ' + d.postPromoApr + '%' : (d.apr || 0) + '% APR';
+  var sp = splitDueDays(d), due = sp ? ordinalDay(sp[0]) + ' and ' + ordinalDay(sp[1]) : d.dueDay ? ordinalDay(d.dueDay) : 'Not set';
+  var start = Number(d.originalBalance) || 0, pct = start > 0 ? Math.max(0, Math.min(100, Math.round((start - d.balance) / start * 100))) : 0;
+  var row = function (k, v) { return '<div class="sv-row" style="min-height:46px"><span class="sv-m" style="flex:none">' + k + '</span><span style="flex:1;min-width:0;text-align:right">' + v + '</span></div>'; };
+  svSheet(d.name, '<div class="sv-date" style="font-size:2.1rem">' + fmtDec(d.balance) + '</div>' + (start > 0 ? '<p class="sv-m">' + pct + '% paid of ' + fmt(start) + '</p>' : '')
+    + '<div class="sv-rows" style="margin:10px 0 14px">' + row('Rate', rate) + row('Minimum', fmt(d.minPayment || 0) + ' a month' + (d.minEstimated ? ' (est.)' : '')) + row('Due', due + (d.autopay ? ', on autopay' : '')) + row('Paid off', inPlan(d) ? (clear ? monthLabel(planMonthDate(clear)) : 'Not at this pace') : 'Not in your plan') + '</div>'
+    + '<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn btn-primary" style="flex:2 0 130px" onclick="svDebtDo(\'log\',' + d.id + ')">Log a payment</button><button type="button" class="btn btn-ghost" style="flex:1" onclick="svDebtDo(\'edit\',' + d.id + ')">Edit</button><button type="button" class="btn btn-ghost" style="flex:1" onclick="svDebtDo(\'del\',' + d.id + ')">Delete</button></div>');
+}
+function svDebtDo(what, id) {
+  svClose();
+  if (_demoMode) { startMyNumbers('sv_sheet'); return; }
+  if (what === 'edit') openEditModal(id);
+  else if (what === 'del') removeDebt(id);
+  else logFromDue(id);
+}
+
+// ── Plan ──────────────────────────────────────────────────────────────
+function _svPayoffs() { var o = {}, s = null; try { s = getPlanSim(); } catch (e) {} if (s && !s.diverged) (s.perDebt || []).forEach(function (p) { if (p.paidOffMonth != null) o[p.id] = p.paidOffMonth; }); return o; }
+// What the plan was when Plan was opened, so a change can be seen and undone.
+function svPlanOpened() {
+  var s = null; try { s = getPlanSim(); } catch (e) {}
+  _svRef = s ? { extra: Number(extraMonthly) || 0, strategy: strategy, months: s.diverged ? Infinity : s.months } : null;
+  if (svOn()) svRender();
+}
+function _svSetExtra(v) {
+  clearTimeout(_svTimer);
+  var f = document.getElementById('extra-payment');
+  v = Math.max(0, Math.round((v || 0) * 100) / 100);
+  if (v === (Number(extraMonthly) || 0)) { svRender(); return; }
+  f.value = v || '';
+  if (!_demoMode) guideMark('plan');
+  recalculate();
+}
+function svBump(n) {
+  var f = document.getElementById('sv-extra'), v = Math.max(0, (parseAmount(f.value) || 0) + n);
+  f.value = v.toLocaleString('en-US');
+  clearTimeout(_svTimer);
+  _svTimer = setTimeout(function () {
+    _svSetExtra(v);
+    var b = document.querySelector('#sv-plan .sv-step button:' + (n < 0 ? 'first' : 'last') + '-of-type'); if (b) b.focus({ preventScroll: true });
+  }, 350);
+}
+function svTyped() { var v = parseAmount(document.getElementById('sv-extra').value) || 0; setTimeout(function () { _svSetExtra(v); }, 0); }
+function svStrat(s) {
+  if (s === strategy) return;
+  clearTimeout(_svTimer);
+  selectStrategy(s);
+  if (!_demoMode) guideMark('order');
+  var b = document.querySelector('#sv-plan [data-s="' + s + '"]'); if (b) b.focus({ preventScroll: true });
+}
+function svPlanBack() {
+  var r = _svRef; if (!r) return;
+  document.getElementById('extra-payment').value = r.extra || '';
+  selectStrategy(r.strategy);
+}
+function _svPlanHtml() {
+  var act = _activePlanDebts(), sim = getPlanSim();
+  if (!act.length || !sim) return '<div class="sv-card"><h2 class="sv-h">Your plan</h2><p class="sv-m" style="margin:6px 0 12px">Add a debt to see your payoff plan.</p><button type="button" class="btn btn-primary" onclick="' + (_demoMode ? 'startMyNumbers()' : 'goAddDebt()') + '">Add a debt</button></div>';
+  var stuck = sim.diverged, date = stuck ? 'No end date' : monthLabel(planMonthDate(sim.months)), left = stuck ? 'At this pace the balances don\u2019t go down' : fmt(sim.totalInterest) + ' interest left';
+  var x = Number(extraMonthly) || 0, changed = _svRef && (_svRef.extra !== x || _svRef.strategy !== strategy), cmp = '';
+  if (changed && !stuck && isFinite(_svRef.months)) { var n = _svRef.months - sim.months; cmp = n === 0 ? 'Same month as before' : Math.abs(n) + (Math.abs(n) === 1 ? ' month ' : ' months ') + (n > 0 ? 'sooner' : 'later') + ' than before'; }
+  var roll = rolledOverTotal(), funds = (typeof fundsMonthlyTotal === 'function') ? fundsMonthlyTotal(true) : 0;
+  var ks = ['optimized', 'avalanche', 'snowball'].concat(strategy === 'hybrid' ? ['hybrid'] : []);
+  var clear = _svPayoffs(), list = act.slice().sort(function (a, b) { return (clear[a.id] || 1e9) - (clear[b.id] || 1e9); });
+  return '<div class="sv-card"><h2 class="sv-h"><label for="sv-extra">Extra each month</label></h2><p class="sv-m">On top of your minimums</p>'
+    + '<div class="sv-step"><button type="button" onclick="svBump(-50)" aria-label="$50 less">&minus;</button><span class="sv-amt">$<input id="sv-extra" type="text" inputmode="decimal" autocomplete="off" value="' + x.toLocaleString('en-US') + '" onchange="svTyped()" onkeydown="if(event.key===\'Enter\')this.blur()"></span><button type="button" onclick="svBump(50)" aria-label="$50 more">+</button></div>'
+    + '<div class="sv-ans" aria-live="polite"><span class="sv-m">Freedom Date</span><strong>' + date + '</strong><span class="sv-m">' + left + (cmp ? '<br>' + cmp : '') + '</span></div>'
+    + (changed ? '<button type="button" class="sv-lnk" onclick="svPlanBack()">Undo changes</button>' : '')
+    + (roll >= 1 ? '<p class="sv-m" style="margin-top:8px">Plus ' + fmt(roll) + ' a month from debts you\u2019ve paid off.</p>' : '')
+    + (funds >= 1 ? '<p class="sv-m" style="margin-top:8px">Includes ' + fmt(funds) + ' a month set aside in sinking funds.</p>' : '') + '</div>'
+    + '<div class="sv-card" id="sv-strategy"><h2 class="sv-h" id="sv-strat-h">Strategy</h2><div class="sv-seg sv-strats" role="radiogroup" aria-labelledby="sv-strat-h">'
+    + ks.map(function (k) { return '<button type="button" role="radio" data-s="' + k + '" aria-checked="' + (k === strategy) + '" onclick="svStrat(\'' + k + '\')">' + SV_STRATS[k][0] + '</button>'; }).join('')
+    + '</div><p class="sv-m">' + (SV_STRATS[strategy] || SV_STRATS.optimized)[1] + '</p><div class="sv-ans" style="margin-top:8px"><strong>' + date + '</strong><span class="sv-m">' + left + '</span></div>'
+    + '<h3 class="sv-h" style="font-size:1rem;margin-top:16px">Payoff order</h3><div class="sv-rows">'
+    + list.map(function (d, i) { return '<div class="sv-row"><span class="sv-rank">' + (i + 1) + '</span><span class="sv-g"><b>' + escapeHtml(d.name) + '</b></span><span class="sv-m">' + (clear[d.id] ? monthLabel(planMonthDate(clear[d.id])) : '\u2014') + '</span></div>'; }).join('') + '</div></div>'
+    + '<div class="sv-card"><h2 class="sv-h">Got a \u201cwhat if\u201d?</h2><p class="sv-m" style="margin:2px 0 12px">Try a bonus, a tight month or a rate change.</p><button type="button" class="btn btn-ghost" style="width:100%" onclick="openAsk(null, null, \'simple\')">Ask your plan</button></div>'
+    + _svFoot('plan');
+}
+function _svFoot(via) { return '<p class="sv-foot"><button type="button" class="sv-lnk" onclick="setView(\'detailed\', \'' + via + '\')">Switch to Detailed</button></p>'; }
+
+// ── Home ──────────────────────────────────────────────────────────────
+function _svHomeHtml() {
+  var act = _activePlanDebts(), sim = act.length ? getPlanSim() : null, pct = Math.max(0, Math.min(100, progressPct())), ex = excludedSummary();
+  var lumps = (lumpSums || []).filter(function (l) { return l && String(l.date) > localDateStr() && act.some(function (d) { return d.id === l.debtId; }); }), lh = '';
+  if (lumps.length) {
+    var days = {}; lumps.forEach(function (l) { days[l.date] = 1; });
+    var t = lumps.reduce(function (a, l) { return a + (parseFloat(l.amount) || 0); }, 0), k = Object.keys(days);
+    lh = '<p class="sv-m" style="margin-top:8px">Includes ' + fmt(t) + (k.length === 1 ? ' lump sum on ' + dueDayLabel(_isoToDate(k[0])) : ' in planned lump sums') + '</p>';
+  }
+  var h = '<div class="sv-card"><h2 class="sv-m" style="font-weight:400;margin:0">Freedom Date</h2><div class="sv-date" id="sv-date">' + (!act.length ? (debts.length ? 'Debt-free' : '\u2014') : sim.diverged ? 'No end date' : monthLabel(planMonthDate(sim.months))) + '</div>'
+    + '<div id="sv-range"></div>'
+    + (act.length && sim.diverged ? '<p class="sv-m">At this pace the balances don\u2019t go down.</p>' : '')
+    + '<div class="sv-track" aria-hidden="true"><i style="width:' + pct + '%"></i></div><div class="sv-sp"><span><b id="sv-left">' + fmt(totalBalance()) + '</b> left</span><span class="sv-m">' + (pct >= 100 ? 100 : Math.min(99, Math.round(pct))) + '% paid</span></div>' + lh + '</div>';
+  if (act.length || (payments || []).length) h += _svMonthHtml();
+  var clear = _svPayoffs(), live = debts.filter(function (d) { return d.balance > 0; }).sort(function (a, b) { return (inPlan(a) ? clear[a.id] || 1e8 : 1e9) - (inPlan(b) ? clear[b.id] || 1e8 : 1e9); }), gone = debts.filter(function (d) { return d.balance <= 0 && !isTransferred(d); }).length;
+  h += '<div class="sv-card"><h2 class="sv-h">Your debts</h2><div class="sv-rows">' + live.map(function (d) {
+    var miss = d.hasPromo && !d.promoEnd;
+    return '<button type="button" class="sv-row" onclick="svDebt(' + d.id + ')"><span class="sv-g"><b>' + escapeHtml(d.name) + '</b><span class="sv-m">' + (miss ? 'Add the 0% end date' : !inPlan(d) ? 'Not in your plan' : clear[d.id] ? 'Paid off ' + monthLabel(planMonthDate(clear[d.id])) : 'Not paid off at this pace') + '</span></span><span class="sv-num">' + fmt(d.balance) + '</span><span class="sv-m" aria-hidden="true">&rsaquo;</span></button>';
+  }).join('') + '</div>' + (gone > 0 ? '<p class="sv-m" style="margin-top:10px">' + gone + ' paid off</p>' : '') + '</div>';
+  if (!_demoMode) {
+    var last = guideLastBackup(), tok = false; try { tok = !!_driveToken; } catch (e) {}
+    if (act.length && (!last || (!tok && Date.now() - last > 30 * 864e5))) h += '<p class="sv-foot sv-m">' + (last ? 'Last backup was over 30 days ago.' : 'Not backed up yet.') + ' <button type="button" class="sv-lnk" onclick="guideSteps()[5].go()">Back up</button></p>';
+    if (!isPremium && act.length) h += '<p class="sv-foot sv-m">Plan lump sums, bills and more. <button type="button" class="sv-lnk" onclick="svPremium()">See Premium</button></p>';
+  }
+  return h + _svFoot('home');
+}
+function svPremium() { trackShare('teaser_click', { _category: 'revenue', placement: 'simple' }); goToUnlock(); }
+// The likely date finishes a moment after a render; copied from the tile.
+function svRange() {
+  var a = document.getElementById('stat-range'), b = document.getElementById('sv-range');
+  if (!b) return;
+  b.innerHTML = a && !a.hidden ? '<button type="button" class="sv-lnk sv-sub" onclick="openRangeSheet()">' + a.innerHTML + '</button>' : '';
+  if (b.firstChild) b.firstChild.setAttribute('aria-label', a.getAttribute('aria-label') || '');
+}
+function svRender() {
+  var root = document.documentElement, note = document.getElementById('sv-note');
+  root.classList.toggle('sv-empty', !_demoMode && !(debts || []).length);
+  root.classList.toggle('sv-nobackup', !guideLastBackup());
+  _svAddBack();
+  if (note) { var due = false; try { due = localStorage.getItem(LS_VIEW_NOTE) === 'due'; } catch (e) {} note.hidden = !(due && svView === 'detailed' && !_demoMode && _activePlanDebts().length && !_inFirstSetup()); }
+  if (!svOn()) return;
+  var home = document.getElementById('sv-home'), plan = document.getElementById('sv-plan');
+  if (!home || !plan) return;
+  home.innerHTML = _svHomeHtml();
+  svRange();
+  var f = document.activeElement, typing = f && f.id === 'sv-extra';
+  if (!typing) plan.innerHTML = _svPlanHtml();
+}
+
 var LS_TEXT = 'debtfree_text_size';
 function textSize() { try { var v = localStorage.getItem(LS_TEXT); return v === 'lg' || v === 'xl' ? v : 'md'; } catch (e) { return 'md'; } }
 function setTextSize(v) {
@@ -18402,12 +18906,13 @@ window.DFNative = {
     try { document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(function (m) { if (m.id !== 'lock-screen') m.classList.add('hidden'); }); } catch (e) {}
     switch (where) {
       case 'this-month': case 'paychecks': case 'calendar':
+        if (where !== 'this-month') { svPeek(true); }
         showSection('dashboard');
         if (where !== 'this-month') setTmView(where === 'paychecks' ? 'pay' : 'cal');
-        var c = document.getElementById('upcoming-card'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'start' });
+        var c = document.getElementById(svOn() ? 'sv-month' : 'upcoming-card'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'start' });
         break;
       case 'what-if': showSection('whatif'); break;
-      case 'ask': showSection('whatif'); var a = document.getElementById('ask-card'); if (a && a.scrollIntoView) a.scrollIntoView({ block: 'start' }); break;
+      case 'ask': if (svOn()) { openAsk(null, null, 'native'); break; } showSection('whatif'); var a = document.getElementById('ask-card'); if (a && a.scrollIntoView) a.scrollIntoView({ block: 'start' }); break;
       case 'add': showSection('dashboard'); goAddDebt(); break;
       case 'log': openQuickLog(); break;
       case 'statement': openStmtUpdate(null, 'native'); break;
@@ -23228,6 +23733,8 @@ function mergeBackups(localIn, remoteIn) {
   var ptOut = {}; Object.keys(pt).sort().forEach(function (k) { ptOut[k] = pt[k]; });
   out.planTargets = ptOut;
 
+  // v1.89.0 — the view is each device's own; the other copy's only fills a gap.
+  if (local.view || remote.view) out.view = local.view || remote.view;
   out.version = 2;
   out.exportDate = new Date().toISOString();
   out.nextId = Math.max(_smMaxId([out]) + 1, parseInt(local.nextId, 10) || 1, parseInt(remote.nextId, 10) || 1);
@@ -23581,6 +24088,7 @@ function driveHash(str) {
 function driveCurrentHash() {
   const d = buildBackupPayload();
   delete d.exportDate;
+  delete d.view;   // v1.89.0 — switching views isn't a change to back up
   return driveHash(JSON.stringify(d));
 }
 
@@ -24019,6 +24527,9 @@ function buildBackupPayload() {
     milestoneLog: _msCombine([], [_msLog]).log,   // v1.51.11 (sorted copy)
     planTargets: planTargets,      // v1.51.11
     paySchedule: paySchedule,      // v1.82.0
+    // v1.89.0 — which view, so a new phone opens the way this one does.
+    // Left out with no debts: an empty new device has no view worth keeping.
+    view: (debts && debts.length) ? svView : undefined,
     // v1.49.0 — what the merge needs: which device wrote this, when its
     // one-per-plan settings last changed, and what it has deleted.
     syncMeta: syncMeta()
@@ -24175,6 +24686,7 @@ function applyBackupPayload(data) {
         try { if (paySchedule) localStorage.setItem(LS_PAY, JSON.stringify(paySchedule)); else localStorage.removeItem(LS_PAY); } catch (e) {}
       }
       _msAbsorb(data.milestones, data.milestoneLog, _legacyWins);
+      svFromBackup(data.view);   // v1.89.0
       // v1.40.0 — the restored file's badges are already-history, not news.
       try { localStorage.setItem('debtfree_badges_seeded', '1'); } catch (e) {}
       // The gate stays shut until the very end (see below): the badge maths
@@ -25437,6 +25949,7 @@ setTimeout(function () { try { maybeShowDueCheck(); } catch (e) {} }, 2600);
 try { if (/^#(paid=|due-check)/.test(location.hash)) handleNotifHash(location.hash); } catch (e) {}
 try { if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'debtfree-notif') handleNotifHash(e.data.hash); }); } catch (e) {}
 try { renderTextSize(); } catch (e) {}
+try { renderViewSetting(); } catch (e) {}   // v1.89.0
 try { if (location.hash === '#share-statement') setTimeout(function () { stmtFromShare(); }, 900); } catch (e) {}
 try { if (/^#(year-review|month-recap)$/.test(location.hash)) setTimeout(function () { location.hash === '#year-review' ? openYearReview() : openMonthRecap(_lastMonthYm()); }, 900); } catch (e) {}
 

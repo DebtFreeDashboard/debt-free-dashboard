@@ -1,8 +1,10 @@
 {
-  "version": "1.88.1",
+  "version": "1.89.0",
   "releaseDate": "2026-12-31",
-  "releaseName": "Clear of the edges",
+  "releaseName": "Simple or Detailed",
   "notes": [
-    "On folding phones and phones turned sideways, buttons and cards no longer slide under the camera or the screen's rounded corners."
+    "New: a Simple view. Home shows your Freedom Date, this month's payments and your debts, one line each. Plan has your monthly extra, your strategy and the payoff order.",
+    "Payments on autopay fold into one line, and once this month is all logged, Simple moves on to next month.",
+    "Choose Simple or Detailed at the top of Settings. The numbers are the same in both, and switching never changes your data. If you already use the app, nothing changes until you switch."
   ]
 }
