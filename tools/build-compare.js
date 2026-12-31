@@ -88,7 +88,7 @@ const PAGES = [
       ['Which debt payoff app is free?', 'All three have a free version. DebtFree’s planner, tracking and reminders are free with unlimited debts, and Premium is a one-time $24. Undebt.it’s core planner is free with an account, and Undebt.it+ is $10 a year. Debt Payoff Planner is free with ads, and Pro is a subscription.'],
       ['Which debt payoff apps work without linking a bank account?', 'DebtFree never asks for a bank login. Debt Payoff Planner has you type in payments. Undebt.it works without one, and offers bank sync as an option in its paid tier.'],
       ['Do I need to create an account?', 'Not for DebtFree, which has no accounts at all. Debt Payoff Planner’s account is optional. Undebt.it uses a free account to save and track a plan.'],
-      ['Is there a DebtFree app for iPhone?', 'Yes. DebtFree: Debt Payoff Tracker is in the US App Store. It is free to use and works offline. On Android it is on Google Play.']
+      ['Is there a DebtFree app for iPhone?', 'Yes. DebtFree Dashboard is in the US App Store. It is free to use and works offline. On Android it is on Google Play.']
     ]
   },
   {
@@ -145,7 +145,7 @@ const PAGES = [
       ['Does DebtFree have ads?', 'No. There are no ads in the free version or in Premium.'],
       ['Is DebtFree a subscription?', 'No. The planner is free, and Premium is a one-time $24 purchase with nothing to renew.'],
       ['Does DebtFree do the debt snowball?', 'Yes. It does the debt snowball, the debt avalanche, your own order, and an Optimized order that tests orders for the lowest total interest. You can compare them on your own numbers.'],
-      ['Can I use DebtFree on iPhone?', 'Yes. It is in the US App Store as DebtFree: Debt Payoff Tracker. It also runs in Safari.']
+      ['Can I use DebtFree on iPhone?', 'Yes. It is in the US App Store as DebtFree Dashboard. It also runs in Safari.']
     ]
   },
   {

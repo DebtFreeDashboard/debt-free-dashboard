@@ -1,11 +1,8 @@
 {
-  "version": "1.88.0",
-  "releaseDate": "2026-12-30",
-  "releaseName": "Pay a bill early",
+  "version": "1.88.1",
+  "releaseDate": "2026-12-31",
+  "releaseName": "Clear of the edges",
   "notes": [
-    "New: mark a bill paid early. In This Month on Home, Calendar and Paychecks now have a Mark button on every bill, next month's included, so a bill you pay before its month starts can be checked off right away.",
-    "Log a payment now lists your bills too. Pick one, pick the month, and it's marked paid.",
-    "Your bills list on the Strategy tab now shows this month and next month as separate checks. There used to be one check for this month only, so tapping it for next month's bill could undo this month's.",
-    "Undoing a bill you marked early puts its earlier checks back the way they were."
+    "On folding phones and phones turned sideways, buttons and cards no longer slide under the camera or the screen's rounded corners."
   ]
 }

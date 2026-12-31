@@ -624,6 +624,16 @@ html.bnav-pin, html.bnav-pin body { overscroll-behavior-y: none; }
 #applock-screen { display:none; }
 html.app-locked body > *:not(#applock-screen) { visibility:hidden !important; }
 html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index:5000; background:var(--bg); align-items:center; justify-content:center; padding:24px; }
+/* v1.88.1 — keep clear of a camera strip or rounded corners at the sides
+   (folding phones, phones turned sideways). 0 everywhere else. The iPhone app
+   carries the same rules on the same properties, so the two never add up. */
+@supports (padding:env(safe-area-inset-left)) {
+  body { padding-left:env(safe-area-inset-left, 0px); padding-right:env(safe-area-inset-right, 0px); }
+  .bnav { left:env(safe-area-inset-left, 0px); right:env(safe-area-inset-right, 0px); }
+  body .fab-log { right:calc(20px + env(safe-area-inset-right, 0px)); }
+  body .modal-overlay { padding-left:calc(20px + env(safe-area-inset-left, 0px)); padding-right:calc(20px + env(safe-area-inset-right, 0px)); }
+  html.app-locked #applock-screen { padding-left:calc(24px + env(safe-area-inset-left, 0px)); padding-right:calc(24px + env(safe-area-inset-right, 0px)); }
+}
 .applock-box { width:100%; max-width:320px; text-align:center; }
 .applock-title { font-family:var(--font-display); font-weight:900; font-size:1.3rem; margin:14px 0 4px; color:var(--text); }
 .applock-sub { font-size:0.82rem; color:var(--text-muted); margin-bottom:18px; }
@@ -3612,7 +3622,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
       <!-- v1.63.0: Android browsers only. Most web-app visitors land here
            straight from a bio or shared link and never see the homepage badge. -->
       <a class="demo-banner-play android-web-only" data-play-badge="app_demo" href="https://play.google.com/store/apps/details?id=com.mydebtdashboard.app&amp;referrer=utm_source%3Dmydebtdashboard%26utm_medium%3Dbadge%26utm_campaign%3Dapp_demo" target="_blank" rel="noopener"><img src="/assets/badges/google-play-badge.png" alt="Get it on Google Play" width="104" height="40"><span>On Android? Get the app.</span></a>
-      <a class="demo-banner-play iphone-web-only" data-appstore-badge="app_demo" href="https://apps.apple.com/us/app/debtfree-debt-payoff-tracker/id6846223454" target="_blank" rel="noopener"><img src="/assets/badges/app-store-badge.svg" alt="Download on the App Store" width="120" height="40"><span>On iPhone? Get the app.</span></a>
+      <a class="demo-banner-play iphone-web-only" data-appstore-badge="app_demo" href="https://apps.apple.com/app/id6846223454" target="_blank" rel="noopener"><img src="/assets/badges/app-store-badge.svg" alt="Download on the App Store" width="120" height="40"><span>On iPhone? Get the app.</span></a>
     </div>
 
     <!-- v1.80.4 — payments or lump sums left over from deleted debts.
@@ -3723,10 +3733,10 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     <div class="card po-offer" id="ios-app-ask" hidden>
       <button type="button" class="guide-hide" aria-label="Hide this" onclick="dismissIosApp('x')">&times;</button>
       <div class="po-offer-flag">iPhone</div>
-      <div class="po-offer-title">DebtFree is now on the App Store</div>
+      <div class="po-offer-title">DebtFree Dashboard is on the App Store</div>
       <div class="po-offer-why">The free planner as an app, with reminders that come from the app itself. A few of the newest features here will reach it in its next update. It starts empty. To bring your debts, tap Export Backup in Settings here, then Import Backup in Settings there. Or keep using this one; nothing changes.</div>
       <div class="po-offer-actions">
-        <a class="btn btn-primary" data-appstore-badge="app_card" href="https://apps.apple.com/us/app/debtfree-debt-payoff-tracker/id6846223454" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Get the iPhone app</a>
+        <a class="btn btn-primary" data-appstore-badge="app_card" href="https://apps.apple.com/app/id6846223454" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Get the iPhone app</a>
         <button type="button" class="btn btn-ghost" onclick="dismissIosApp('not_now')">Not now</button>
       </div>
     </div>
@@ -5315,7 +5325,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.88.0';
+const APP_VERSION = '1.88.1';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5323,6 +5333,15 @@ const APP_VERSION = '1.88.0';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.88.1',
+    date: 'December 31, 2026',
+    name: 'Clear of the edges',
+    whatsNew: [],
+    fixes: [
+      "On folding phones and phones turned sideways, buttons and cards no longer slide under the camera or the screen's rounded corners."
+    ]
+  },
   {
     version: '1.88.0',
     date: 'December 30, 2026',
@@ -5356,7 +5375,7 @@ const RELEASE_NOTES = [
     date: 'December 24, 2026',
     name: 'Now on iPhone',
     whatsNew: [
-      "DebtFree now has an iPhone app in the App Store (US). It's free to use, and your debts still stay on your phone. A few of the newest features here will reach it in its next update.",
+      "DebtFree Dashboard now has an iPhone app in the App Store (US). It's free to use, and your debts still stay on your phone. A few of the newest features here will reach it in its next update.",
       "Using DebtFree in Safari or from your Home Screen? You can keep doing that. To move your debts to the App Store app, tap Export Backup in Settings here, then Import Backup in Settings there."
     ],
     fixes: []

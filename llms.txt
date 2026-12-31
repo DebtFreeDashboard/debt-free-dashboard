@@ -7,12 +7,12 @@ DebtFree Dashboard is an independent tool, not a lender, credit counselor or fin
 ## The app
 
 - [DebtFree Dashboard web app](https://mydebtdashboard.com/app/dashboard.html): the full planner. Free tier plus a one-time $24 Premium upgrade (no subscription).
-- [iPhone app](https://apps.apple.com/us/app/debtfree-debt-payoff-tracker/id6846223454): "DebtFree: Debt Payoff Tracker" in the US App Store.
-- [Google Play app](https://play.google.com/store/apps/details?id=com.mydebtdashboard.app): "DebtFree: Debt Payoff Tracker", the same app for Android.
+- [iPhone app](https://apps.apple.com/app/id6846223454): "DebtFree Dashboard" in the US App Store.
+- [Google Play app](https://play.google.com/store/apps/details?id=com.mydebtdashboard.app): the same app for Android.
 - [Homepage](https://mydebtdashboard.com/): features, FAQ and pricing.
 - [User guide](https://mydebtdashboard.com/user-guide.html): how to install it, add debts, log a month of payments in one tap, turn on payment reminders, compare payoff orders, lock the app and back up data.
 
-Main features: Snowball, Avalanche, an interest-minimizing order and a custom order; a This Month view with swipe and one-tap logging; free payment reminders by phone notification or calendar; statement check-in; app lock with PIN, Face ID or fingerprint; 0% promo and balance-transfer tracking; payment logging with a running ledger; What If scenarios for extra monthly payments and lump sums; credit-card utilization; lender logos; light and dark themes; export, backup and optional Google Drive sync.
+Main features: Snowball, Avalanche, a custom order and an Optimized order that looks ahead to when 0% promo rates end; a debt-free date with a "very likely by" month; a Paychecks view of what each payday covers; a This Month view with swipe and one-tap logging; free payment reminders by phone notification or calendar; statement check-in; app lock with PIN, Face ID or fingerprint; 0% promo and balance-transfer tracking; payment logging with a running ledger; What If scenarios for extra monthly payments and lump sums; credit-card utilization; lender logos; light and dark themes; export, backup and optional Google Drive sync.
 
 ## Free calculators
 

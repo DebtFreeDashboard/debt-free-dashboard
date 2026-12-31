@@ -75,14 +75,34 @@ It ships three ways from the same files:
   and the Play app together**. Premium is a Play in-app purchase
   (`premium_unlock`, $24, same price as Gumroad). See "Google Play app" below.
 
-- **iPhone app** "DebtFree: Debt Payoff Tracker" in the US App Store, live since
-  **December 24, 2026** (Kevin's date; Apple's release date field says Dec 23).
-  Listing, use exactly this link:
-  `https://apps.apple.com/us/app/debtfree-debt-payoff-tracker/id6846223454`.
+- **iPhone app** in the US App Store, live since **December 24, 2026** (Kevin's
+  date; Apple's release date field says Dec 23). Named **"DebtFree Dashboard"**
+  from version 1.2 (1.0 went live as "DebtFree: Debt Payoff Tracker"). Listing,
+  use exactly this link, which has no name in it to go stale:
+  `https://apps.apple.com/app/id6846223454`.
   A Capacitor app with its own copy of the web app inside (project on K-Mac,
   `~/Claude/debtfree-ios`), so a merge to `main` does **not** update it. iPhone
-  only, US only. Premium is an Apple in-app purchase. 1.0 was built before
-  v1.81.0: no Ask your plan, Paychecks or statement updates until 1.1.
+  only, US only. Premium is an Apple in-app purchase. Web copy: 1.0 has 1.80.3
+  (no Ask your plan, Paychecks or statement updates), 1.2 has 1.87.0 (in review
+  Dec 30), 1.3 has 1.88.0 (waits for 1.2).
+
+**The product's name is "DebtFree Dashboard", or "DebtFree" for short.** Don't
+use "Debt Payoff Tracker" as its name; describing the app as a debt payoff
+tracker in a sentence is fine. The Google Play listing still has the old title,
+so only a line that has to match that listing (`terms.html`, `android/`) uses it.
+
+### What the web app must keep for the iPhone build
+
+- **No other way to pay, and no other store, on any screen the iPhone app can
+  show**: license keys, Gumroad, Stripe, PayPal, Google Play, Android, "website".
+  Release notes count. Put such text behind the `play-only` / `android-web-only`
+  style classes or `IS_IOS_BUILD`. The iOS tests scan every screen for it.
+- **Three texts the iOS build looks for and rewords** (`tools/ios-patch.py` on
+  K-Mac stops if one changes): `Face ID / fingerprint`; the backup step's `why:`
+  text ("Everything lives on this device. ..."); the age note's "Google Play says
+  this account belongs to someone under 18." `tools/test-ios-contract.js` guards
+  them. To change one, tell the iOS chat, or move the iOS wording in here behind
+  `IS_IOS_BUILD`.
 
 Kevin is a non-coder founder and product owner. He decides direction; Claude
 handles technical execution end to end.
@@ -223,6 +243,7 @@ Besides page views, the site sends:
 | `stmt_open`, `stmt_saved` | The app (v1.83.0) | Update from a statement opened (`via`: `plus`, `row`, `share`); changes saved (`fields` = how many, `balance` yes/no). Counts only, never values. The reader also sends `scan_done` / `scan_error` |
 | `text_size`, `explain_open` | The app (v1.84.0) | Text size changed in Settings (`size`: `md`, `lg`, `xl`); a ? explanation opened (`what`: `total`, `interest`, `freedom`, `saved`) |
 | `native_log` | The iPhone app (v1.84.1, `DFNative`) | A payment logged from Siri / Shortcuts (`via`: `siri`, `siri_batch` or what the native side passes; `status`, `rows`). No amounts |
+| `ios_offer_code_redeemed` | The iPhone app, 1.2 and later (sent by `ios-native.js` through `trackShare`) | Premium came from an App Store offer code. Once per device; no amounts or ids. A redemption is not a sale, and purchases don't send it |
 | `es_interest` | Spanish pages | Someone tapped "Sí, la quiero en español" (wants the app in Spanish). Once per browser; `location` is `home` or the calculator slug. The Spanish pages' `calc_used`, `calc_handoff` and `arrive_from_*` carry `lang: es` and `calc_page`/`landed_on` starting `es-` / `es/` |
 | `arrive_from_search` | Calculator pages and hub | First page of a visit that came from a search engine. Params `landed_on` (page slug) and `source` (referrer or utm) |
 | `arrive_from_ai` | Calculator pages and hub | Same, for visits from AI assistants (ChatGPT, Perplexity, Claude, Gemini, Copilot and similar) |
@@ -467,6 +488,21 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2026-12-31** — v1.88.1 "Clear of the edges", from the iOS chat's 1.2
+  handoff. (1) Name: the App Store app becomes "DebtFree Dashboard" in 1.2, so
+  every page, FAQ, builder and `llms.txt` uses that; Google Play mentions say
+  "DebtFree". `terms.html` names both listings. (2) All App Store links are
+  `https://apps.apple.com/app/id6846223454`. (3) Side-edge spacing for folding
+  phones and landscape moved into `dashboard.html` (body, `.bnav`, `.fab-log`,
+  `.modal-overlay`, `#applock-screen`): same properties as `ios-native.js`, so
+  both can be present without adding up. (4) Homepage: cards for Calendar and
+  Paychecks, A date with a range, Ask your plan and No bank login, no account; the payoff orders card says
+  Optimized looks ahead to a 0% promo ending; stale "red-to-green bar" and "On
+  iPhone, notifications need the Home Screen app" corrected. (5) The iOS text
+  anchors are unchanged and now tested: `tools/test-ios-contract.js`.
+  Calculator, compare and Spanish pages were edited with their sources, not
+  rebuilt, so their dates and asset versions stand.
 
 - **2026-12-30** — v1.88.0 "Pay a bill early". Kevin, paid Dec 30 instead of
   Jan 1, had nothing to tap for a T-Mobile bill due Jan 10: next month's bill

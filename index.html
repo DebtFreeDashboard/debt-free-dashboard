@@ -34,7 +34,7 @@
   "url": "https://mydebtdashboard.com/",
   "applicationCategory": "FinanceApplication",
   "operatingSystem": "iOS (App Store), Android (Google Play), and any modern web browser (Chrome, Safari, Firefox, Edge)",
-  "sameAs": ["https://apps.apple.com/us/app/debtfree-debt-payoff-tracker/id6846223454", "https://play.google.com/store/apps/details?id=com.mydebtdashboard.app"],
+  "sameAs": ["https://apps.apple.com/app/id6846223454", "https://play.google.com/store/apps/details?id=com.mydebtdashboard.app"],
   "browserRequirements": "Requires a modern web browser. Works offline after first load.",
   "isAccessibleForFree": true,
   "description": "A private debt payoff planner that shows your real debt-free date in about 60 seconds. Track credit cards, auto loans, student loans, personal loans, and mortgages; compare Optimized, Avalanche, Snowball and your own payoff order side by side; model extra payments with a live What-If slider; track 0% promotional APR periods; and log payments as you go. All debt data is stored locally on your device — no account and no bank login.",
@@ -60,6 +60,9 @@
     "Four payoff orders — Optimized, Avalanche, Snowball and your own — each showing its debt-free month and interest on your numbers",
     "This Month: swipe to log a payment, or log the whole month in one tap", "Payment reminders by phone notification or calendar", "App lock with Face ID, fingerprint or PIN",
     "Live payoff chart that recalculates your freedom date in real time",
+    "Freedom Date with a 'very likely by' month that allows for some tight months",
+    "Paychecks: see what each payday covers until the next one",
+    "Ask your plan: try a windfall, a rate change or a month of minimums and see the new date",
     "What-If modeler: add extra monthly payment and instantly see months saved and interest avoided",
     "Promotional / 0% balance-transfer APR tracking that automatically switches rates when the promo expires",
     "Windfall planner: apply a tax refund, bonus, or side income to any debt and see the ripple effect, with undo",
@@ -626,6 +629,7 @@
     margin-top: 60px;
   }
 
+  @media(max-width:900px) and (min-width:601px) { .features-grid > :last-child:nth-child(odd) { grid-column: span 2; } }
   @media(max-width:900px) { .features-grid { grid-template-columns: repeat(2, 1fr); } }
   @media(max-width:600px) { .features-grid { grid-template-columns: 1fr; } }
 
@@ -1540,7 +1544,7 @@
     {
       "@type": "Question",
       "name": "Does it work on my phone?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Yes. On iPhone, get DebtFree: Debt Payoff Tracker from the App Store (US). On Android, get it from Google Play. Both are free, work offline and can send payment reminders. On an iPad or computer, use it in your browser." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. On iPhone, get DebtFree Dashboard from the App Store (US). On Android, get it from Google Play. Both are free, work offline and can send payment reminders. On an iPad or computer, use it in your browser." }
     },
     {
       "@type": "Question",
@@ -1550,7 +1554,7 @@
     {
       "@type": "Question",
       "name": "Can it remind me when payments are due?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Yes, for free. Turn on phone notifications (before each payment, every Monday or on the 1st), or add repeating events to your phone's calendar. The reminder service only gets due days as numbers; your balances never leave your phone. On iPhone, notifications need the Home Screen app." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes, for free. Turn on phone notifications (before each payment, every Monday or on the 1st), or add repeating events to your phone's calendar. The reminder service only gets due days as numbers; your balances never leave your phone. On iPhone, use the App Store app or the Home Screen app for notifications." }
     },
     {
       "@type": "Question",
@@ -1639,7 +1643,7 @@
       </div>
       <!-- 2026-11-07: Google Play badge (hidden on iPhone/iPad and inside the Play app).
            2026-12-24: App Store badge (hidden on Android and inside the Play app) -->
-      <div class="store-badges" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:16px"><a class="appstore-badge home-dup" href="https://apps.apple.com/us/app/debtfree-debt-payoff-tracker/id6846223454" target="_blank" rel="noopener" data-appstore-badge="home_hero" style="display:inline-block;line-height:0"><img src="/assets/badges/app-store-badge.svg" alt="Download on the App Store" width="132" height="44" style="display:block"></a><a class="play-badge home-dup" href="https://play.google.com/store/apps/details?id=com.mydebtdashboard.app&amp;referrer=utm_source%3Dmydebtdashboard%26utm_medium%3Dbadge%26utm_campaign%3Dhome_hero" target="_blank" rel="noopener" data-play-badge="home_hero" style="display:inline-block;line-height:0"><img src="/assets/badges/google-play-badge.png" alt="Get it on Google Play" width="150" height="58" style="display:block;height:auto"></a></div>
+      <div class="store-badges" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:16px"><a class="appstore-badge home-dup" href="https://apps.apple.com/app/id6846223454" target="_blank" rel="noopener" data-appstore-badge="home_hero" style="display:inline-block;line-height:0"><img src="/assets/badges/app-store-badge.svg" alt="Download on the App Store" width="132" height="44" style="display:block"></a><a class="play-badge home-dup" href="https://play.google.com/store/apps/details?id=com.mydebtdashboard.app&amp;referrer=utm_source%3Dmydebtdashboard%26utm_medium%3Dbadge%26utm_campaign%3Dhome_hero" target="_blank" rel="noopener" data-play-badge="home_hero" style="display:inline-block;line-height:0"><img src="/assets/badges/google-play-badge.png" alt="Get it on Google Play" width="150" height="58" style="display:block;height:auto"></a></div>
     </div>
     <div class="hero-right">
       <div>
@@ -1764,7 +1768,7 @@
       <div class="feature-card">
         <span class="feature-icon">🧠</span>
         <div class="feature-name">4 payoff orders</div>
-        <div class="feature-desc">Optimized, Avalanche, Snowball or your own order. Each one shows its debt-free month and total interest on your own numbers.</div>
+        <div class="feature-desc">Optimized, Avalanche, Snowball or your own order, side by side with each one&rsquo;s debt-free month and total interest. Optimized also looks ahead to when a 0% promo ends and the rate goes up.</div>
       </div>
       <div class="feature-card">
         <span class="feature-icon">🔮</span>
@@ -1783,8 +1787,18 @@
       </div>
       <div class="feature-card">
         <span class="feature-icon">🗓️</span>
-        <div class="feature-name">Calendar view <span class="feature-badge-new">New</span></div>
-        <div class="feature-desc">Every due date this month on a calendar. Pay twice a month on any debt, and the plan splits the minimum for you.</div>
+        <div class="feature-name">Calendar and Paychecks <span class="feature-badge-new">New</span></div>
+        <div class="feature-desc">See what each paycheck has to cover before the next one lands, even in a month with three paydays. Or see every due date on a calendar.</div>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon">📈</span>
+        <div class="feature-name">A date with a range <span class="feature-badge-new">New</span></div>
+        <div class="feature-desc">Life isn&rsquo;t the same every month. Next to your debt-free date is a &ldquo;very likely by&rdquo; month that allows for some tight months along the way.</div>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon">💬</span>
+        <div class="feature-name">Ask your plan <span class="feature-badge-new">New</span></div>
+        <div class="feature-desc">What if I get a bonus? What if my rate goes up? Pick a question, add an amount and see your new date and interest. Nothing changes until you say so.</div>
       </div>
       <div class="feature-card">
         <span class="feature-icon">🎯</span>
@@ -1794,7 +1808,7 @@
       <div class="feature-card">
         <span class="feature-icon">🏦</span>
         <div class="feature-name">Every kind of debt</div>
-        <div class="feature-desc">Credit cards, auto, student, personal and mortgage loans, with lender logos, credit-limit bars and a red-to-green payoff bar on each.</div>
+        <div class="feature-desc">Credit cards, auto, student, personal and mortgage loans, with lender logos, credit-limit bars and a payoff bar on each.</div>
       </div>
       <div class="feature-card">
         <span class="feature-icon">📝</span>
@@ -1807,9 +1821,14 @@
         <div class="feature-desc">Badges, streaks and a shareable card each time a debt is paid off or a milestone lands.</div>
       </div>
       <div class="feature-card">
+        <span class="feature-icon">✍️</span>
+        <div class="feature-name">No bank login, no account</div>
+        <div class="feature-desc">You type in the balance, rate and minimum, so it works with any lender. There&rsquo;s nothing to link, nothing to sign up for and no connection to break.</div>
+      </div>
+      <div class="feature-card">
         <span class="feature-icon">🔒</span>
         <div class="feature-name">Private, with app lock <span class="feature-badge-new">New</span></div>
-        <div class="feature-desc">No account and no bank login. Your numbers stay on your device, with optional Face ID, fingerprint or PIN lock and an optional backup to your own Google Drive.</div>
+        <div class="feature-desc">Your numbers stay on your device, with optional Face ID, fingerprint or PIN lock and an optional backup to your own Google Drive.</div>
       </div>
     </div>
   </div>
@@ -1952,7 +1971,7 @@
           <span>Does it work on my phone?</span>
           <span class="faq-toggle">+</span>
         </div>
-        <div class="faq-a">Yes. On iPhone, get DebtFree: Debt Payoff Tracker from the App Store (US). On Android, get it from Google Play. Both are free, work offline and can send payment reminders. On an iPad or computer, use it in your browser.</div>
+        <div class="faq-a">Yes. On iPhone, get DebtFree Dashboard from the App Store (US). On Android, get it from Google Play. Both are free, work offline and can send payment reminders. On an iPad or computer, use it in your browser.</div>
       </div>
       <div class="faq-item">
         <div class="faq-q" onclick="toggleFaq(this)">
@@ -1966,7 +1985,7 @@
           <span>Can it remind me when payments are due?</span>
           <span class="faq-toggle">+</span>
         </div>
-        <div class="faq-a">Yes, for free. Turn on phone notifications (before each payment, every Monday or on the 1st), or add repeating events to your phone's calendar. The reminder service only gets due days as numbers; your balances never leave your phone. On iPhone, notifications need the Home Screen app.</div>
+        <div class="faq-a">Yes, for free. Turn on phone notifications (before each payment, every Monday or on the 1st), or add repeating events to your phone's calendar. The reminder service only gets due days as numbers; your balances never leave your phone. On iPhone, use the App Store app or the Home Screen app for notifications.</div>
       </div>
       <div class="faq-item">
         <div class="faq-q" onclick="toggleFaq(this)">
@@ -2022,7 +2041,7 @@
       </a>
     </div>
     <p style="color:var(--text-muted); font-size:0.78rem; margin-top:16px">Free to use · No account · Premium $24 one-time</p>
-    <div class="store-badges" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:16px;justify-content:center"><a class="appstore-badge home-dup" href="https://apps.apple.com/us/app/debtfree-debt-payoff-tracker/id6846223454" target="_blank" rel="noopener" data-appstore-badge="home_final" style="display:inline-block;line-height:0"><img src="/assets/badges/app-store-badge.svg" alt="Download on the App Store" width="132" height="44" style="display:block"></a><a class="play-badge home-dup" href="https://play.google.com/store/apps/details?id=com.mydebtdashboard.app&amp;referrer=utm_source%3Dmydebtdashboard%26utm_medium%3Dbadge%26utm_campaign%3Dhome_final" target="_blank" rel="noopener" data-play-badge="home_final" style="display:inline-block;line-height:0"><img src="/assets/badges/google-play-badge.png" alt="Get it on Google Play" width="150" height="58" style="display:block;height:auto"></a></div>
+    <div class="store-badges" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:16px;justify-content:center"><a class="appstore-badge home-dup" href="https://apps.apple.com/app/id6846223454" target="_blank" rel="noopener" data-appstore-badge="home_final" style="display:inline-block;line-height:0"><img src="/assets/badges/app-store-badge.svg" alt="Download on the App Store" width="132" height="44" style="display:block"></a><a class="play-badge home-dup" href="https://play.google.com/store/apps/details?id=com.mydebtdashboard.app&amp;referrer=utm_source%3Dmydebtdashboard%26utm_medium%3Dbadge%26utm_campaign%3Dhome_final" target="_blank" rel="noopener" data-play-badge="home_final" style="display:inline-block;line-height:0"><img src="/assets/badges/google-play-badge.png" alt="Get it on Google Play" width="150" height="58" style="display:block;height:auto"></a></div>
   </div>
 </section>
 
@@ -2217,7 +2236,7 @@ if (document.readyState === 'loading') {
   if (/iPhone|iPod/.test(ua)) {
     buttons.forEach(function (a) {
       var where = a.getAttribute('data-smart-cta');
-      a.href = 'https://apps.apple.com/us/app/debtfree-debt-payoff-tracker/id6846223454';
+      a.href = 'https://apps.apple.com/app/id6846223454';
       a.setAttribute('data-appstore-badge', CAMPAIGN[where]);   /* appstore_badge_click fires with this location */
       a.innerHTML = where === 'sticky' ? 'Get the free app on the App Store' : 'Get the free iPhone app <span class="arrow">&rarr;</span>';
     });

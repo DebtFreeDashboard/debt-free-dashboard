@@ -226,7 +226,7 @@ const NAV = `<nav class="nav"><a href="/" class="nav-brand" aria-label="DebtFree
 // for its badge first in a line-up). Hidden on Android and inside the Play app.
 // APPSTORE_URL is the plain listing link; clicks send appstore_badge_click.
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.mydebtdashboard.app';
-const APPSTORE_URL = 'https://apps.apple.com/us/app/debtfree-debt-payoff-tracker/id6846223454';
+const APPSTORE_URL = 'https://apps.apple.com/app/id6846223454';
 function APPSTORE_BADGE(loc) {
   return `<a class="appstore-badge" href="${APPSTORE_URL}" target="_blank" rel="noopener" data-appstore-badge="${loc}" style="display:inline-block;margin-top:14px;line-height:0"><img src="/assets/badges/app-store-badge.svg" alt="Download on the App Store" width="132" height="44" loading="lazy" style="display:block"></a>`;
 }
