@@ -104,6 +104,28 @@ so only a line that has to match that listing (`terms.html`, `android/`) uses it
   them. To change one, tell the iOS chat, or move the iOS wording in here behind
   `IS_IOS_BUILD`.
 
+### Working across the laptop, K-Mac and cloud sessions
+
+GitHub is where the machines meet. Never sync a repo folder with iCloud,
+OneDrive or Dropbox.
+
+- **Two repos, one source each.** This one (public) owns the web app, the site
+  and the Play wrapper. `DebtFreeDashboard/debtfree-ios` (**private**, created
+  2026-12-31) owns the native layer, `ios-native.js`, `tools/ios-patch.py` and
+  the iOS tests. Its `www/` is a build output pulled from here: never fix the
+  app there.
+- **Every session, on any machine:** pull before starting, push when finished.
+- **Handoffs, both directions, live in `debtfree-ios/handoffs/`**, not here (this
+  repo is public) and not in Kevin's hands. A web release that touches anything
+  under "What the web app must keep for the iPhone build", adds a saved field, or
+  needs checking on an iPhone gets a short note there: version, commit, what
+  changed, what to check. Check that folder for new notes before web work that
+  affects the iPhone app. If the repo isn't attached, attach it.
+- **Private things stay out of this repo:** gift codes, App Review messages,
+  keys, certificates. Keys and certificates go in neither repo.
+- **Only Kevin approves an App Review submission.** TestFlight uploads are fine
+  without asking.
+
 Kevin is a non-coder founder and product owner. He decides direction; Claude
 handles technical execution end to end.
 
@@ -488,6 +510,11 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2026-12-31 (morning)** — Rules only, no release. Kevin created the private
+  repo `DebtFreeDashboard/debtfree-ios` so the laptop, K-Mac and cloud sessions
+  share the iPhone project and its handoffs. Added "Working across the laptop,
+  K-Mac and cloud sessions".
 
 - **2026-12-31** — v1.88.1 "Clear of the edges", from the iOS chat's 1.2
   handoff. (1) Name: the App Store app becomes "DebtFree Dashboard" in 1.2, so
