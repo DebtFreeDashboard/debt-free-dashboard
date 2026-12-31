@@ -468,6 +468,23 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
 
+- **2026-12-30** — v1.88.0 "Pay a bill early". Kevin, paid Dec 30 instead of
+  Jan 1, had nothing to tap for a T-Mobile bill due Jan 10: next month's bill
+  could only be marked from the List within 7 days of its date, and the bills
+  card's one check meant this month only, so tapping it for January undid
+  December. Now `_billMarkBtn(id, name, ym, marked)` / `billMarkTap()` put a
+  Mark button on bills in Calendar and Paychecks (this month and next, never
+  past or further ahead) and in the List; the bills card has one check per
+  month; the Log sheet lists bills (Premium; option values `bill:<id>`,
+  `_qlogBill()`, `qlogPick()`), asks for a month and calls `toggleBillPaid()`.
+  No debt payment is logged and the payoff plan doesn't move. New optional bill
+  field `paidPrev` ('YYYY-MM' or null), present only while a month marked ahead
+  skips an unmarked one, so the skipped month isn't claimed and undo restores;
+  kept by `sanitizeBill` (backups, sync). Older versions drop it and read the
+  skipped month as marked, until updated. `bill_marked` unchanged; no new
+  events. Paydays that move for a holiday or weekend still aren't handled.
+  Test: `tools/test-bill-early.js` (33, 20,000 random steps).
+
 - **2026-12-26** — v1.87.0 "Look back, look ahead" (Kevin: what happens in a
   3-paycheck month, and can he see last / next month). Paychecks stopped at
   month end, so the last window (Jan 29 to Feb 11, say) left out what was due

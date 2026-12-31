@@ -36,7 +36,7 @@ function world(ua, demo) {
     showSection: id => log.push('section:' + id), expandCollapse() {},
     openQuickLog() { log.push('quicklog'); }, goAddDebt() { log.push('goadd'); },
     upcomingDues: () => [], debtsMissingDueDay: () => [{ id: -1 }], dueInviteDismissed: () => false,
-    escapeHtml: s => s, fmtDec: n => String(n), legacyCopy() {},
+    escapeHtml: s => s, isPremium: false, bills: [], qlogPick() {}, fmtDec: n => String(n), legacyCopy() {},
     // v1.65.0 — This Month reads these
     currentMonthKey: () => '2026-11', _monthKey: s => String(s || '').slice(0, 7), monthKeyOf: () => '2026-11',
     sanitizeDueDay: v => (v >= 1 && v <= 31 ? v : null), splitDueDays: () => null, fmt: n => '$' + n,

@@ -562,12 +562,14 @@
   padding:5px 10px; border-radius:6px; border:1px solid var(--border);
   background:var(--card2); color:var(--text-muted); cursor:pointer; line-height:1;
 }
-.bill-tick { width:30px; height:30px; flex-shrink:0; padding:0; font-size:0.8rem; }
+.bill-tick { min-width:64px; min-height:36px; flex-shrink:0; padding:0 12px; font-size:0.8rem; }
+.bill-months { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.78rem; color:var(--text-muted); }
 .due-row-tick:hover, .bill-tick:hover { border-color:var(--accent); color:var(--accent); }
 .due-row-tick.is-marked, .bill-tick.is-marked {
   background:var(--hl); border-color:var(--hl); color:var(--on-hl); font-weight:700;
 }
 .due-logged .due-row-sub { color:var(--text-muted); }
+.qlog-bill-note { font-size:0.8rem; line-height:1.5; color:var(--text-muted); margin-top:8px; }
 
 /* v1.65.0 — This Month: ring, one-tap batch, swipe rows, calendar reminders */
 .tm-head { display:flex; align-items:center; gap:12px; margin:2px 0 10px; }
@@ -5406,21 +5408,27 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     <div id="quicklog-form">
     <div class="form-grid" style="grid-template-columns:1fr;">
       <div class="form-field field-full">
-        <label for="qlog-debt-select">Debt Account</label>
-        <select id="qlog-debt-select"></select>
+        <label for="qlog-debt-select" id="qlog-who-label">Debt Account</label>
+        <select id="qlog-debt-select" onchange="qlogPick()"></select>
       </div>
-      <div class="form-field">
+      <!-- v1.88.0 — a bill is marked paid for a month, so it asks for the month -->
+      <div class="form-field field-full" id="qlog-bill-row" style="display:none;">
+        <label for="qlog-bill-month">Which month?</label>
+        <select id="qlog-bill-month"></select>
+        <div class="qlog-bill-note" id="qlog-bill-note"></div>
+      </div>
+      <div class="form-field" id="qlog-amount-row">
         <label for="qlog-amount">Amount Paid ($)</label>
         <input type="text" inputmode="decimal" id="qlog-amount" placeholder="250" min="0" step="1" />
       </div>
-      <div class="form-field">
+      <div class="form-field" id="qlog-date-row">
         <label for="qlog-date">Date</label>
         <input type="date" id="qlog-date" />
       </div>
     </div>
     <div class="modal-actions" style="margin-top:20px;">
       <button class="btn btn-ghost" onclick="closeQuickLog()">Cancel</button>
-      <button class="btn btn-primary" onclick="quickLogPayment()">Log Payment</button>
+      <button class="btn btn-primary" id="qlog-go" onclick="quickLogPayment()">Log Payment</button>
     </div>
     </div>
   </div>
@@ -5430,7 +5438,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.87.0';
+const APP_VERSION = '1.88.0';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5438,6 +5446,19 @@ const APP_VERSION = '1.87.0';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.88.0',
+    date: 'December 30, 2026',
+    name: 'Pay a bill early',
+    whatsNew: [
+      "New: mark a bill paid early. In This Month on Home, Calendar and Paychecks now have a Mark button on every bill, next month's included, so a bill you pay before its month starts can be checked off right away.",
+      "Log a payment now lists your bills too. Pick one, pick the month, and it's marked paid."
+    ],
+    fixes: [
+      "Your bills list on the Strategy tab now shows this month and next month as separate checks. There used to be one check for this month only, so tapping it for next month's bill could undo this month's.",
+      "Undoing a bill you marked early puts its earlier checks back the way they were."
+    ]
+  },
   {
     version: '1.87.0',
     date: 'December 26, 2026',
@@ -13200,7 +13221,48 @@ function closeQuickLog(e) {
   if (amt) amt.value = '';
 }
 
+// v1.88.0 — the sheet asks for an amount and date for a debt, a month for a bill.
+function _qlogBill() {
+  const m = /^bill:(\d+)$/.exec((document.getElementById('qlog-debt-select') || {}).value || '');
+  return m ? (bills || []).find(function (b) { return String(b.id) === m[1]; }) || null : null;
+}
+function qlogPick() {
+  const row = document.getElementById('qlog-bill-row'), go = document.getElementById('qlog-go');
+  if (!row || !go) return;
+  const b = _qlogBill();
+  row.style.display = b ? '' : 'none';
+  document.getElementById('qlog-amount-row').style.display = b ? 'none' : '';
+  document.getElementById('qlog-date-row').style.display = b ? 'none' : '';
+  go.textContent = b ? 'Mark paid' : 'Log Payment';
+  go.disabled = false;
+  if (!b) return;
+  const cur = currentMonthKey(), nxt = _ymShift(cur, 1), day = sanitizeDueDay(b.dueDay);
+  const due = function (ym) { const p = ym.split('-'); return dueDateIn(+p[0], (+p[1]) - 1, day); };
+  document.getElementById('qlog-bill-month').innerHTML = [cur, nxt].map(function (ym) {
+    const on = billMarkedFor(b, ym);
+    return '<option value="' + ym + '"' + (on ? ' disabled' : '') + '>' + _billMonthName(ym) + (on ? ' (already marked)' : day ? ' (due ' + dueDayLabel(due(ym)) + ')' : '') + '</option>';
+  }).join('');
+  // Start on the one most likely meant: this month's unless it is marked, or
+  // its day has passed on a bill nobody marks by hand.
+  const curOpen = !billMarkedFor(b, cur) && (!day || daysUntil(due(cur)) >= 0 || billIsTracked(b));
+  const pick = curOpen ? cur : !billMarkedFor(b, nxt) ? nxt : !billMarkedFor(b, cur) ? cur : '';
+  document.getElementById('qlog-bill-month').value = pick;
+  go.disabled = !pick;
+  document.getElementById('qlog-bill-note').textContent = pick
+    ? 'This marks the bill paid. It doesn\u2019t change your debts or payoff plan.'
+    : 'Both months are already marked paid.';
+}
+
 function quickLogPayment() {
+  const bill = _qlogBill();
+  if (bill) {
+    const ym = document.getElementById('qlog-bill-month').value;
+    if (!ym || billMarkedFor(bill, ym)) return;
+    toggleBillPaid(bill.id, ym);
+    closeQuickLog();
+    _infoToast(escapeHtml(bill.name) + ' marked paid for ' + _billMonthName(ym) + '.');
+    return;
+  }
   const debtId = parseInt(document.getElementById('qlog-debt-select').value);
   const amount = parseAmount(document.getElementById('qlog-amount').value);
   const date = document.getElementById('qlog-date').value || localDateStr();
@@ -15703,14 +15765,18 @@ function upcomingDues() {
       var when, status;
 
       var _bNext = nextDueDate(bday), _bYm = null, _bMarked = billMarkedThisMonth(bill);
-      if (_bMarked && monthKeyOf(_bNext) !== monthKeyOf(thisMonthDue) && daysUntil(_bNext) <= DUE_SOON_DAYS) {
+      // v1.88.0 — next month may be marked already, however far off it is.
+      var _nx = dueDateIn(new Date().getFullYear(), new Date().getMonth() + 1, bday), _nxMarked = billMarkedFor(bill, monthKeyOf(_nx));
+      var _openNow = !_bMarked && (daysUntil(thisMonthDue) >= 0 || billIsTracked(bill));
+      if (_nxMarked && !_openNow) {
+        _bYm = monthKeyOf(_nx); _bMarked = true; when = _nx; status = 'logged';
+      } else if (_bMarked && monthKeyOf(_bNext) !== monthKeyOf(thisMonthDue) && daysUntil(_bNext) <= DUE_SOON_DAYS) {
         // v1.50.1 — handled this month, but next month's date is already in
         // the window: that occurrence is its own question.
         _bYm = monthKeyOf(_bNext);
-        _bMarked = billMarkedFor(bill, _bYm);
+        _bMarked = false;
         when = _bNext;
-        if (_bMarked) status = 'logged';
-        else { var bn = daysUntil(_bNext); status = bn === 0 ? 'today' : 'soon'; }
+        var bn = daysUntil(_bNext); status = bn === 0 ? 'today' : 'soon';
       } else if (billMarkedThisMonth(bill)) {
         // Handled for this month; show when it next comes round.
         status = 'logged'; when = nextDueDate(bday);
@@ -15976,14 +16042,27 @@ function billMarkedThisMonth(bill) {
 }
 // v1.50.1 — paidThrough is 'YYYY-MM'; string order is month order. A bill
 // marked for October (ticked on Sep 30) is handled for September too.
+//
+// v1.88.0 — a bill can be marked a month ahead (paid Dec 30, due Jan 10).
+// When that skips a month nobody marked, `paidPrev` keeps what was marked
+// before it (null: nothing ever), so the skipped month isn't claimed as paid
+// and undoing the early mark puts things back as they were.
 function billMarkedFor(bill, ym) {
-  return !!bill && !!bill.paidThrough && bill.paidThrough >= ym;
+  if (!bill || !bill.paidThrough || bill.paidThrough < ym) return false;
+  if (bill.paidThrough === ym || bill.paidPrev === undefined) return true;
+  return bill.paidPrev !== null && ym <= bill.paidPrev;
+}
+function _ymShift(ym, n) {
+  var p = String(ym).split('-');
+  return monthKeyOf(new Date(+p[0], (+p[1]) - 1 + n, 1));
 }
 
 // Has this bill ever been ticked? If not, the user is not tracking it by hand
 // (autopay, or simply not interested), so it never shows an unmarked state.
 function billIsTracked(bill) {
-  return !!(bill && bill.paidThrough);
+  if (!bill || !bill.paidThrough) return false;
+  // Only ever marked for a month still to come: that isn't tracking this one.
+  return !(bill.paidPrev === null && bill.paidThrough > currentMonthKey());
 }
 
 function toggleBillPaid(id, ym) {
@@ -15992,18 +16071,42 @@ function toggleBillPaid(id, ym) {
   // v1.50.1 — ym: which month this tick is for (Coming Up passes next month
   // for an early-next-month row). Default is the current month, as before.
   var now = ym || currentMonthKey();
-  if (billMarkedFor(b, now)) {
+  var on = !billMarkedFor(b, now), before = _ymShift(now, -1);
+  if (on) {
+    if (b.paidThrough && b.paidThrough > now) {
+      // Filling in a month below one marked ahead.
+      if (_ymShift(b.paidThrough, -1) <= now) delete b.paidPrev; else b.paidPrev = now;
+    } else {
+      var had = b.paidThrough || null;
+      if (now > currentMonthKey() && had !== before) b.paidPrev = had; else delete b.paidPrev;
+      b.paidThrough = now;
+    }
+  } else if (b.paidThrough > now) {
+    // Unmark this month only; the one marked ahead stays marked.
+    b.paidPrev = before;
+  } else if (b.paidPrev !== undefined && (b.paidPrev !== null || now > currentMonthKey())) {
+    b.paidThrough = b.paidPrev; delete b.paidPrev;
+  } else {
     // Untick. Step back a month rather than clearing the field, so the bill
     // stays "tracked" and does not silently fall back to never nagging.
-    var p = now.split('-');
-    var d = new Date(+p[0], (+p[1]) - 1, 1);
-    d.setMonth(d.getMonth() - 1);
-    b.paidThrough = monthKeyOf(d);
-  } else {
-    b.paidThrough = now;
+    b.paidThrough = before; delete b.paidPrev;
   }
   save(); render();
-  trackShare('bill_marked', { _category: 'engagement', marked: b.paidThrough === now ? 'yes' : 'no' });
+  trackShare('bill_marked', { _category: 'engagement', marked: on ? 'yes' : 'no' });
+}
+// v1.88.0 — the Mark button on a bill row, always for the month of the date
+// shown. Focus comes back to it, since marking redraws the row.
+function _billMonthName(ym, len) { var p = ym.split('-'); return new Date(+p[0], (+p[1]) - 1, 1).toLocaleDateString('en-US', { month: len || 'long' }); }
+function _billMarkBtn(id, name, ym, marked) {
+  return '<button type="button" class="due-row-tick' + (marked ? ' is-marked' : '') + '" data-bill="' + id + '-' + ym + '" '
+    + 'onclick="billMarkTap(' + id + ', \'' + ym + '\', this)" aria-pressed="' + (marked ? 'true' : 'false') + '" '
+    + 'aria-label="' + (marked ? 'Unmark ' : 'Mark ') + escapeHtml(name) + ' as paid for ' + _billMonthName(ym) + '">' + (marked ? '\u2713' : 'Mark') + '</button>';
+}
+function billMarkTap(id, ym, el) {
+  var box = el && el.closest('#upcoming-body, #bills-list'), boxId = box && box.id;
+  toggleBillPaid(id, ym);
+  var again = boxId && document.querySelector('#' + boxId + ' [data-bill="' + id + '-' + ym + '"]');
+  if (again) { try { again.focus({ preventScroll: true }); } catch (e) {} }
 }
 
 function sanitizeBill(b) {
@@ -16017,9 +16120,12 @@ function sanitizeBill(b) {
   // 'YYYY-MM' or absent. Anything else is discarded rather than trusted.
   var pt = (typeof b.paidThrough === 'string' && /^\d{4}-\d{2}$/.test(b.paidThrough))
     ? b.paidThrough : null;
-  return { id: isNaN(id) ? mintId() : id, name: name, amount: amount, dueDay: day,
+  var out = { id: isNaN(id) ? mintId() : id, name: name, amount: amount, dueDay: day,
            paidThrough: pt,
            updatedAt: (typeof b.updatedAt === 'string') ? b.updatedAt : null };   // v1.49.0
+  // v1.88.0 — present only while a month marked ahead skips one.
+  if (pt && (b.paidPrev === null || (typeof b.paidPrev === 'string' && /^\d{4}-\d{2}$/.test(b.paidPrev) && b.paidPrev < pt))) out.paidPrev = b.paidPrev;
+  return out;
 }
 
 function billsMonthlyTotal() {
@@ -16474,12 +16580,16 @@ function renderBills() {
            +   '<input class="bill-day" type="text" inputmode="numeric" maxlength="2" placeholder="--" '
            +     'value="' + (sanitizeDueDay(b.dueDay) || '') + '" '
            +     'onchange="updateBill(' + b.id + ', \'dueDay\', this.value)" aria-label="Due day" />'
-           +   '<button type="button" class="bill-tick' + (billMarkedThisMonth(b) ? ' is-marked' : '') + '" '
-           +     'onclick="toggleBillPaid(' + b.id + ')" '
-           +     'aria-pressed="' + (billMarkedThisMonth(b) ? 'true' : 'false') + '" '
-           +     'title="' + (billMarkedThisMonth(b) ? 'Marked paid this month' : 'Mark as paid this month') + '" '
-           +     'aria-label="' + (billMarkedThisMonth(b) ? 'Unmark' : 'Mark') + ' ' + escapeHtml(b.name) + ' as paid this month">\u2713</button>'
            +   '<button type="button" class="bill-del" onclick="removeBill(' + b.id + ')" aria-label="Remove ' + escapeHtml(b.name) + '">&times;</button>'
+           +   '</div>'
+           // v1.88.0 — one tap per month, named. A single unlabelled check meant
+           // this month only, so tapping it to pay January undid December.
+           +   '<div class="bill-months" role="group" aria-label="' + escapeHtml(b.name) + ', marked paid"><span>Paid for</span>'
+           +   [currentMonthKey(), _ymShift(currentMonthKey(), 1)].map(function (ym) {
+                 var on = billMarkedFor(b, ym);
+                 return '<button type="button" class="bill-tick' + (on ? ' is-marked' : '') + '" data-bill="' + b.id + '-' + ym + '" onclick="billMarkTap(' + b.id + ', \'' + ym + '\', this)" '
+                   + 'aria-pressed="' + on + '" aria-label="' + (on ? 'Unmark ' : 'Mark ') + escapeHtml(b.name) + ' as paid for ' + _billMonthName(ym) + '">' + (on ? '\u2713 ' : '') + _billMonthName(ym, 'short') + '</button>';
+               }).join('')
            +   '</div>'
            + '</div>';
     }).join('');
@@ -16725,11 +16835,7 @@ function renderUpcoming() {
         + '<div class="due-row-main"><div class="due-row-name">' + escapeHtml(r.name) + '</div>'
         + '<div class="due-row-sub">' + escapeHtml(r.sub) + '</div></div>'
         + '<div class="due-row-right"><div class="due-row-amt">' + fmt(r.amount) + '</div>'
-        + '<button type="button" class="due-row-tick' + (r.marked ? ' is-marked' : '') + '" '
-        + 'onclick="toggleBillPaid(' + r.id + (r.markYm ? ', \'' + r.markYm + '\'' : '') + ')" '
-        + 'aria-pressed="' + (r.marked ? 'true' : 'false') + '" '
-        + 'aria-label="' + (r.marked ? 'Unmark' : 'Mark') + ' ' + escapeHtml(r.name) + ' as paid this month">'
-        + (r.marked ? '\u2713' : 'Mark') + '</button></div></div>';
+        + _billMarkBtn(r.id, r.name, r.markYm || currentMonthKey(), r.marked) + '</div></div>';
       return;
     }
     var swipe = r.status !== 'scheduled';
@@ -17817,7 +17923,8 @@ function _tmCalendarHtml(off) {
       : it.kind === 'lump' ? 'planned lump sum'
       : it.kind === 'bill' ? 'bill' : 'minimum due';
     var act = (it.kind === 'debt' && (it.status === 'due' || it.status === 'passed'))
-      ? '<button type="button" class="due-row-log" onclick="logFromDue(' + it.id + ')">Log</button>' : '';
+      ? '<button type="button" class="due-row-log" onclick="logFromDue(' + it.id + ')">Log</button>'
+      : it.kind === 'bill' ? _billMarkBtn(it.id, it.name, monthKeyOf(it.date), it.status === 'done') : '';
     h += '<div class="due-row tmc-row"><div class="due-row-main"><div class="due-row-name">' + escapeHtml(it.name) + '</div>'
       + '<div class="due-row-sub">' + sub + '</div></div><div class="due-row-right"><div class="due-row-amt">' + fmt(it.amount) + '</div>' + act + '</div></div>';
   });
@@ -17826,8 +17933,9 @@ function _tmCalendarHtml(off) {
 }
 function tmCalPick(day) { _tmCalDay = (tmMonthOff() && _tmCalDay === day) ? null : day; renderUpcoming(); }
 // v1.87.0 — under the calendar for last or next month: the picked day, or the
-// whole month when no day is picked. Nothing here logs: a payment logged from
-// next month's list would land in this month.
+// whole month when no day is picked. Debts can't be logged here (a payment
+// logged from next month's list would land in this month); bills can be marked,
+// because a mark names its month.
 function _tmOtherMonthHtml(off, m, byDay, when) {
   var name = when.toLocaleDateString('en-US', { month: 'long' });
   var sum = function (l) { return l.reduce(function (t, it) { return t + it.amount; }, 0); };
@@ -18955,7 +19063,9 @@ function _payRowHtml(it) {
     : (it.autopay ? 'autopay ' : 'due ') + dueDayLabel(it.date) + ex;
   if (it.early) sub += ' · ' + fmt(it.early) + ' logged since ' + dueDayLabel(it.earlyFrom);
   var act = (!it.delta && (it.kind === 'debt' || it.kind === 'plan') && it.open && !it.autopay)
-    ? '<button type="button" class="due-row-log" onclick="logFromDue(' + it.id + ')" aria-label="Log a payment to ' + escapeHtml(it.name) + '">Log</button>' : '';
+    ? '<button type="button" class="due-row-log" onclick="logFromDue(' + it.id + ')" aria-label="Log a payment to ' + escapeHtml(it.name) + '">Log</button>'
+    // v1.88.0 — bills can be marked here, this month's or next month's.
+    : it.kind === 'bill' && (it.delta === 0 || it.delta === 1) ? _billMarkBtn(it.id, it.name, monthKeyOf(it.date), it.status === 'done') : '';
   return '<div class="due-row pay-row-i' + (it.open ? '' : ' pay-done') + '"><div class="due-row-main"><div class="due-row-name">' + escapeHtml(it.name) + '</div>'
     + '<div class="due-row-sub">' + sub + '</div></div><div class="due-row-right"><div class="due-row-amt">' + fmt(it.amount) + '</div>' + act + '</div></div>';
 }
@@ -22698,6 +22808,15 @@ function populateDebtSelects() {
     qsel.innerHTML = activeDebts.length
       ? activeDebts.map(d=>`<option value="${d.id}">${escapeHtml(d.name)} (${fmtDec(d.balance)})</option>`).join('')
       : '<option value="">No active debts</option>';
+    // v1.88.0 — bills too. Values start with "bill:" so one is never taken for a debt.
+    const bl = isPremium && !_demoMode ? (bills || []) : [];
+    if (bl.length) {
+      qsel.innerHTML = (activeDebts.length ? '<optgroup label="Debts">' + qsel.innerHTML + '</optgroup>' : '')
+        + '<optgroup label="Bills">' + bl.map(function (b) { return '<option value="bill:' + b.id + '">' + escapeHtml(b.name) + ' (' + fmt(b.amount) + ')</option>'; }).join('') + '</optgroup>';
+    }
+    const who = document.getElementById('qlog-who-label');
+    if (who) who.textContent = bl.length ? 'Debt or bill' : 'Debt Account';
+    qlogPick();
   }
   const fab = document.getElementById('fab-log');
   try { document.body.classList.toggle('is-demo', !!_demoMode); } catch (e) {}
