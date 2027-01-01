@@ -512,6 +512,26 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
 
+- **2026-12-31 (night)** — v1.89.1 "Counted once". Kevin's backup: he logs by
+  hand about a week early, and autopay logged the same payment again on the due
+  day (Citi Dec 3 + Dec 10, Summit Promo Dec 16 + 22, Sleep Number Nov 18 + 30 and
+  Dec 18 + 30), because only +/-5 days counted as "by hand". Now a matching hand
+  payment (same tolerance: $1 or 2%) after the previous due day makes
+  `processAutopay()` log nothing and push to `_apAsks`; the payment check asks
+  "Is this the same payment?" (`apAskRows`, `apAskSame`, `apAskSeparate`), once a
+  day until answered. Unanswered days aren't in `debtfree_autopay_done`, so
+  nothing new is stored: editing or deleting the hand payment re-decides it.
+  Same + paid in an earlier month also skips that month's reminder
+  (`setDueSkipped`; not for split days). Payments already doubled are not
+  touched. Autopay never changed by itself: kept through updates from 1.71.0,
+  1.80.0 and 1.88.1, and through a sync with a stale device. Second fix:
+  `checkForUpdates()` copied the data before its 1.5 s wait, so a change made in
+  that gap was undone; it now copies as it leaves. No new events (`autopay_logged`
+  is not sent for a question; `due_check_open` `rows` includes questions).
+  Tests: `tools/test-autopay-double.js` (43). `test-autopay.js` was failing at
+  random because Chromium can drop `localStorage` on a `file://` reload; it now
+  uses the 8911 server. New tests that reload should too.
+
 - **2026-12-31 (evening)** — v1.89.0 "Simple or Detailed" (tested on
   Kevin's phone in the dev build first). User guide: a note in Home. Kevin's
   wife, family and coworkers: powerful, but overwhelming right after setup.

@@ -861,6 +861,8 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 .dc-top { display:flex; align-items:center; gap:10px; }
 .dc-row .tm-b-amt { width:92px; }
 .dc-paid { flex-shrink:0; padding:8px 14px; }
+.dc-ask { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.dc-ask .btn { flex:1 1 140px; min-height:44px; }
 .dc-links { margin-top:6px; font-size:0.74rem; color:var(--text-muted); display:flex; gap:14px; flex-wrap:wrap; }
 .dc-links button { background:none; border:none; padding:2px 0; color:var(--accent); font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
 .dc-done { font-size:0.84rem; display:flex; align-items:center; gap:10px; }
@@ -5305,7 +5307,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
       <div class="modal-title" id="dc-title">Did these go out?</div>
       <button class="modal-close" aria-label="Close" onclick="closeDueCheck()">&times;</button>
     </div>
-    <div style="font-size:0.8rem;color:var(--text-muted);line-height:1.5;margin-bottom:6px;">Tap Paid for each one that went out. Change the amount first if it was different.</div>
+    <div id="dc-intro" style="font-size:0.8rem;color:var(--text-muted);line-height:1.5;margin-bottom:6px;">Tap Paid for each one that went out. Change the amount first if it was different.</div>
     <div id="dc-list"></div>
     <div class="modal-actions" style="margin-top:14px;">
       <button class="btn btn-ghost" id="dc-close-btn" onclick="closeDueCheck()">Not yet</button>
@@ -5560,7 +5562,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.89.0';
+const APP_VERSION = '1.89.1';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5568,6 +5570,16 @@ const APP_VERSION = '1.89.0';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.89.1',
+    date: 'December 31, 2026',
+    name: 'Counted once',
+    whatsNew: [],
+    fixes: [
+      "If a debt is on autopay and you already logged about the same amount since its last due date, the app now asks whether it's the same payment. Before, it could log a second one and make the balance look lower than it was.",
+      "A change made in the moment after tapping Check for Updates is now kept."
+    ]
+  },
   {
     version: '1.89.0',
     date: 'December 31, 2026',
@@ -17295,8 +17307,43 @@ function _apFrom(d) {
   return since < floor ? floor : since;
 }
 
+// v1.89.1 — was this due day already paid by hand? 'near' means yes, within
+// five days (as since v1.71.0). A matching payment earlier in the same cycle
+// (after the previous due day) could be this one or an extra one; only the
+// person knows, so it comes back to be asked about and nothing is logged.
+function _apByHand(d, iso, amt) {
+  var DAY = 864e5, od = _isoToDate(iso).getTime(), today = localDateStr();
+  var hand = payments.filter(function (p) {
+    return p && p.debtId === d.id && !p.autopay && Math.abs((parseFloat(p.amount) || 0) - amt) <= Math.max(1, amt * 0.02);
+  });
+  var anyNear = payments.some(function (p) {
+    return p && p.debtId === d.id && Math.abs((parseFloat(p.amount) || 0) - amt) <= Math.max(1, amt * 0.02)
+      && Math.abs(_isoToDate(p.date).getTime() - od) <= 5 * DAY;
+  });
+  if (anyNear) return { near: true };
+  var from = _isoToDate(iso); from.setDate(from.getDate() - 45);
+  var before = _apOccurrences(d, localDateStr(from), iso).filter(function (o) { return o.iso < iso; }).pop();
+  if (!before) return {};
+  var bd = _isoToDate(before.iso).getTime();
+  // A payment just after the previous due day belongs to that one, unless
+  // autopay logged that day itself.
+  var prevAuto = payments.some(function (p) { return p && p.id === _apPayId(d.id, before.iso); });
+  var match = hand.filter(function (p) {
+    var t = _isoToDate(p.date).getTime();
+    return t > bd && t < od && (prevAuto || t - bd > 5 * DAY);
+  }).sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0];
+  if (!match) return {};
+  // Logged by hand again since the due day: that one is this payment.
+  if (hand.some(function (p) { return p.date > iso && p.date <= today; })) return { near: true };
+  return { ask: match };
+}
+// Autopay due days waiting for an answer: [{ id, name, iso, amount, paid }].
+var _apAsks = [];
+
 // Logs every autopay due day that has come round. Returns what it made.
-function processAutopay() {
+// `sure` ({ id, iso }): the person said this one is a separate payment.
+function processAutopay(sure) {
+  _apAsks = [];
   if (typeof _demoMode !== 'undefined' && _demoMode) return [];
   var today = localDateStr(), done = _apDone(), tombs = {}, made = [];
   try { (syncDeletions() || []).forEach(function (t) { if (t && t.c === 'payments') tombs[String(t.k)] = 1; }); } catch (e) {}
@@ -17312,14 +17359,16 @@ function processAutopay() {
       if (isDueSkipped(d.id, o.iso.slice(0, 7))) return;
       var amt = Math.round(autopayAmountFor(d) * o.share * 100) / 100;
       if (amt < 0.01) return;
-      // Already logged by hand: a payment of about this amount within five days.
-      var od = _isoToDate(o.iso).getTime();
-      var byHand = payments.some(function (p) {
-        if (!p || p.debtId !== d.id) return false;
-        var pa = parseFloat(p.amount) || 0;
-        return Math.abs(pa - amt) <= Math.max(1, amt * 0.02) && Math.abs(_isoToDate(p.date).getTime() - od) <= 5 * 864e5;
-      });
-      if (byHand) return;
+      // Already logged by hand, or possibly so (then ask; see _apByHand).
+      if (!(sure && sure.id === d.id && sure.iso === o.iso)) {
+        var h = _apByHand(d, o.iso, amt);
+        if (h.near) return;
+        if (h.ask) {
+          list.pop();   // not settled: looked at again until it's answered
+          _apAsks.push({ id: d.id, name: d.name, iso: o.iso, amount: amt, paid: h.ask });
+          return;
+        }
+      }
       var actual = Math.round(Math.min(amt, d.balance) * 100) / 100;
       d.balance = Math.max(0, Math.round((d.balance - actual) * 100) / 100);
       payments.push({ id: id, debtId: d.id, debtName: d.name, amount: actual, date: o.iso, eliminated: d.balance <= 0, autopay: true, note: 'Autopay' });
@@ -17368,6 +17417,7 @@ function _apAfterSave() {
   trackShare('autopay_on', { _category: 'engagement', via: 'edit' });
   var made = processAutopay();
   if (made.length) { render(); _autopayToast(made); }
+  if (_apAsks.length) setTimeout(function () { try { maybeShowDueCheck(); } catch (e) {} }, 600);
 }
 
 // ── Payment check ─────────────────────────────────────────────────────
@@ -17377,8 +17427,10 @@ function _dueAsked() {
 function _dcKey(r) { return r.id + '@' + localDateStr(r.due.date); }
 // Debts whose day has come (today or passed this month) with nothing logged.
 function dueCheckRows() {
-  var m = thisMonthModel();
+  var m = thisMonthModel(), ym = currentMonthKey();
   return m.rows.filter(function (r) {
+    // v1.89.1 — already being asked about, as an autopay payment.
+    if (_apAsks.some(function (a) { return a.id === r.id && a.iso.slice(0, 7) === ym; })) return false;
     if (!(r.kind === 'debt' && !r.autopay && (r.status === 'passed' || r.status === 'today') && r.due && r.due.date && r.amount >= 0.01)) return false;
     // A debt added on or after that due day: the balance typed in already
     // reflects whatever went out, so asking would invite a double count.
@@ -17399,25 +17451,79 @@ function maybeShowDueCheck() {
   maybeShowDueCheck._tries = 0;
   var asked = _dueAsked();
   var fresh = dueCheckRows().filter(function (r) { return !asked[_dcKey(r)]; });
-  if (!fresh.length) return;
+  // An open autopay question comes back once a day: the balance waits on it.
+  var asks = apAskRows().filter(function (a) { return asked[_apAskKey(a)] !== localDateStr(); });
+  if (!fresh.length && !asks.length) return;
   openDueCheck('open');
 }
+// ── "Is this the same payment?" (v1.89.1) ─────────────────────────────
+function _apAskKey(a) { return 'ap-' + a.id + '-' + a.iso; }
+// Looked up fresh: the payment may have been edited or removed since.
+function apAskRows() {
+  return _apAsks.filter(function (a) {
+    var d = (debts || []).find(function (x) { return x.id === a.id; });
+    return d && isAutopay(d) && d.balance > 0 && _apByHand(d, a.iso, a.amount).ask;
+  });
+}
+function _apAskHtml(a) {
+  var k = _apAskKey(a), args = '(' + a.id + ',\'' + a.iso + '\')';
+  return '<div class="dc-row" id="dc-' + k + '">'
+    + '<div class="tm-b-name">' + escapeHtml(a.name) + '<span class="tm-b-sub">Autopay of ' + fmtDec(a.amount) + ' for ' + dueDayLabel(_isoToDate(a.iso))
+    + '. You logged ' + fmtDec(parseFloat(a.paid.amount) || 0) + ' on ' + dueDayLabel(_isoToDate(a.paid.date)) + '. Is that the same payment?</span></div>'
+    + '<div class="dc-ask"><button type="button" class="btn btn-primary dc-paid" onclick="apAskSame' + args + '">Same payment</button>'
+    + '<button type="button" class="btn btn-ghost" onclick="apAskSeparate' + args + '">Separate, log it</button></div></div>';
+}
+// Same: nothing to log, and that day is settled. If the payment was made in
+// the month before, this month's reminder is settled with it.
+function apAskSame(id, iso) {
+  var a = _apAsks.filter(function (x) { return x.id === id && x.iso === iso; })[0];
+  var d = (debts || []).find(function (x) { return x.id === id; });
+  if (!a || !d) return;
+  var done = _apDone(), l = Array.isArray(done[String(id)]) ? done[String(id)] : [];
+  if (l.indexOf(iso) === -1) l.push(iso);
+  done[String(id)] = l.slice(-36);
+  _apSaveDone(done);
+  var ym = iso.slice(0, 7);
+  if (String(a.paid.date).slice(0, 7) !== ym && !splitDueDays(d) && ym >= currentMonthKey()) setDueSkipped(id, ym, true);
+  _apAsks = _apAsks.filter(function (x) { return x !== a; });
+  render();
+  _dcMarkDone(_apAskKey(a), '<b>&#10003;</b><span>Your ' + dueDayLabel(_isoToDate(a.paid.date)) + ' payment to ' + escapeHtml(a.name) + ' covers it. Nothing more was logged.</span>');
+}
+function apAskSeparate(id, iso) {
+  var a = _apAsks.filter(function (x) { return x.id === id && x.iso === iso; })[0];
+  if (!a) return;
+  var made = processAutopay({ id: id, iso: iso });
+  render();
+  var got = made.filter(function (x) { return x.paymentId === _apPayId(id, iso); })[0];
+  if (!got) return;
+  _dcMarkDone(_apAskKey(a), '<b>&#10003;</b><span>Logged ' + fmtDec(got.amount) + ' to ' + escapeHtml(a.name) + ' for ' + dueDayLabel(_isoToDate(iso)) + '</span>'
+    + '<span class="dc-links"><button type="button" onclick="apAskUndo(' + id + ',\'' + iso + '\')">Undo</button></span>');
+}
+function apAskUndo(id, iso) {
+  deletePayment(_apPayId(id, iso));
+  _dcMarkDone('ap-' + id + '-' + iso, '<span>Removed. Nothing was logged for ' + dueDayLabel(_isoToDate(iso)) + '.</span>');
+}
+
 var _dcIds = [];
 function openDueCheck(via) {
+  var asks = apAskRows();
   var rows = dueCheckRows();
   var sheet = document.getElementById('due-check-sheet'), list = document.getElementById('dc-list');
   if (!sheet || !list) return false;
-  if (!rows.length) { _infoToast('Nothing waiting to be logged right now'); return false; }
+  if (!rows.length && !asks.length) { _infoToast('Nothing waiting to be logged right now'); return false; }
   var asked = _dueAsked(), today = localDateStr();
   // Keep this month's answers only.
   Object.keys(asked).forEach(function (k) { if (String(asked[k]) < today.slice(0, 7)) delete asked[k]; });
   rows.forEach(function (r) { asked[_dcKey(r)] = today.slice(0, 7); });
+  asks.forEach(function (a) { asked[_apAskKey(a)] = today; });
   try { localStorage.setItem(LS_DUE_ASKED, JSON.stringify(asked)); } catch (e) {}
-  _dcIds = rows.map(function (r) { return r.id; });
-  list.innerHTML = rows.map(_dcRowHtml).join('');
+  _dcIds = asks.map(_apAskKey).concat(rows.map(function (r) { return r.id; }));
+  list.innerHTML = asks.map(_apAskHtml).join('') + rows.map(_dcRowHtml).join('');
+  document.getElementById('dc-title').textContent = rows.length ? 'Did these go out?' : asks.length > 1 ? 'Are these the same payments?' : 'Is this the same payment?';
+  document.getElementById('dc-intro').style.display = rows.length ? '' : 'none';
   document.getElementById('dc-close-btn').textContent = 'Not yet';
   sheet.classList.remove('hidden');
-  trackShare('due_check_open', { _category: 'engagement', rows: rows.length, via: via || 'button' });
+  trackShare('due_check_open', { _category: 'engagement', rows: rows.length + asks.length, via: via || 'button' });
   return true;
 }
 function _dcRowHtml(r) {
@@ -17473,7 +17579,7 @@ function dueCheckAutopay(id) {
   d.autopaySince = iso;
   var dflt = (function () { var keep = d.autopayAmount; d.autopayAmount = null; var v = autopayAmountFor(d); d.autopayAmount = keep; return v; })();
   d.autopayAmount = (amt > 0 && Math.abs(amt - dflt) >= 1) ? Math.round(amt * 100) / 100 : null;
-  var made = processAutopay();
+  var made = processAutopay({ id: id, iso: iso });
   save(); render();
   var got = made.filter(function (x) { return x.debtName === d.name; })[0];
   _dcMarkDone(id, '<b>&#10003;</b><span>On autopay' + (got ? '. Logged ' + fmtDec(got.amount) : '') + '. From now on it logs itself on the ' + ordinalDay(sanitizeDueDay(d.dueDay)) + '.</span>');
@@ -23396,31 +23502,33 @@ async function checkForUpdates() {
 
     showBackupMsg('ok', 'Update found (v' + serverVersion + ')! Saving your data and updating now...');
 
-    const backup = {
-      version: serverVersion,
-      debts: debts,
-      payments: payments,
-      lumpSums: lumpSums,
-      strategy: strategy,
-      extraMonthly: parseAmount(document.getElementById('extra-payment').value) || 0,
-      rolledMinimums: rolledMinimums,   // v1.38.0
-      bills: bills,                     // v1.42.0
-      monthlyBudget: monthlyBudget,     // v1.42.0
-      sinkingFunds: sinkingFunds,       // v1.43.0
-    planBaseline: planBaseline,       // v1.40.0 — anchor for the "X sooner" badges
-      nextId: nextId,
-      accruals: accruals,
-      adjustments: adjustments,
-      interestAccrualEnabled: interestAccrualEnabled,
-      // v1.13.2 — carry premium + theme across updates so the user isn't
-      // silently locked out / reset to dark theme on every update
-      isPremium: isPremium,
-      licenseKey: licenseKey,
-      theme: theme
-    };
-    localStorage.setItem('debtfree_pending_restore', JSON.stringify(backup));
-
+    // v1.89.1 — copied as the page leaves, not before the wait: a change made
+    // during the wait used to be undone by the older copy after the update.
     setTimeout(function() {
+      const backup = {
+        version: serverVersion,
+        debts: debts,
+        payments: payments,
+        lumpSums: lumpSums,
+        strategy: strategy,
+        extraMonthly: parseAmount(document.getElementById('extra-payment').value) || 0,
+        rolledMinimums: rolledMinimums,   // v1.38.0
+        bills: bills,                     // v1.42.0
+        monthlyBudget: monthlyBudget,     // v1.42.0
+        sinkingFunds: sinkingFunds,       // v1.43.0
+        planBaseline: planBaseline,       // v1.40.0 — anchor for the "X sooner" badges
+        nextId: nextId,
+        accruals: accruals,
+        adjustments: adjustments,
+        interestAccrualEnabled: interestAccrualEnabled,
+        // v1.13.2 — carry premium + theme across updates so the user isn't
+        // silently locked out / reset to dark theme on every update
+        isPremium: isPremium,
+        licenseKey: licenseKey,
+        theme: theme
+      };
+      // No room for the copy: the normal saved data is still there, so carry on.
+      try { localStorage.setItem('debtfree_pending_restore', JSON.stringify(backup)); } catch (e) {}
       window.location.href = '/app/dashboard.html?v=' + serverVersion;
     }, 1500);
 

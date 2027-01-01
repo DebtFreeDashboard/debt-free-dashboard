@@ -41,7 +41,8 @@ async function boot(b, at, premium) {
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
   await page.clock.install({ time: new Date(at) });
-  await page.goto('file://' + path.join(__dirname, 'site/app/dashboard.html'));
+  // Served, not file://: on file:// Chromium sometimes drops localStorage on reload.
+  await page.goto('http://localhost:8911/app/dashboard.html');
   await page.waitForTimeout(800);
   await page.evaluate(f => { applyBackupPayload(f); processDuePayments(); render(); }, FIXTURE);
   if (premium) await page.evaluate(() => { isPremium = true; render(); });
@@ -309,7 +310,8 @@ const ledgerOk = page => page.evaluate(() => {
     await ctx.route('**/googletagmanager.com/**', r => r.abort());
     await ctx.route('**/clarity.ms/**', r => r.abort());
     const page = await ctx.newPage();
-    await page.goto('file://' + path.join(__dirname, 'site/app/dashboard.html'));
+    // Served, not file://: on file:// Chromium sometimes drops localStorage on reload.
+  await page.goto('http://localhost:8911/app/dashboard.html');
     await page.waitForTimeout(3200);
     const ex = await page.evaluate(() => ({ demo: _demoMode, made: processAutopay().length,
       open: !document.getElementById('due-check-sheet').classList.contains('hidden') }));

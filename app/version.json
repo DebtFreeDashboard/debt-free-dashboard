@@ -1,10 +1,9 @@
 {
-  "version": "1.89.0",
+  "version": "1.89.1",
   "releaseDate": "2026-12-31",
-  "releaseName": "Simple or Detailed",
+  "releaseName": "Counted once",
   "notes": [
-    "New: a Simple view. Home shows your Freedom Date, this month's payments and your debts, one line each. Plan has your monthly extra, your strategy and the payoff order.",
-    "Payments on autopay fold into one line, and once this month is all logged, Simple moves on to next month.",
-    "Choose Simple or Detailed at the top of Settings. The numbers are the same in both, and switching never changes your data. If you already use the app, nothing changes until you switch."
+    "If a debt is on autopay and you already logged about the same amount since its last due date, the app now asks whether it's the same payment. Before, it could log a second one and make the balance look lower than it was.",
+    "A change made in the moment after tapping Check for Updates is now kept."
   ]
 }
