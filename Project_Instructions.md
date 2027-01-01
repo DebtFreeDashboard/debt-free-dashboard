@@ -115,6 +115,12 @@ OneDrive or Dropbox.
   the iOS tests. Its `www/` is a build output pulled from here: never fix the
   app there.
 - **Every session, on any machine:** pull before starting, push when finished.
+- **K-Mac turns each web release into a TestFlight build by itself** (Kevin,
+  2026-12-31; on once `debtfree-ios/STATUS.md` says it's installed). It waits for
+  GitHub's tests and 30 quiet minutes, builds the newest `APP_VERSION` only, and
+  never submits. So a web change meant for the iPhone app needs a version bump,
+  and a red test run on GitHub blocks the iPhone build. Handoffs still matter for
+  anything that needs checking on a real iPhone.
 - **Handoffs, both directions, live in `debtfree-ios/handoffs/`**, not here (this
   repo is public) and not in Kevin's hands. A web release that touches anything
   under "What the web app must keep for the iPhone build", adds a saved field, or
