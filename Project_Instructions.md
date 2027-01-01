@@ -518,6 +518,25 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
 
+- **2027-01-01** — v1.90.0 "Where the lump sum goes". Kevin: changing strategy
+  can move an auto lump split and Simple didn't show it (his data, Optimized to
+  Snowball: $2,129 of the March $22,000 moves from Citi Promo to Discover).
+  Simple's Plan lists upcoming lump sums under the payoff order, only when there
+  are any (`svLumps()`, `_svLumpsHtml()`): one line per date, 3 at most plus a
+  count, tap for the split. If the split differs from when Plan was opened
+  (`_svRef.lumps`, same date and total) the line says so, opens by itself and
+  shows "Was $X". Home's "Includes $X lump sum" line opens it. Undo changes now
+  restores the auto split too (`_writeAutoLumpGroup()`, shared with
+  `_fitAutoLumpGroup()`). Look only: "Edit in Detailed" (Premium) opens the
+  planner. **Rule for Simple (Kevin agreed):** show something only if the person
+  already set it up and it changes their date or what they pay; setting up and
+  editing stay in Detailed. Next fair candidate: a 0% promo that won't clear in
+  time. No new events or saved keys. Tests: `tools/test-simple-view.js`.
+  Found in the gate, not changed: a 0% promo ending on the 1st is read as ending
+  the month before (`new Date('YYYY-MM-01')` is UTC; `accrualRateFor`,
+  `simulate`, `trueCostOf` and more, all alike). Kevin to decide; until then
+  `test-promo-month.js` is a known failure on days that hit it.
+
 - **2026-12-31 (night)** — v1.89.1 "Counted once". Kevin's backup: he logs by
   hand about a week early, and autopay logged the same payment again on the due
   day (Citi Dec 3 + Dec 10, Summit Promo Dec 16 + 22, Sleep Number Nov 18 + 30 and

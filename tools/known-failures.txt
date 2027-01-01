@@ -9,3 +9,6 @@ test-play.js          # Play build Gumroad/price check (since <=2026-11-12)
 test-sw.js            # dev boot version / prod offline, 2 of 11 (since <=2026-11-12)
 test-promo-rule.js    # 2 of 29; uses today's date (lumps at +15 days vs month-end promos), passes or fails by calendar
 test-recap.js         # 4 of 15; uses today's date; Dec 15-Jan 31 the year in review opens instead of the monthly recap
+# 2027-01-01: fails only when one of its dates lands on the 1st. In US time zones new Date('2027-01-01') is Dec 31, so a 0% promo
+# ending on the 1st counts as ending the month before (also on 1.89.1, and before). Interest math: waiting for Kevin's decision.
+test-promo-month.js

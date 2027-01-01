@@ -686,6 +686,7 @@ button.sv-row { cursor:pointer; }
 .sv-seg button { min-height:46px; min-width:0; border:0; border-radius:9px; background:none; color:var(--text); font:inherit; font-size:0.92rem; font-weight:700; cursor:pointer; padding:0 2px; }
 .sv-seg button[aria-checked=true] { background:var(--hl); color:var(--on-hl); }
 html[data-text] .sv-seg.sv-strats { grid-auto-flow:row; }
+.sv-row.sv-lump { min-height:44px; padding-left:14px; }
 .sv-rank { flex:none; width:28px; height:28px; border-radius:50%; background:var(--surface2); display:grid; place-items:center; font-size:0.86rem; font-weight:700; }
 .sv-foot { text-align:center; margin-top:4px; }
 .sv-opt { display:block; width:100%; min-height:56px; margin-top:10px; padding:12px 14px; border:1px solid var(--border2); border-radius:12px; background:var(--surface2); color:var(--text); font:inherit; text-align:left; cursor:pointer; }
@@ -5439,7 +5440,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.89.1';
+const APP_VERSION = '1.90.0';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5447,6 +5448,18 @@ const APP_VERSION = '1.89.1';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.90.0',
+    date: 'January 1, 2027',
+    name: 'Where the lump sum goes',
+    whatsNew: [
+      "In Simple, Plan now lists your planned lump sums under the payoff order. Tap one to see how it's split across your debts. If changing your strategy or monthly extra moves the split, it opens by itself and shows what each amount was before.",
+      "The lump sum line on Simple's Home opens that list. Adding and editing stay in Detailed."
+    ],
+    fixes: [
+      "Undo changes on Plan now also puts a lump sum split back the way it was."
+    ]
+  },
   {
     version: '1.89.1',
     date: 'December 31, 2026',
@@ -18697,7 +18710,8 @@ function _svPayoffs() { var o = {}, s = null; try { s = getPlanSim(); } catch (e
 // What the plan was when Plan was opened, so a change can be seen and undone.
 function svPlanOpened() {
   var s = null; try { s = getPlanSim(); } catch (e) {}
-  _svRef = s ? { extra: Number(extraMonthly) || 0, strategy: strategy, months: s.diverged ? Infinity : s.months } : null;
+  _svRef = s ? { extra: Number(extraMonthly) || 0, strategy: strategy, months: s.diverged ? Infinity : s.months, lumps: svLumps(), auto: _svAutoSplits() } : null;
+  _svLumpOpen = {};
   if (svOn()) svRender();
 }
 function _svSetExtra(v) {
@@ -18729,7 +18743,74 @@ function svStrat(s) {
 function svPlanBack() {
   var r = _svRef; if (!r) return;
   document.getElementById('extra-payment').value = r.extra || '';
+  // The split goes back too, where that date's total is still the same.
+  var now = _svAutoSplits(), sum = function (o) { return Object.keys(o).reduce(function (a, k) { return a + o[k]; }, 0); };
+  Object.keys(r.auto || {}).forEach(function (d) { if (now[d] && sum(now[d]) === sum(r.auto[d])) _writeAutoLumpGroup(d, r.auto[d]); });
+  _planSimCache = { key: null, res: null };
   selectStrategy(r.strategy);
+}
+// ── Lump sums (v1.90.0): what's planned and how it's split. Look only; adding
+// and editing stay in Detailed. Nothing shows when there are none.
+var _svLumpOpen = {}, SV_LUMP_MAX = 3;
+function svLumps() {
+  var act = {}, by = {}, today = localDateStr();
+  _activePlanDebts().forEach(function (d) { act[d.id] = d.name; });
+  (lumpSums || []).forEach(function (l) {
+    if (!l || !(String(l.date) > today) || act[l.debtId] === undefined) return;
+    var g = by[l.date] = by[l.date] || { date: l.date, total: 0, split: {}, names: act }, c = Math.round((parseFloat(l.amount) || 0) * 100);
+    g.total += c; g.split[l.debtId] = (g.split[l.debtId] || 0) + c;
+  });
+  return Object.keys(by).sort().map(function (k) { return by[k]; });
+}
+function _svAutoSplits() {
+  var o = {};
+  (lumpSums || []).forEach(function (l) { if (l.mode && l.mode !== 'auto') return; var g = o[l.date] = o[l.date] || {}; g[l.debtId] = (g[l.debtId] || 0) + Math.round((parseFloat(l.amount) || 0) * 100); });
+  return o;
+}
+function _svLumpDay(iso) { var d = _isoToDate(iso); return dueDayLabel(d) + (d.getFullYear() !== new Date().getFullYear() ? ', ' + d.getFullYear() : ''); }
+// The split when Plan was opened, if this date's has moved since (same total).
+function _svLumpWas(g) {
+  var w = _svRef && (_svRef.lumps || []).filter(function (x) { return x.date === g.date; })[0];
+  if (!w || w.total !== g.total) return null;
+  var ids = Object.keys(Object.assign({}, w.split, g.split));
+  return ids.some(function (id) { return Math.abs((w.split[id] || 0) - (g.split[id] || 0)) >= 100; }) ? w.split : null;
+}
+function _svLumpsHtml() {
+  var all = svLumps(); if (!all.length) return '';
+  var more = all.slice(SV_LUMP_MAX), any = false;
+  var h = all.slice(0, SV_LUMP_MAX).map(function (g) {
+    var was = _svLumpWas(g), open = _svLumpOpen[g.date] === undefined ? !!was : _svLumpOpen[g.date], id = 'sv-lump-' + g.date;
+    var ids = Object.keys(Object.assign({}, was || {}, g.split)).sort(function (a, b) { return (g.split[b] || 0) - (g.split[a] || 0); }), n = Object.keys(g.split).length;
+    any = any || open;
+    return '<button type="button" class="sv-row" id="' + id + '" aria-expanded="' + open + '" onclick="svLumpToggle(\'' + g.date + '\')"><span class="sv-g"><b>' + _svLumpDay(g.date) + '</b><span class="sv-m">'
+      + (was ? 'Split changed to fit this plan' : n === 1 ? 'To ' + escapeHtml(g.names[Object.keys(g.split)[0]]) : 'Across ' + n + ' debts') + '</span></span><span class="sv-num">' + fmt(g.total / 100) + '</span><span class="sv-m">' + (open ? 'Hide' : 'Show') + '</span></button>'
+      + (open ? ids.map(function (k) {
+        var c = g.split[k] || 0, w = was ? was[k] || 0 : c, moved = was && Math.abs(w - c) >= 100;
+        return '<div class="sv-row sv-lump"><span class="sv-g">' + escapeHtml(g.names[k] || '') + (moved ? '<span class="sv-m">Was ' + fmt(w / 100) + '</span>' : '') + '</span><span class="sv-num"' + (moved ? '' : ' style="font-weight:400"') + '>' + fmt(c / 100) + '</span></div>';
+      }).join('') : '');
+  }).join('');
+  if (more.length) h += '<p class="sv-m" style="margin-top:8px">And ' + more.length + ' more, ' + fmt(more.reduce(function (a, g) { return a + g.total; }, 0) / 100) + ' in all.</p>';
+  return '<h3 class="sv-h" id="sv-lumps" style="font-size:1rem;margin-top:16px">Lump sums</h3><div class="sv-rows">' + h + '</div>'
+    + (isPremium && (any || more.length) ? '<button type="button" class="sv-lnk" onclick="svLumpEdit()">Edit in Detailed</button>' : '');
+}
+function svLumpToggle(date) {
+  var b = document.getElementById('sv-lump-' + date);
+  _svLumpOpen[date] = !(b && b.getAttribute('aria-expanded') === 'true');
+  svRender();
+  b = document.getElementById('sv-lump-' + date); if (b) b.focus({ preventScroll: true });
+}
+// From Home's "Includes ... lump sum" line.
+function svLumpShow() {
+  showSection('strategy');
+  svLumps().forEach(function (g) { _svLumpOpen[g.date] = true; });
+  svRender();
+  var b = document.querySelector('#sv-plan [id^="sv-lump-"]'), t = document.getElementById('sv-lumps');
+  if (t) t.scrollIntoView({ block: 'center' });
+  if (b) b.focus({ preventScroll: true });
+}
+function svLumpEdit() {
+  showSection('strategy'); expandCollapse('lumps', false);
+  setTimeout(function () { var c = document.getElementById('lump-sum-card'); if (c) c.scrollIntoView({ block: 'start' }); }, 60);
 }
 function _svPlanHtml() {
   var act = _activePlanDebts(), sim = getPlanSim();
@@ -18743,14 +18824,14 @@ function _svPlanHtml() {
   return '<div class="sv-card"><h2 class="sv-h"><label for="sv-extra">Extra each month</label></h2><p class="sv-m">On top of your minimums</p>'
     + '<div class="sv-step"><button type="button" onclick="svBump(-50)" aria-label="$50 less">&minus;</button><span class="sv-amt">$<input id="sv-extra" type="text" inputmode="decimal" autocomplete="off" value="' + x.toLocaleString('en-US') + '" onchange="svTyped()" onkeydown="if(event.key===\'Enter\')this.blur()"></span><button type="button" onclick="svBump(50)" aria-label="$50 more">+</button></div>'
     + '<div class="sv-ans" aria-live="polite"><span class="sv-m">Freedom Date</span><strong>' + date + '</strong><span class="sv-m">' + left + (cmp ? '<br>' + cmp : '') + '</span></div>'
-    + (changed ? '<button type="button" class="sv-lnk" onclick="svPlanBack()">Undo changes</button>' : '')
+    + (changed || svLumps().some(_svLumpWas) ? '<button type="button" class="sv-lnk" onclick="svPlanBack()">Undo changes</button>' : '')
     + (roll >= 1 ? '<p class="sv-m" style="margin-top:8px">Plus ' + fmt(roll) + ' a month from debts you\u2019ve paid off.</p>' : '')
     + (funds >= 1 ? '<p class="sv-m" style="margin-top:8px">Includes ' + fmt(funds) + ' a month set aside in sinking funds.</p>' : '') + '</div>'
     + '<div class="sv-card" id="sv-strategy"><h2 class="sv-h" id="sv-strat-h">Strategy</h2><div class="sv-seg sv-strats" role="radiogroup" aria-labelledby="sv-strat-h">'
     + ks.map(function (k) { return '<button type="button" role="radio" data-s="' + k + '" aria-checked="' + (k === strategy) + '" onclick="svStrat(\'' + k + '\')">' + SV_STRATS[k][0] + '</button>'; }).join('')
     + '</div><p class="sv-m">' + (SV_STRATS[strategy] || SV_STRATS.optimized)[1] + '</p><div class="sv-ans" style="margin-top:8px"><strong>' + date + '</strong><span class="sv-m">' + left + '</span></div>'
     + '<h3 class="sv-h" style="font-size:1rem;margin-top:16px">Payoff order</h3><div class="sv-rows">'
-    + list.map(function (d, i) { return '<div class="sv-row"><span class="sv-rank">' + (i + 1) + '</span><span class="sv-g"><b>' + escapeHtml(d.name) + '</b></span><span class="sv-m">' + (clear[d.id] ? monthLabel(planMonthDate(clear[d.id])) : '\u2014') + '</span></div>'; }).join('') + '</div></div>'
+    + list.map(function (d, i) { return '<div class="sv-row"><span class="sv-rank">' + (i + 1) + '</span><span class="sv-g"><b>' + escapeHtml(d.name) + '</b></span><span class="sv-m">' + (clear[d.id] ? monthLabel(planMonthDate(clear[d.id])) : '\u2014') + '</span></div>'; }).join('') + '</div>' + _svLumpsHtml() + '</div>'
     + '<div class="sv-card"><h2 class="sv-h">Got a \u201cwhat if\u201d?</h2><p class="sv-m" style="margin:2px 0 12px">Try a bonus, a tight month or a rate change.</p><button type="button" class="btn btn-ghost" style="width:100%" onclick="openAsk(null, null, \'simple\')">Ask your plan</button></div>'
     + _svFoot('plan');
 }
@@ -18759,12 +18840,9 @@ function _svFoot(via) { return '<p class="sv-foot"><button type="button" class="
 // ── Home ──────────────────────────────────────────────────────────────
 function _svHomeHtml() {
   var act = _activePlanDebts(), sim = act.length ? getPlanSim() : null, pct = Math.max(0, Math.min(100, progressPct())), ex = excludedSummary();
-  var lumps = (lumpSums || []).filter(function (l) { return l && String(l.date) > localDateStr() && act.some(function (d) { return d.id === l.debtId; }); }), lh = '';
-  if (lumps.length) {
-    var days = {}; lumps.forEach(function (l) { days[l.date] = 1; });
-    var t = lumps.reduce(function (a, l) { return a + (parseFloat(l.amount) || 0); }, 0), k = Object.keys(days);
-    lh = '<p class="sv-m" style="margin-top:8px">Includes ' + fmt(t) + (k.length === 1 ? ' lump sum on ' + dueDayLabel(_isoToDate(k[0])) : ' in planned lump sums') + '</p>';
-  }
+  var lumps = svLumps(), lh = '';
+  if (lumps.length) lh = '<button type="button" class="sv-lnk sv-sub" style="margin-top:6px;text-align:left" onclick="svLumpShow()">Includes ' + fmt(lumps.reduce(function (a, g) { return a + g.total; }, 0) / 100)
+    + (lumps.length === 1 ? ' lump sum on ' + _svLumpDay(lumps[0].date) : ' in planned lump sums') + '</button>';
   var h = '<div class="sv-card"><h2 class="sv-m" style="font-weight:400;margin:0">Freedom Date</h2><div class="sv-date" id="sv-date">' + (!act.length ? (debts.length ? 'Debt-free' : '\u2014') : sim.diverged ? 'No end date' : monthLabel(planMonthDate(sim.months))) + '</div>'
     + '<div id="sv-range"></div>'
     + (act.length && sim.diverged ? '<p class="sv-m">At this pace the balances don\u2019t go down.</p>' : '')
@@ -21821,6 +21899,14 @@ function _fitAutoLumpGroup(date) {
   }
   // Nothing left to pay that day: leave it, the Strategy tab explains it.
   if (spill > 0) return false;
+  _writeAutoLumpGroup(date, newC);
+  return true;
+}
+// Sets one date's auto split to newC ({ debtId: cents }). Entries are edited in
+// place, so synced devices see the same rows.
+function _writeAutoLumpGroup(date, newC) {
+  const items = lumpSums.filter(function(l) { return (!l.mode || l.mode === 'auto') && l.date === date; });
+  if (!items.length) return;
   const nameOf = {};
   debts.forEach(function(d) { nameOf[d.id] = d.name; });
   const gid = items[0].groupId;
@@ -21840,7 +21926,6 @@ function _fitAutoLumpGroup(date) {
     if (gid != null) l.groupId = gid;
     lumpSums.push(l);
   });
-  return true;
 }
 // v1.85.3 — a note that must not replace a message already on screen. An
 // _infoToast() overwrites #toast-root, so the lump re-split note shown 0.8 s

@@ -1,9 +1,10 @@
 {
-  "version": "1.89.1",
-  "releaseDate": "2026-12-31",
-  "releaseName": "Counted once",
+  "version": "1.90.0",
+  "releaseDate": "2027-01-01",
+  "releaseName": "Where the lump sum goes",
   "notes": [
-    "If a debt is on autopay and you already logged about the same amount since its last due date, the app now asks whether it's the same payment. Before, it could log a second one and make the balance look lower than it was.",
-    "A change made in the moment after tapping Check for Updates is now kept."
+    "In Simple, Plan now lists your planned lump sums under the payoff order. Tap one to see how it's split across your debts. If changing your strategy or monthly extra moves the split, it opens by itself and shows what each amount was before.",
+    "The lump sum line on Simple's Home opens that list. Adding and editing stay in Detailed.",
+    "Undo changes on Plan now also puts a lump sum split back the way it was."
   ]
 }

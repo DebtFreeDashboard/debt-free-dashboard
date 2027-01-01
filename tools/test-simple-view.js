@@ -167,13 +167,57 @@ const seed = d => ({ debtfree_debts: JSON.stringify(d.debts), debtfree_payments:
   { const all = JSON.parse(JSON.stringify(MIX)); all.debts.forEach(d => { d.balance = 0; }); all.lumpSums = [];
     const { ctx, p, errs } = await open(b, { data: all }); ok(/Debt-free/.test(await p.innerText('#sv-date')) && !(await vis(p, '#add-debt-card')) && !errs.length, 'everything paid off: says so', errs); await ctx.close(); }
 
+  console.log('Lump sums on Plan (v1.90.0)');
+  const LUMP = (o) => Object.assign({ version: 2, strategy: 'snowball', extraMonthly: 400, payments: [], bills: [],
+    debts: [mk(1, 'High <i>rate</i>', 5000, 27, 120, 12), mk(2, 'Small', 3000, 9, 60, 15), mk(3, 'Middle', 6000, 18, 120, 20)],
+    lumpSums: [{ id: 11, debtId: 1, debtName: 'High', amount: 5200, date: '2027-03-12', mode: 'auto', groupId: 7 }, { id: 12, debtId: 3, debtName: 'Middle', amount: 1800, date: '2027-03-12', mode: 'auto', groupId: 7 }] }, o || {});
+  const split = p => p.evaluate(() => { const o = {}; lumpSums.forEach(l => { o[l.date + ' ' + l.debtId] = (o[l.date + ' ' + l.debtId] || 0) + Math.round(l.amount * 100); }); return o; });
+  const sum = o => Object.values(o).reduce((a, b) => a + b, 0), L = '#sv-lump-2027-03-12';
+  for (const prem of [true, false]) { const t = prem ? 'Premium' : 'free';
+    const { ctx, p, errs } = await open(b, { data: LUMP(), view: 'simple', prem });
+    ok(/Includes \$7,000 lump sum on Mar 12/.test(await p.innerText('#sv-home')), t + ': Home line');
+    await p.click('#sv-home >> text=Includes $7,000'); await p.waitForTimeout(300);
+    ok(await vis(p, '#sv-plan') && await p.getAttribute(L, 'aria-expanded') === 'true' && await p.evaluate(q => document.activeElement === document.querySelector(q), L), t + ': it opens the split on Plan');
+    await p.evaluate(() => { showSection('dashboard'); showSection('strategy'); }); await p.waitForTimeout(200);
+    const s0 = await split(p), txt0 = await p.innerText('#sv-strategy');
+    ok(await p.getAttribute(L, 'aria-expanded') === 'false' && /Mar 12, 2027\s+Across \d debts\s+\$7,000/.test(txt0) && !/Was \$/.test(txt0), t + ': one closed line to start', txt0);
+    await p.click(L); const rows = await p.$$eval('.sv-lump .sv-num', e => e.map(x => +x.innerText.replace(/[$,]/g, ''))), want = Object.values(s0).map(c => Math.round(c / 100)).sort((a, b) => b - a);
+    ok(JSON.stringify(rows) === JSON.stringify(want), t + ': rows equal the saved split', { rows, want });
+    ok((await p.$$('#sv-strategy >> text=Edit in Detailed')).length === (prem ? 1 : 0), t + ': Edit link only with Premium');
+    await p.evaluate(() => svPlanOpened()); await p.evaluate(() => svStrat('avalanche')); await p.waitForTimeout(500);
+    const s1 = await split(p), txt1 = await p.innerText('#sv-strategy');
+    ok(JSON.stringify(s1) !== JSON.stringify(s0) && sum(s1) === sum(s0), t + ': (the strategy change moved the split, same total)', { s0, s1 });
+    ok(await p.getAttribute(L, 'aria-expanded') === 'true' && /Split changed to fit this plan/.test(txt1) && (txt1.match(/Was \$/g) || []).length >= 2, t + ': it opens by itself and shows what it was', txt1);
+    const was = await p.$$eval('.sv-lump', e => e.map(x => [x.querySelector('.sv-m'), x.querySelector('.sv-num')].map(y => y ? +y.innerText.replace(/[^\d]/g, '') : null)).map(x => x[0] === null ? x[1] : x[0]).reduce((a, c) => a + c, 0));
+    ok(Math.abs(was - 7000) <= 2, t + ': the old amounts add up too', was);
+    await p.click(L); await p.evaluate(() => render()); ok(await p.getAttribute(L, 'aria-expanded') === 'false', t + ': Hide sticks');
+    await p.click('#sv-plan >> text=Undo changes'); await p.waitForTimeout(500);
+    ok(JSON.stringify(await split(p)) === JSON.stringify(s0) && await p.evaluate(() => strategy === 'snowball') && !/Was \$|Undo changes/.test(await p.innerText('#sv-plan')), t + ': Undo puts strategy and split back to the cent', await split(p));
+    await p.evaluate(() => svStrat('avalanche')); await p.evaluate(() => svStrat('optimized')); await p.evaluate(() => svStrat('snowball')); await p.waitForTimeout(300);
+    const back = JSON.stringify(await split(p)) === JSON.stringify(s0);
+    ok(back || /Undo changes/.test(await p.innerText('#sv-plan')), t + ': round trip through the buttons: same split, or Undo offered', { back });
+    const id = await p.evaluate(() => { const ids = lumpSums.map(l => l.id); return { n: ids.length, u: new Set(ids).size, saved: JSON.parse(localStorage.getItem('debtfree_lumps') || localStorage.getItem('debtfree_lumpsums') || 'null') }; });
+    ok(id.n === id.u, t + ': no duplicate entries');
+    if (prem) { await p.evaluate(() => svLumpToggle('2027-03-12')); if (!(await p.$('#sv-strategy >> text=Edit in Detailed'))) await p.evaluate(() => svLumpToggle('2027-03-12'));
+      await p.click('#sv-strategy >> text=Edit in Detailed'); await p.waitForTimeout(400);
+      ok(await vis(p, '#lump-sum-list') && await vis(p, '#sv-peek'), 'Edit opens the planner in Detailed, with Back to Simple');
+      await p.click('#sv-peek button'); ok(await vis(p, '#sv-home') && await p.evaluate(() => svView === 'simple'), 'and back'); }
+    ok(!errs.length, t + ': no errors', errs); await ctx.close(); }
+  { const { ctx, p } = await open(b, { data: LUMP({ lumpSums: [] }), view: 'simple', prem: true }); await p.evaluate(() => showSection('strategy'));
+    ok(!/lump/i.test(await p.innerText('#sv-plan') + await p.innerText('#sv-home')), 'none planned: nothing about lump sums'); await ctx.close(); }
+  { const many = ['2027-02-05', '2027-03-05', '2027-04-05', '2028-01-05', '2028-02-05'].map((d, i) => ({ id: 20 + i, debtId: i % 2 ? 1 : 3, amount: 100 + i, date: d, mode: 'manual' })).concat([{ id: 40, debtId: 1, amount: 999, date: '2026-12-01', mode: 'manual' }]);
+    const { ctx, p } = await open(b, { data: LUMP({ lumpSums: many }), view: 'simple', prem: true }); await p.evaluate(() => showSection('strategy')); const t = await p.innerText('#sv-strategy'), h = await p.innerText('#sv-home').catch(() => '');
+    ok((await p.$$('[id^="sv-lump-"]')).length === 3 && /And 2 more, \$207 in all/.test(t) && !/999/.test(t) && /To High <i>rate<\/i>/.test(t) && /Edit in Detailed/.test(t), 'five planned: three lines and a count; past ones left out; names escaped', t);
+    await p.evaluate(() => showSection('dashboard')); ok(/Includes \$510 in planned lump sums/.test(await p.innerText('#sv-home')), 'Home totals them');
+    await p.evaluate(() => { showSection('strategy'); svStrat('avalanche'); }); await p.waitForTimeout(300); ok(!/Was \$/.test(await p.innerText('#sv-plan')), 'splits set by hand never show as changed'); await ctx.close(); }
+
   console.log('Words, sizes, contrast');
   for (const [w, ts, theme, prem] of [[320, null, 'light', false], [344, 'xl', 'dark', false], [390, 'lg', 'light', true], [1280, null, 'dark', true]]) {
     const { ctx, p } = await open(b, { data: fx('test-primary.json'), prem, vp: { width: w, height: 860 }, ls: Object.assign({ debtfree_theme: theme }, ts ? { debtfree_text_size: ts } : {}) });
     await p.evaluate(t => { theme = t; applyTheme(); }, theme);
     const wide = [], ax = []; if (AXE) await p.addScriptTag({ content: AXE });
     for (const s of ['dashboard', 'strategy', 'settings', 'sheet']) {
-      await p.evaluate(x => { if (x === 'sheet') { showSection('dashboard'); svAutoToggle(); svDebt(debts.find(d => d.balance > 0).id); } else showSection(x); }, s); await p.waitForTimeout(450);
+      await p.evaluate(x => { if (x === 'sheet') { showSection('dashboard'); svAutoToggle(); svDebt(debts.find(d => d.balance > 0).id); } else showSection(x); if (x === 'strategy') { svLumps().forEach(g => { _svLumpOpen[g.date] = true; }); svRender(); } }, s); await p.waitForTimeout(450);
       const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > w) wide.push([s, sw]);
       if (AXE) ax.push(...await p.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'], resultTypes: ['violations'] })).violations.map(v => v.id + ': ' + v.nodes[0].target.join(' '))));
       const txt = await p.evaluate(() => document.body.innerText); if (/you should|we recommend/i.test(txt)) ax.push('advice on ' + s);
