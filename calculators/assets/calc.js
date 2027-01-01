@@ -143,13 +143,15 @@
         var pApr = parseAmt(r.promoApr), pm = Math.round(parseAmt(r.promoMonths)), post = parseAmt(r.postApr);
         if (pm > 0 && post >= 0 && post <= 100) {
           d.hasPromo = true; d.promoApr = pApr >= 0 ? pApr : 0; d.apr = d.promoApr; d.postPromoApr = post; d.realApr = post;
-          d.promoEnd = isoDate(E.planMonthDate(pm)); d._promoMonths = pm;
+          d.promoEnd = promoEndIso(pm); d._promoMonths = pm;
         }
       }
       list.push(d);
     });
     return { debts: list, problems: problems };
   }
+  // Last day of promo month N. Not the 1st: the app counts that as over already.
+  function promoEndIso(n) { var t = E.planMonthDate(n); return isoDate(new Date(t.getFullYear(), t.getMonth() + 1, 0)); }
   function isoDate(dt) { return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0'); }
 
   // ── field helpers for single-value pages ─────────────────────
@@ -612,7 +614,7 @@
     if (bads.some(Boolean)) { setHandoff([], 0); return note('Fill in every field to compare (transfer fees are commonly 3&ndash;5%).'); }
     var feeAmt = Math.round(bal * fee) / 100, newBal = bal + feeAmt;
     var stay = { id: 1, name: 'Current card', type: 'cc', balance: bal, apr: apr, realApr: apr, minPayment: pay };
-    var moved = { id: 1, name: 'Balance transfer', type: 'cc', balance: newBal, apr: pApr, realApr: post, minPayment: pay, hasPromo: true, promoApr: pApr, postPromoApr: post, promoEnd: isoDate(E.planMonthDate(pm)) };
+    var moved = { id: 1, name: 'Balance transfer', type: 'cc', balance: newBal, apr: pApr, realApr: post, minPayment: pay, hasPromo: true, promoApr: pApr, postPromoApr: post, promoEnd: promoEndIso(pm) };
     var rs = pay > bal * apr / 1200 ? E.run([stay], 0, 'hybrid', { trace: true }) : null;
     var rm = E.run([moved], 0, 'hybrid', { trace: true });
     setHandoff([moved], 0, 'avalanche');

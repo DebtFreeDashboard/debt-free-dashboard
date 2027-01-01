@@ -518,6 +518,21 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
 
+- **2027-01-01 (later)** — v1.90.1 "Ends on the 1st". **Rule (Kevin): a promo
+  runs through the month it ends in, except one ending on the 1st, which is over
+  as that month starts.** `new Date('YYYY-MM-01')` is the evening before in US
+  time zones, so interest tracking (`accrualRateFor`) and the True Cost warning
+  already stopped a month earlier while the plan (`promoSwitchIndex`) ran on
+  through that month; `test-promo-month.js` caught it because it ran on a 1st.
+  Now every month-by-month use goes through `promoLastMonth()`; showing the date
+  or asking "ended yet?" uses `promoDate()` / `promoLabel()` ("Nov 1, 2027" for a
+  1st, "Nov 2027" otherwise). Never `new Date(d.promoEnd)`. The calculators and
+  the transfer modeller wrote the 1st to mean "through this month"; both now
+  write its last day (`promoEndIso()` in `calc.js`), so their results are
+  unchanged. Debts brought over from a calculator before today keep the 1st and
+  so count a month short. Calculator pages not rebuilt. Test:
+  `tools/test-promo-month.js` (65, fixed dates, five time zones).
+
 - **2027-01-01** — v1.90.0 "Where the lump sum goes". Kevin: changing strategy
   can move an auto lump split and Simple didn't show it (his data, Optimized to
   Snowball: $2,129 of the March $22,000 moves from Citi Promo to Discover).
@@ -532,10 +547,6 @@ Dates are Kevin's (Eastern time). Newest first.
   already set it up and it changes their date or what they pay; setting up and
   editing stay in Detailed. Next fair candidate: a 0% promo that won't clear in
   time. No new events or saved keys. Tests: `tools/test-simple-view.js`.
-  Found in the gate, not changed: a 0% promo ending on the 1st is read as ending
-  the month before (`new Date('YYYY-MM-01')` is UTC; `accrualRateFor`,
-  `simulate`, `trueCostOf` and more, all alike). Kevin to decide; until then
-  `test-promo-month.js` is a known failure on days that hit it.
 
 - **2026-12-31 (night)** — v1.89.1 "Counted once". Kevin's backup: he logs by
   hand about a week early, and autopay logged the same payment again on the due

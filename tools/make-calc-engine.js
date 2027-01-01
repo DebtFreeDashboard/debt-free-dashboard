@@ -20,7 +20,7 @@ const OUT = path.join(ROOT, 'calculators', 'assets', 'engine.js');
 
 // Top-level functions copied from the dashboard, in dependency order.
 const FUNCS = [
-  '_monthDelta', 'planMonthIndex', 'promoSwitchIndex', 'planMonthDate', 'planMonthsAway',
+  '_monthDelta', 'planMonthIndex', 'promoLastMonth', 'promoSwitchIndex', 'planMonthDate', 'planMonthsAway',
   'minPaymentFloors', 'minDueFor',
   'computePassiveInterestCost', 'estimatePassiveHorizon', 'avalancheRateAt', 'avalancheSort',
   'simulate',

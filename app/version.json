@@ -1,10 +1,9 @@
 {
-  "version": "1.90.0",
+  "version": "1.90.1",
   "releaseDate": "2027-01-01",
-  "releaseName": "Where the lump sum goes",
+  "releaseName": "Ends on the 1st",
   "notes": [
-    "In Simple, Plan now lists your planned lump sums under the payoff order. Tap one to see how it's split across your debts. If changing your strategy or monthly extra moves the split, it opens by itself and shows what each amount was before.",
-    "The lump sum line on Simple's Home opens that list. Adding and editing stay in Detailed.",
-    "Undo changes on Plan now also puts a lump sum split back the way it was."
+    "A 0% offer that ends on the 1st of a month now counts as over when that month starts, everywhere in the app. Before, your payoff plan counted one more month at 0% than the interest tracking did, so the two could disagree.",
+    "Those offers now show the full date, like \"Nov 1, 2027\", and some labels that showed the month before are corrected."
   ]
 }

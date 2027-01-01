@@ -39,7 +39,7 @@ function loadEngine() {
   multi.forEach(p => {
     const debts = p.debts.map((d, i) => {
       const o = { id: i + 1, name: d.name, type: d.type, balance: d.balance, apr: d.apr, realApr: d.apr, minPayment: d.min };
-      if (d.hasPromo) { Object.assign(o, { hasPromo: true, promoApr: d.promoApr, apr: d.promoApr, postPromoApr: d.postApr, realApr: d.postApr, promoEnd: E.planMonthDate(d.promoMonths).toISOString().slice(0, 10) }); }
+      if (d.hasPromo) { Object.assign(o, { hasPromo: true, promoApr: d.promoApr, apr: d.promoApr, postPromoApr: d.postApr, realApr: d.postApr, promoEnd: (t => new Date(Date.UTC(t.getFullYear(), t.getMonth() + 1, 0)).toISOString().slice(0, 10))(E.planMonthDate(d.promoMonths)) }); }
       return o;
     });
     ['avalanche', 'snowball', 'hybrid'].forEach(s => {

@@ -5563,7 +5563,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.90.0';
+const APP_VERSION = '1.90.1';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5571,6 +5571,16 @@ const APP_VERSION = '1.90.0';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.90.1',
+    date: 'January 1, 2027',
+    name: 'Ends on the 1st',
+    whatsNew: [],
+    fixes: [
+      "A 0% offer that ends on the 1st of a month now counts as over when that month starts, everywhere in the app. Before, your payoff plan counted one more month at 0% than the interest tracking did, so the two could disagree.",
+      "Those offers now show the full date, like \"Nov 1, 2027\", and some labels that showed the month before are corrected."
+    ]
+  },
   {
     version: '1.90.0',
     date: 'January 1, 2027',
@@ -9486,7 +9496,7 @@ function trueCostOf(debt) {
   // read ON the end date, still inside the promo, so every warning said the
   // rate "jumps to 0% (about $0.00/day)" and the "includes the jump" note never
   // showed.
-  const _pe = (debt.hasPromo && debt.promoEnd) ? new Date(debt.promoEnd) : null;
+  const _pe = (debt.hasPromo && debt.promoEnd) ? promoLastMonth(debt.promoEnd) : null;
   const inPromo = !!(_pe && !isNaN(_pe) &&
     (_pe.getFullYear() * 12 + _pe.getMonth()) >= (now.getFullYear() * 12 + now.getMonth()));
   const laterApr = inPromo
@@ -9553,7 +9563,7 @@ function _monthlyInterestOf(list) {
     let effectiveApr = safeApr;
     if (d.promoEnd) {
       const now = new Date();
-      const promoEndDate = new Date(d.promoEnd);
+      const promoEndDate = promoDate(d.promoEnd);
       const raw = now < promoEndDate ? (d.promoApr || 0) : (d.postPromoApr || d.realApr || safeApr);
       effectiveApr = (!isNaN(raw) && raw >= 0 && raw <= 100) ? raw : 0;
     }
@@ -9776,10 +9786,10 @@ function debtCardHtml(d, idx, total, preview) {
   const isZero = d.balance <= 0;
   const now = new Date();
   let promoPill = '', mini = [];
-  const aprNow = (d.hasPromo && d.promoEnd && now < new Date(d.promoEnd)) ? (d.promoApr || 0) : (d.realApr || d.apr || 0);
+  const aprNow = (d.hasPromo && d.promoEnd && now < promoDate(d.promoEnd)) ? (d.promoApr || 0) : (d.realApr || d.apr || 0);
   if (d.hasPromo && d.promoEnd) {
-    const pe = new Date(d.promoEnd + (String(d.promoEnd).length === 10 ? 'T00:00:00' : ''));
-    const endStr = isNaN(pe.getTime()) ? '' : pe.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+    const pe = promoDate(d.promoEnd);
+    const endStr = promoLabel(d.promoEnd);
     if (now < pe) {
       promoPill = '<span class="dc-pill">0% until ' + endStr + '</span>';
       // v1.79.0 — parity with the Premium table: say when the plan still owes
@@ -9812,7 +9822,7 @@ function debtCardHtml(d, idx, total, preview) {
   let trueCostStrip = '';
   const tc = preview ? null : trueCostOf(d);
   if (tc && !isZero) {
-    const promoEndLabel = tc.promoEnd ? new Date(tc.promoEnd).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '';
+    const promoEndLabel = tc.promoEnd ? promoLabel(tc.promoEnd) : '';
     if (tc.neverPaysOff && tc.trapMonth > 0) {
       trueCostStrip = '<div class="truecost-strip warn"><span class="tc-day">' + fmtDec(tc.perDay) + '<span>/day</span></span>' +
         '<span class="tc-life">\u26a0\ufe0f <strong>0% ends ' + promoEndLabel + '.</strong> After that it jumps to ' + tc.postPromoApr + '% (about ' + fmtDec(tc.perDayAfter) + '/day), and the ' + fmtDec(d.minPayment || 0) + ' minimum won\u2019t even cover the interest \u2014 the balance would start growing from then.</span></div>';
@@ -10004,8 +10014,26 @@ function _monthDelta(dateLike) {
 }
 // Simulation month a dated event (lump, pending payment) lands in. Never < 1.
 function planMonthIndex(dateLike) { return Math.max(1, _monthDelta(dateLike) + 1); }
+// v1.90.1 — the last month a promo's rate is used for, as a date in it. A promo
+// runs through the month it ends in, except one that ends on the 1st: it is
+// over as that month starts, so its last month is the one before (Kevin,
+// 2027-01-01). Every month-by-month use of promoEnd goes through here; use
+// promoDate() for showing the date or asking "has it ended yet?".
+function promoLastMonth(promoEnd) {
+  const t = (promoEnd instanceof Date) ? promoEnd : new Date(String(promoEnd).slice(0, 10) + 'T00:00:00');
+  return t.getDate() === 1 ? new Date(t.getFullYear(), t.getMonth(), 0) : t;
+}
 // Last simulation month in which a promo is still active. 0 = already over.
-function promoSwitchIndex(promoEnd) { return Math.max(0, _monthDelta(promoEnd) + 1); }
+function promoSwitchIndex(promoEnd) { return Math.max(0, _monthDelta(promoLastMonth(promoEnd)) + 1); }
+// The end date itself, in local time (new Date('YYYY-MM-DD') is the evening
+// before in US time zones), and its label. The 1st shows its day, so "Nov 1,
+// 2027" can't be read as all of November.
+function promoDate(promoEnd) { return new Date(String(promoEnd).slice(0, 10) + 'T00:00:00'); }
+function promoLabel(promoEnd) {
+  const t = promoDate(promoEnd);
+  if (isNaN(t.getTime())) return '';
+  return t.toLocaleDateString('en-US', t.getDate() === 1 ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', year: 'numeric' });
+}
 // Calendar date (1st of month) for plan month N.
 function planMonthDate(n) { const t = new Date(); return new Date(t.getFullYear(), t.getMonth() + (Math.max(1, n | 0) - 1), 1); }
 // "Months away" for a payoff in plan month N.
@@ -10136,7 +10164,7 @@ function estimatePassiveHorizon(activeDebts, simStartDate) {
   let latestPromoMonth = 0;
   activeDebts.forEach(function(d) {
     if (!d.promoEnd) return;
-    const pEnd = new Date(d.promoEnd);
+    const pEnd = promoLastMonth(d.promoEnd);
     const m = (pEnd.getFullYear() - simStartDate.getFullYear()) * 12 +
               (pEnd.getMonth() - simStartDate.getMonth());
     if (m > latestPromoMonth) latestPromoMonth = m;
@@ -13568,7 +13596,7 @@ function _promoDeadlines(targets) {
   return (targets || []).filter(function(d) {
     if (!d.hasPromo || !d.promoEnd || !((d.balance || 0) > 0.01)) return false;
     const pe = new Date(String(d.promoEnd).slice(0, 10) + 'T23:59:59');
-    return !isNaN(pe.getTime()) && pe > now;
+    return !isNaN(pe.getTime()) && pe > now && promoSwitchIndex(d.promoEnd) >= 1;
   }).map(function(d) {
     return { id: d.id, idx: promoSwitchIndex(d.promoEnd), deferred: !!d.deferredInterest };
   });
@@ -14599,7 +14627,7 @@ function monthKeyOf(dt) {
 // promoSwitchMonth fix); the promo-end month itself uses the post-promo rate.
 function accrualRateFor(d, monthDate) {
   if (d.hasPromo && d.promoEnd) {
-    const pe = new Date(d.promoEnd);
+    const pe = promoLastMonth(d.promoEnd);
     const delta = (pe.getFullYear() - monthDate.getFullYear()) * 12 +
                   (pe.getMonth() - monthDate.getMonth());
     // v1.31.3 — a promo runs THROUGH the calendar month it ends in: a rate
@@ -18812,7 +18840,7 @@ function svDebt(id) {
   var d = (debts || []).find(function (x) { return x.id === id; });
   if (!d) return;
   var clear = _svPayoffs()[id], promo = d.hasPromo && d.promoEnd && promoSwitchIndex(d.promoEnd) >= 1;
-  var rate = promo ? (d.promoApr || 0) + '% until ' + _isoToDate(String(d.promoEnd).slice(0, 10)).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) + ', then ' + d.postPromoApr + '%' : (d.apr || 0) + '% APR';
+  var rate = promo ? (d.promoApr || 0) + '% until ' + promoLabel(d.promoEnd) + ', then ' + d.postPromoApr + '%' : (d.apr || 0) + '% APR';
   var sp = splitDueDays(d), due = sp ? ordinalDay(sp[0]) + ' and ' + ordinalDay(sp[1]) : d.dueDay ? ordinalDay(d.dueDay) : 'Not set';
   var start = Number(d.originalBalance) || 0, pct = start > 0 ? Math.max(0, Math.min(100, Math.round((start - d.balance) / start * 100))) : 0;
   var row = function (k, v) { return '<div class="sv-row" style="min-height:46px"><span class="sv-m" style="flex:none">' + k + '</span><span style="flex:1;min-width:0;text-align:right">' + v + '</span></div>'; };
@@ -20412,7 +20440,7 @@ function renderNextDebt() {
 
   card.style.display = 'block';
   document.getElementById('next-debt-name').textContent = target.name;
-  const apr = (target.hasPromo && target.promoEnd && new Date() < new Date(target.promoEnd))
+  const apr = (target.hasPromo && target.promoEnd && new Date() < promoDate(target.promoEnd))
     ? (target.promoApr || 0) : (target.realApr || target.apr || 0);
   // v1.48.0 — the minimum moved into the plan block below, where it is one
   // term of the sum people actually wanted. The freed line now answers "why
@@ -20421,7 +20449,7 @@ function renderNextDebt() {
   // both aim at something other than the highest rate, so "highest" is
   // asserted from the rates themselves, never inferred from the target.
   const _effApr = function(d) {
-    return (d.hasPromo && d.promoEnd && new Date() < new Date(d.promoEnd))
+    return (d.hasPromo && d.promoEnd && new Date() < promoDate(d.promoEnd))
       ? (d.promoApr || 0) : (d.realApr || d.apr || 0);
   };
   const _charging = activeDebts.filter(function(d){ return _effApr(d) > 0; });
@@ -20864,7 +20892,7 @@ function renderPortfolioTable(list) {
   // v1.26.0 — paid-off debts leave this table for the Paid Off card, matching
   // the free-tier card list. Premium users get the shrinking list too.
   const rows = debts.filter(function(d) { return d.balance > 0; }).map(function(d) {
-    const apr = (d.hasPromo && d.promoEnd && new Date() < new Date(d.promoEnd)) ? (d.promoApr || 0) : (d.realApr || d.apr || 0);
+    const apr = (d.hasPromo && d.promoEnd && new Date() < promoDate(d.promoEnd)) ? (d.promoApr || 0) : (d.realApr || d.apr || 0);
     const excluded = d.includeInStrategy === false;
     return {
       d: d,
@@ -20943,10 +20971,10 @@ function renderPortfolioTable(list) {
     // broader. It was.
     let promoTag = '';
     if (d.hasPromo && d.promoEnd) {
-      const _pe = new Date(d.promoEnd);
+      const _pe = promoDate(d.promoEnd);
       const _now = new Date();
       if (!isNaN(_pe.getTime())) {
-        const _endStr = _pe.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        const _endStr = promoLabel(d.promoEnd);
         if (_now < _pe) {
           // Does the plan clear this balance before the rate rises? The app has
           // always known; it just never said. A photo finish is worth flagging.
@@ -20998,10 +21026,7 @@ function renderPortfolioTable(list) {
         // that date the minimum genuinely won't cover the interest.
         let trapMsg;
         if (tc.trapMonth > 0 && tc.promoEnd) {
-          const pe = new Date(tc.promoEnd + 'T00:00:00');
-          const peLabel = isNaN(pe.getTime())
-            ? 'the promo ends'
-            : pe.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+          const peLabel = promoLabel(tc.promoEnd) || 'the promo ends';
           trapMsg = 'from ' + peLabel + ' the ' + fmtDec(d.minPayment || 0) + ' minimum won\u2019t cover interest';
         } else {
           trapMsg = 'minimum doesn\u2019t cover interest';
@@ -21674,9 +21699,9 @@ function buildTransferScenario(sources, destId, promoMonths, feePct, postApr) {
   // month therefore ends in month 12 (current + 11), so the end date is
   // promoMonths - 1 months out. Keeps destPaidMonth <= promoMonths and the
   // month-promoMonths balance read below meaning what they say.
-  const pe = new Date();
-  pe.setDate(1);
-  pe.setMonth(pe.getMonth() + promoMonths - 1);
+  // The last day of that month: the 1st would count as the month before.
+  const _tn = new Date();
+  const pe = new Date(_tn.getFullYear(), _tn.getMonth() + promoMonths, 0);
   const promoEnd = localDateStr(pe);
 
   let dest;
@@ -22587,7 +22612,7 @@ function explainStrategyRank(d, strategy, plannedLumps, simStartDate, rank, tota
 
   function shortDate(dateStr) {
     if (!dateStr) return '';
-    const dt = new Date(dateStr);
+    const dt = new Date(String(dateStr).slice(0, 10) + 'T00:00:00');
     return dt.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
   }
   function nearestLumpDate() {
@@ -22601,7 +22626,7 @@ function explainStrategyRank(d, strategy, plannedLumps, simStartDate, rank, tota
 
   // CLEARED BY PLAN: explanation matches the $0 in the row
   if (isCleared) {
-    const promoEndStr = d.promoEnd ? shortDate(d.promoEnd) : '';
+    const promoEndStr = d.promoEnd ? promoLabel(d.promoEnd) : '';
     const lumpCoversMost = (d.balance > 0) && (totalLumpAmt >= d.balance * 0.5);
 
     if (d.hasPromo && d.promoEnd) {
@@ -22639,7 +22664,7 @@ function explainStrategyRank(d, strategy, plannedLumps, simStartDate, rank, tota
     return apr.toFixed(2) + '% APR';
   }
 
-  const promoEndStr = shortDate(d.promoEnd);
+  const promoEndStr = promoLabel(d.promoEnd);
   const postApr = (d.postPromoApr || d.realApr || 0).toFixed(2);
   if (cost > 0.01 && totalLumpAmt > 0) {
     return '~$' + Math.round(cost) + ' projected interest after promo ends ' + promoEndStr;
@@ -23054,8 +23079,7 @@ function renderStrategy() {
         const _names = _cleared.map(function(id) {
           const d = debts.find(function(x) { return x.id === id; });
           if (!d) return '';
-          const pe = new Date(String(d.promoEnd).slice(0, 10) + 'T00:00:00');
-          return '<strong>' + escapeHtml(d.name) + '</strong> (0% ends ' + pe.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) + ')';
+          return '<strong>' + escapeHtml(d.name) + '</strong> (0% ends ' + promoLabel(d.promoEnd) + ')';
         }).filter(Boolean);
         const _diff = _opt.interest - _cur.interest;
         if (_titleEl) _titleEl.textContent = _cleared.length > 1 ? 'Your lump sums could clear 0% promos in time' : 'Your lump sums could clear a 0% promo in time';
