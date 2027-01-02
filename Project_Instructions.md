@@ -536,7 +536,11 @@ Dates are Kevin's (Eastern time). Newest first.
   release; handoff from K-Mac). (1) Kevin's real backup in `test-fixtures/` is
   replaced by `test-veteran.json`, same shape, every value invented. Real statement
   figures in `tools/test-scan.js`, and his amounts in comments and in this log, are
-  gone too. All of it is still in git history; rewriting that is Kevin's decision.
+  gone too. Later the same day K-Mac rewrote the history of every branch, with
+  Kevin's yes, so old commits don't hold them either (a one-off; the "never
+  force-push" rule stands). **Commit ids from before then no longer exist, and a
+  clone made before then must be deleted and cloned again: pulling or pushing from
+  it would bring the old data back.**
   (2) `tools/test-public-data.js` guards the push gate. (3) `tools/verify.js` and the
   `verify` skill. (4) `known-failures.txt` is empty: all seven were outdated tests,
   not app bugs (an old card title, an old version number, "Debt-free date" now
