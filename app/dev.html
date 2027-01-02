@@ -473,6 +473,7 @@
   .ministat-range { display:block; width:100%; text-align:left; background:none; border:none; padding:5px 0 0; margin:0;
     font:inherit; font-size:0.6rem; line-height:1.3; color:var(--text); font-weight:700; cursor:pointer; text-decoration:underline;
     text-decoration-color:var(--hl); text-decoration-thickness:2px; text-underline-offset:2px; min-height:24px; }
+  .ministat-range[hidden] { display:none; }
   .rg-body p { font-size:0.88rem; line-height:1.55; color:var(--text); margin:0 0 10px; }
   .rg-body .rg-note { font-size:0.78rem; color:var(--text-muted); }
   .rg-bar { position:relative; height:12px; border-radius:6px; background:var(--surface2); border:1px solid var(--border); margin:14px 4px 6px; }
@@ -767,7 +768,8 @@ html.bnav-pin, html.bnav-pin body { overscroll-behavior-y: none; }
 html.view-simple .dv-only { display:none; }
 html.view-simple .sv-only { display:inline; }
 html.view-simple #sv-home, html.view-simple #sv-plan { display:block; max-width:560px; margin:0 auto; }
-html.view-simple #section-dashboard > *:not(#sv-home):not(#demo-banner):not(#orphan-card):not(#ios-app-ask):not(#age-note):not(#add-debt-card):not(#sv-add-back) { display:none !important; }
+html.view-simple #interest-note { max-width:560px; margin-left:auto; margin-right:auto; }
+html.view-simple #section-dashboard > *:not(#interest-note):not(#sv-home):not(#demo-banner):not(#orphan-card):not(#ios-app-ask):not(#age-note):not(#add-debt-card):not(#sv-add-back) { display:none !important; }
 html.view-simple #section-strategy > *:not(#sv-plan) { display:none !important; }
 html.view-simple #add-debt-card { display:none; max-width:560px; margin-left:auto; margin-right:auto; }
 html.view-simple.sv-add #add-debt-card, html.view-simple.sv-empty #add-debt-card { display:block; }
@@ -863,7 +865,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 .dc-row .tm-b-amt { width:92px; }
 .dc-paid { flex-shrink:0; padding:8px 14px; }
 .dc-ask { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
-.dc-ask .btn { flex:1 1 140px; min-height:44px; }
+.dc-ask .btn { flex:1 1 140px; min-height:45px; }
 .dc-links { margin-top:6px; font-size:0.74rem; color:var(--text-muted); display:flex; gap:14px; flex-wrap:wrap; }
 .dc-links button { background:none; border:none; padding:2px 0; color:var(--accent); font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
 .dc-done { font-size:0.84rem; display:flex; align-items:center; gap:10px; }
@@ -1231,7 +1233,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     .tl-rank-inline {
       display: inline-flex; align-items: center; justify-content: center;
       min-width: 22px; height: 22px; border-radius: 11px;
-      background: var(--surface3); color: var(--text-muted);
+      background: var(--surface3); color: var(--text);
       font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700;
       margin-right: 8px; vertical-align: 2px;
     }
@@ -1275,7 +1277,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
     --problem-rgb: 194,54,43;
     --headsup-rgb: 45,92,166;
     --muted-rgb: 93,97,102;
-    --t-cc: #b03a78; --t-student: #7a4fc4; --t-auto: #c2621a; --t-personal: #18877f; --t-mortgage: #5d636b; --t-other: #61676e;
+    --t-cc: #b03a78; --t-student: #7a4fc4; --t-auto: #9c4a0c; --t-personal: #18877f; --t-mortgage: #5d636b; --t-other: #61676e;
     --glow: transparent;
     --danger-glow: transparent;
     --header-bg: #f1f2f0;
@@ -3123,6 +3125,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 
   /* v1.25.0 — in-app browser banner */
   .inapp-banner {
+    scroll-margin-top: 84px;   /* v1.90.2 - its headline sat under the header */
     background: linear-gradient(135deg, rgba(var(--headsup-rgb),0.14), rgba(var(--headsup-rgb),0.06));
     border: 1px solid rgba(var(--headsup-rgb),0.4);
     border-radius: var(--radius);
@@ -3179,7 +3182,11 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
   .collapse-all-btn:hover { color: var(--accent); border-color: var(--accent); }
 
   /* v1.22.0 — collapsible dashboard cards */
-  [data-collapse] > .card-title { cursor: pointer; user-select: none; }
+  [data-collapse] > .card-title { cursor: pointer; user-select: none; position: relative; }
+  /* v1.90.2 — the heading's whole strip takes the tap (all of a closed card),
+     not just its 15px line of text. Adds no height. */
+  [data-collapse] > .card-title::after { content: ''; position: absolute; inset: -18px -18px -6px; }
+  .card-collapsed > .card-title::after { bottom: -34px; }
   /* v1.33.3 — the title row is a non-wrapping flex, so a long count badge broke
      mid-phrase ("3 WINS ·" on one line, "4 MOVED" on the next). Let the row wrap
      as a unit and keep the badge itself on a single line. */
@@ -3216,7 +3223,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
   }
 
   .tag-accent { background: rgba(var(--hl-rgb),0.1); color: var(--accent); border: 1px solid rgba(var(--accent-rgb),0.2); }
-  .tag-muted { background: var(--surface3); color: var(--text-muted); }
+  .tag-muted { background: var(--surface3); color: var(--text); }
   .tag-warn { background: rgba(var(--headsup-rgb),0.12); color: var(--accent4); border: 1px solid rgba(var(--headsup-rgb),0.35); }
 
   .empty-state {
@@ -3831,12 +3838,22 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
          Filled by renderOrphanCard(); a normal card in the page flow. -->
     <div class="card orphan-card" id="orphan-card" hidden role="region" aria-label="Entries for deleted debts"></div>
 
+    <!-- v1.90.2 — once, for someone whose balances just got interest they were missing -->
+    <div class="card po-offer" id="interest-note" hidden role="region" aria-label="Estimated interest">
+      <div class="po-offer-title">Interest was added to your balances</div>
+      <div class="po-offer-why" id="interest-note-why"></div>
+      <div class="po-offer-actions">
+        <button type="button" class="btn btn-primary" onclick="interestNote(true)">Keep it</button>
+        <button type="button" class="btn btn-ghost" onclick="interestNote(false)">Take it out</button>
+      </div>
+    </div>
+
     <!-- v1.89.0 — told once to people who were here before Simple existed -->
     <div class="card po-offer" id="sv-note" hidden>
       <button type="button" class="guide-hide" aria-label="Hide this" onclick="svNote('x')">&times;</button>
       <div class="po-offer-flag">New</div>
       <div class="po-offer-title">There&rsquo;s a Simple view now</div>
-      <div class="po-offer-why">Your debt-free date, this month&rsquo;s payments and your debts, and not much else. Same numbers, and nothing is removed. You can switch back any time in Settings.</div>
+      <div class="po-offer-why">Your debt-free date, this month&rsquo;s payments and your debts, and not much else. Same numbers, and nothing is removed. You can switch back any time at the bottom of Home.</div>
       <div class="po-offer-actions">
         <button type="button" class="btn btn-primary" onclick="svNote('try')">Try Simple</button>
         <button type="button" class="btn btn-ghost" onclick="svNote('not_now')">Not now</button>
@@ -3951,7 +3968,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
       <button type="button" class="guide-hide" aria-label="Hide this" onclick="dismissIosApp('x')">&times;</button>
       <div class="po-offer-flag">iPhone</div>
       <div class="po-offer-title">DebtFree Dashboard is on the App Store</div>
-      <div class="po-offer-why">The free planner as an app, with reminders that come from the app itself. A few of the newest features here will reach it in its next update. It starts empty. To bring your debts, tap Export Backup in Settings here, then Import Backup in Settings there. Or keep using this one; nothing changes.</div>
+      <div class="po-offer-why">The free planner as an app, with reminders that come from the app itself. A few of the newest features here will reach it in its next update. It starts empty. To bring your debts, tap Export Backup in Settings here. In the app, tap Start with my numbers first, then Import Backup in Settings. Or keep using this one; nothing changes.</div>
       <div class="po-offer-actions">
         <a class="btn btn-primary" data-appstore-badge="app_card" href="https://apps.apple.com/app/id6846223454" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Get the iPhone app</a>
         <button type="button" class="btn btn-ghost" onclick="dismissIosApp('not_now')">Not now</button>
@@ -4321,6 +4338,8 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 
     <!-- Backup & Restore -->
 
+    <!-- v1.90.2 — the way back to Simple, same place as Simple's own link. -->
+    <p class="sv-foot" id="dv-foot"><button type="button" class="sv-lnk" onclick="setView('simple', 'home')">Switch to Simple</button></p>
   </div>
 
   <!-- ══════════════════════ STRATEGY ══════════════════════ -->
@@ -5034,7 +5053,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
           <button type="button" role="radio" data-ts="xl" onclick="setTextSize('xl')">Largest</button>
         </div>
       </div>
-      <!-- v1.13.0 — Estimated interest (premium) -->
+      <!-- v1.13.0 — Estimated interest (free since v1.30.1) -->
       <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
         <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;">
           <input type="checkbox" id="accrual-toggle" onchange="toggleInterestAccrual(this.checked)" style="margin-top:3px;" />
@@ -5058,14 +5077,14 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
           </p>
           <div class="play-only" id="play-buy-wrap" style="display:none;margin-bottom:10px;">
             <p style="font-size:0.78rem;color:var(--text-muted);line-height:1.5;margin-bottom:10px;">
-              DebtFree Dashboard is free to use for your whole payoff journey. A one-time purchase unlocks the planning suite: What-If lump sums, payoff-by-payoff detail with the minimums chart, bills, sinking funds, the amortization schedule, estimated-interest tracking, and the premium views. Pay once, no subscription. It stays with your Google account, so it comes back on a new phone.
+              DebtFree Dashboard is free to use for your whole payoff journey. A one-time purchase unlocks the planning suite: What-If lump sums, payoff-by-payoff detail with the minimums chart, bills, sinking funds, the amortization schedule, and the premium views. Pay once, no subscription. It stays with your Google account, so it comes back on a new phone.
             </p>
             <button class="btn btn-primary" id="play-buy-btn" type="button" onclick="buyOnPlay()" style="width:100%;">Unlock Premium</button>
             <div id="play-buy-msg" style="margin-top:8px;font-size:0.78rem;font-family:var(--font-mono);"></div>
             <p style="font-size:0.72rem;color:var(--text-muted);margin-top:8px;">Bought Premium on the website? Enter that license key below.</p>
           </div>
           <p class="price-copy" style="font-size:0.78rem;color:var(--text-muted);line-height:1.5;margin-bottom:10px;">
-            DebtFree Dashboard is free to use for your whole payoff journey. A one-time <strong>$24</strong> unlocks the planning suite: What-If lump sums, payoff-by-payoff detail with the minimums chart, bills, sinking funds, the amortization schedule, estimated-interest tracking, and the premium views. Pay once — yours forever, no subscription, data stays on your device.
+            DebtFree Dashboard is free to use for your whole payoff journey. A one-time <strong>$24</strong> unlocks the planning suite: What-If lump sums, payoff-by-payoff detail with the minimums chart, bills, sinking funds, the amortization schedule, and the premium views. Pay once — yours forever, no subscription, data stays on your device.
           </p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
             <a class="btn btn-primary" href="https://debtfreedashboard.gumroad.com/l/prfzv" target="_blank" rel="noopener" onclick="trackBuyClick('settings')" style="flex:1;min-width:150px;text-align:center;text-decoration:none;">Get Premium — $24</a>
@@ -5563,7 +5582,7 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
 // ═══════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════
-const APP_VERSION = '1.90.1';
+const APP_VERSION = '1.90.2';
 
 // v1.7.1 -- Release notes shown in the What's New modal.
 // NEWEST RELEASE FIRST. For each release, list user-visible wins in `whatsNew`
@@ -5571,6 +5590,30 @@ const APP_VERSION = '1.90.1';
 // leave `whatsNew` empty; if the fixes aren't worth calling out specifically,
 // leave `fixes` empty (the modal will say "Stability and bug fixes").
 const RELEASE_NOTES = [
+  {
+    version: '1.90.2',
+    date: 'January 2, 2027',
+    name: 'Easier to switch',
+    whatsNew: [],
+    fixes: [
+      "Restoring a backup on a new phone now saves it. If the example was still showing, your debts appeared but were gone the next time you opened the app. If that happened to you, import the same file again.",
+      "In Simple, the paid off line under your debts now opens those debts, so a payoff logged by mistake can be undone. And the balance transfer form starts with the amount you moved, not everything you ever paid.",
+      "Estimated interest now works for everyone, as we said it would in August. It was only being added with Premium. If you're missing interest, it's added once, with a note on Home and a way to take it out.",
+      "In Simple, a debt's details now show its latest payments, and you can remove one logged by mistake.",
+      "Before a payment clears a debt when your plan didn't expect it, the app now asks. Typing 5000 instead of 500 used to mark the debt paid off.",
+      "The link to switch between Simple and Detailed is now always at the bottom of Home, in both views. In Detailed it was only in Settings.",
+      "When you switch from Simple to Detailed, every section now starts closed, so you can open just the ones you want. They stay the way you leave them until you switch again.",
+      "Your monthly recap and year in review no longer count a balance moved to another card as a debt paid off, or as money paid. The Wins page already worked this way.",
+      "Tapping Log twice quickly no longer logs a second payment to the next debt on the list.",
+      "When something is missing in Add a Debt or Edit, the message now shows right above that box. It could be out of sight, so Save seemed to do nothing.",
+      "For a debt you pay twice a month, \"Did these go out?\" now suggests half the payment, not all of it.",
+      "Deleting a debt no longer celebrates an earlier debt-free date, and a celebration now shows the highest step your plan reached.",
+      "In January, your year in review now labels the balance \"Owed on Dec 31\" instead of \"Owed now\".",
+      "If your connection or a blocker stops the charts from loading, the rest of the app now works as usual.",
+      "When every debt is paid off, your Freedom Date now says Debt-free in the Detailed view too, instead of asking you to add debts.",
+      "Inside Instagram or TikTok, the advice to open DebtFree in your browser is no longer half hidden."
+    ]
+  },
   {
     version: '1.90.1',
     date: 'January 1, 2027',
@@ -8631,10 +8674,15 @@ function checkMilestones() {
   fresh = fresh.filter(function(k){ return _msMayCelebrate(k, causes); });
   if (!fresh.length) return;
   fresh.sort(function(a, b){ return priority(a) - priority(b); });
+  // v1.90.2 — several steps of one ladder at once (5%, 10%, 25%, 50%): show the
+  // highest. It used to show the first, so a plan avoiding 60% said 5%.
+  const rung = function(k){ return /^(.*\.)(\d+)$/.exec(k); }, top = rung(fresh[0]);
+  if (top) fresh.forEach(function(k){ const m = rung(k); if (m && m[1] === top[1] && +m[2] > +rung(fresh[0])[2]) fresh[0] = k; });
   // v1.69.0 - mid "Save & add another" a card would interrupt the next debt;
   // hold the best one and show it when the person finishes adding.
   if (_addSessionDefer) {
-    if (!_deferredMs || priority(fresh[0]) < priority(_deferredMs)) _deferredMs = fresh[0];
+    const held = _deferredMs && rung(_deferredMs), now = rung(fresh[0]);
+    if (!_deferredMs || priority(fresh[0]) < priority(_deferredMs) || (held && now && held[1] === now[1] && +now[2] > +held[2])) _deferredMs = fresh[0];
     return;
   }
   celebrateMilestone(fresh[0]);
@@ -10589,6 +10637,20 @@ function clearFieldError(el) {
 // Validation short-circuits on the first failure, so a completely blank form
 // always reported 'debt-balance' — blending "balance is confusing" with
 // "clicked the button to see what happens". Those need opposite fixes.
+// v1.90.2 — the message goes right above the row it's about. It used to stay at
+// one spot in the form, off screen for a field inside More details, so Save
+// looked like it only jumped to a box.
+function _errorBeside(box, el) {
+  if (!box || !el || typeof el.closest !== 'function') return;
+  var form = el.closest('#setup-s1, #add-debt-card .card-body, #edit-modal .modal, .modal'), row = el;
+  if (!form || !form.contains(box)) return;
+  while (row.parentElement && row.parentElement !== form) {
+    var up = row.parentElement, cs = getComputedStyle(up);
+    if (row.offsetWidth >= form.clientWidth * 0.6 && cs.display !== 'flex' && cs.display !== 'grid' && up.tagName !== 'LABEL') break;
+    row = up;
+  }
+  if (row.parentElement && row !== box) row.parentElement.insertBefore(box, row);
+}
 function showFormError(message, focusId, errField) {
   // v1.34.1 — route to whichever form is actually on screen. This only ever
   // wrote to the add form's box, so an error raised from the edit modal
@@ -10605,6 +10667,7 @@ function showFormError(message, focusId, errField) {
   if (focusId) {
     const el = document.getElementById(focusId);
     if (el) {
+      _errorBeside(box, el);
       if (el.classList) el.classList.add('field-invalid');
       if (el.focus) el.focus();
       if (el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -11136,11 +11199,20 @@ function recapData(from, to) {   // dates 'YYYY-MM-DD', inclusive
   var paid = pays.reduce(function (t, p) { return t + p.amount; }, 0);
   var interest = accruals.filter(function (a) { return inRange(a.date || (a.month + '-01')) && payInPlan(a); }).reduce(function (t, a) { return t + (a.amount || 0); }, 0);
   var dayBefore = localDateStr(new Date(new Date(from + 'T00:00:00').getTime() - 86400000));
-  var cleared = [];
-  pays.forEach(function (p) { if (p.eliminated) { var d = debts.find(function (x) { return x.id === p.debtId; }); var n = d ? d.name : p.debtName; if (n && cleared.indexOf(n) === -1) cleared.push(n); } });
+  var cleared = [], count = pays.length;
+  // v1.90.2 — a balance moved to another card is not money paid or a debt
+  // beaten: same rule as totalPaid() and the Wins tab. Only the moved part of
+  // the closing payment comes off, so what was really paid first still counts.
+  pays.forEach(function (p) {
+    var d = p.eliminated && debts.find(function (x) { return x.id === p.debtId; });
+    if (!isTransferred(d)) return;
+    var moved = Math.min(p.amount, Math.max(0, d.transferAmount != null ? d.transferAmount : p.amount));
+    paid -= moved; if (moved > p.amount - 0.005) count--;
+  });
+  pays.forEach(function (p) { if (p.eliminated) { var d = debts.find(function (x) { return x.id === p.debtId; }); if (isTransferred(d)) return; var n = d ? d.name : p.debtName; if (n && cleared.indexOf(n) === -1) cleared.push(n); } });
   var badges = Object.keys(_msLog || {}).filter(function (k) { var e = _msLog[k] && _msLog[k].e; return e && inRange(e.slice(0, 10)) && shownMilestones.indexOf(k) !== -1; });
   var months = {}; pays.forEach(function (p) { months[p.date.slice(0, 7)] = 1; });
-  return { paid: paid, count: pays.length, interest: interest, owedStart: owedAsOf(dayBefore), owedEnd: owedAsOf(to), cleared: cleared, badges: badges.length, monthsPaid: Object.keys(months).length };
+  return { paid: Math.max(0, paid), count: count, interest: interest, owedStart: owedAsOf(dayBefore), owedEnd: owedAsOf(to), cleared: cleared, badges: badges.length, monthsPaid: Object.keys(months).length };
 }
 var _recapCard = null;
 function _recapStat(k, v, sub, cls) { return '<div class="rc-stat ' + (cls || '') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>'; }
@@ -11194,7 +11266,7 @@ function openYearReview(year, auto) {
   document.getElementById('rc-body').innerHTML = '<div class="rc-grid">'
     + _recapStat('Paid toward debt', fmt(r.paid), r.count + (r.count === 1 ? ' payment' : ' payments') + ' in ' + r.monthsPaid + (r.monthsPaid === 1 ? ' month' : ' months'), r.paid > 0 ? 'good' : '')
     + _recapStat('Debts paid off', String(r.cleared.length), r.cleared.length ? r.cleared.slice(0, 3).map(escapeHtml).join(', ') + (r.cleared.length > 3 ? '…' : '') : 'not yet', r.cleared.length ? 'good' : '')
-    + _recapStat('Owed now', fmt(r.owedEnd), down > 0.5 ? fmt(down) + ' less since Jan 1' : '', down > 0.5 ? 'good' : '')
+    + _recapStat(year < new Date().getFullYear() ? 'Owed on Dec 31' : 'Owed now', fmt(r.owedEnd), down > 0.5 ? fmt(down) + ' less than on Jan 1' : '', down > 0.5 ? 'good' : '')
     + _recapStat('Badges', String(r.badges), 'earned in ' + year)
     + '</div>'
     + (fl ? '<div class="rc-line">' + fl.text + '</div>' : '')
@@ -11700,12 +11772,22 @@ function removeDebt(id) {
   _removeDebtNow(id);
 }
 function _removeDebtNow(id) {
+  var _was = currentFreedomYM();
   debts = debts.filter(d => d.id !== id);
   payments = payments.filter(function (p) { return p.debtId !== id; });
   lumpSums = lumpSums.filter(function (l) { return l.debtId !== id; });
   accruals = accruals.filter(function (a) { return a.debtId !== id; });
   adjustments = adjustments.filter(function (a) { return a.debtId !== id; });
   if (typeof _resetRedistDismiss === 'function') _resetRedistDismiss();
+  // v1.90.2 — a shorter list isn't progress. The "X months sooner" start point
+  // moves with the date, and nothing celebrates.
+  var _now = currentFreedomYM();
+  if (planBaseline && planBaseline.ym && _was && _now) {
+    var _p = planBaseline.ym.split('-');
+    planBaseline.ym = _ym(new Date(+_p[0], +_p[1] - 1 + _monthDiff(_was, _now), 1));
+    try { localStorage.setItem('debtfree_baseline', JSON.stringify(planBaseline)); } catch (e) {}
+  }
+  _msResetCauses();
   save(); render();
 }
 var _delDebtId = null;
@@ -11770,6 +11852,12 @@ let editingId = null;
 // user's pocket and the debt actually grew by the $439 fee.
 let _cdmId = null;
 
+// v1.90.2 — what moved is normally the payment that closed the account, not
+// everything ever paid on it.
+function _closingAmount(d, st) {
+  var p = payments.filter(function (x) { return x.debtId === d.id && !x.pending && x.eliminated; }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id; })[0];
+  return (p && p.amount > 0) ? p.amount : (st.totalPaid || d.originalBalance);
+}
 function openClosedDebtModal(id) {
   const d = debts.find(function(x) { return x.id === id; });
   if (!d) return;
@@ -11823,13 +11911,14 @@ function openClosedDebtModal(id) {
       '</div>' +
       '<div class="form-field" id="cdm-other-wrap" style="display:none;"><label for="cdm-other">Card name</label>' +
         '<input type="text" id="cdm-other" placeholder="e.g. 0% transfer card"></div>' +
+      '<p class="cdm-hint" id="cdm-dest-note"><strong>This doesn\u2019t change the other card\u2019s balance.</strong> Check that its balance includes what you moved, or your total will be too low.</p>' +
       '<p class="cdm-hint">Only the part you <em>moved</em> stops counting as progress. If you paid some of this ' +
         'balance down yourself before transferring the rest, enter just the transferred amount &mdash; the rest ' +
         'stays credited to you.</p>' +
       '<div class="form-grid" style="grid-template-columns:1fr 1fr">' +
         '<div class="form-field"><label for="cdm-amount">Amount moved ($)</label>' +
           '<input type="text" inputmode="decimal" id="cdm-amount" step="0.01" min="0" max="' + (st.totalPaid || d.originalBalance).toFixed(2) + '" ' +
-          'value="' + (st.totalPaid || d.originalBalance).toFixed(2) + '" oninput="_cdmPreview()"></div>' +
+          'value="' + _closingAmount(d, st).toFixed(2) + '" oninput="_cdmPreview()"></div>' +
         '<div class="form-field"><label for="cdm-fee">Transfer fee ($)</label>' +
           '<input type="text" inputmode="decimal" id="cdm-fee" step="0.01" min="0" value="0"></div>' +
       '</div>' +
@@ -12440,6 +12529,7 @@ function logPayment() {
   const amount = parseAmount(document.getElementById('log-amount').value);
   const date = document.getElementById('log-date').value || localDateStr();
   const _oneoff = document.getElementById('log-oneoff');
+  askPayoff([{ id: debtId, amount: amount }], date, function () {
   const result = logPaymentCore(debtId, amount, date, (_oneoff && _oneoff.checked) ? 'One-off' : null);
   if (result === null) return;
   document.getElementById('log-amount').value = '';
@@ -12453,6 +12543,36 @@ function logPayment() {
   } else {
     showUndoToast(result.paymentId, 'Logged ' + fmtDec(result.amount) + ' to ' + escapeHtml(result.debtName));
   }
+  });
+}
+
+// v1.90.2 (Kevin) — 5000 typed for 500 used to clear a debt and celebrate it.
+// Asks only when a payment dated today or earlier would clear the debt AND it is
+// more than what's left, or at least twice what the plan has for it this month.
+// A last payment that goes as planned is never questioned.
+function _payoffSurprise(debtId, amount, date) {
+  var d = debts.find(function (x) { return x.id === debtId; });
+  if (!d || !(amount > 0) || date > localDateStr() || amount < d.balance - 0.005 || d.balance <= 0) return '';
+  var plan = 0; try { (stillPlannedThisMonth(true).rows || []).forEach(function (r) { if (r.id === debtId) plan = r.amount; }); } catch (e) {}
+  plan = Math.max(plan, Math.min(d.balance, d.minPayment || 0));
+  if (amount > d.balance + 1) return 'You entered ' + fmtDec(amount) + ', but ' + fmtDec(d.balance) + ' is left on ' + d.name + '. This logs ' + fmtDec(d.balance) + ' and marks it paid off.';
+  return amount >= plan * 2 ? 'This pays everything left on ' + d.name + ', ' + fmtDec(d.balance) + ', and marks it paid off. Your plan has ' + fmt(plan) + ' for it this month.' : '';
+}
+var _payoffGo = null;
+function askPayoff(list, date, go) {
+  var why = list.map(function (x) { return _payoffSurprise(x.id, x.amount, date); }).filter(Boolean);
+  if (!why.length) { go(); return; }
+  _payoffGo = go;
+  document.getElementById('pf-title').textContent = why.length > 1 ? 'Mark ' + why.length + ' debts paid off?' : 'Mark it paid off?';
+  document.getElementById('pf-body').textContent = why.join(' ');
+  document.getElementById('payoff-modal').classList.remove('hidden');
+  document.getElementById('pf-yes').focus();
+}
+function payoffAnswer(yes, evt) {
+  if (evt && evt.target !== evt.currentTarget) return;
+  document.getElementById('payoff-modal').classList.add('hidden');
+  var go = _payoffGo; _payoffGo = null;
+  if (yes && go) go();
 }
 
 // v1.16.0 — floating quick-log modal
@@ -13208,12 +13328,12 @@ function toggleCollapse(key) {
 function updateCollapseAllBtn() {
   const btn = document.getElementById('collapse-all-btn');
   if (!btn) return;
-  const cards = Array.prototype.slice.call(document.querySelectorAll('[data-collapse]'));
+  const cards = Array.prototype.slice.call(document.querySelectorAll('[data-collapse]:not([data-collapse="backup"])'));   // Backup is in Settings
   const anyOpen = cards.some(function(c){ return !c.classList.contains('card-collapsed'); });
   btn.textContent = anyOpen ? 'Collapse all' : 'Expand all';
 }
 function toggleAllCollapse() {
-  const cards = Array.prototype.slice.call(document.querySelectorAll('[data-collapse]'));
+  const cards = Array.prototype.slice.call(document.querySelectorAll('[data-collapse]:not([data-collapse="backup"])'));   // Backup is in Settings
   const anyOpen = cards.some(function(c){ return !c.classList.contains('card-collapsed'); });
   cards.forEach(function(c){
     c.classList.toggle('card-collapsed', anyOpen);
@@ -13221,6 +13341,22 @@ function toggleAllCollapse() {
     _collapseState[k] = anyOpen ? 1 : 0;
     const t = c.querySelector('.card-title');
     if (t) t.setAttribute('aria-expanded', String(!anyOpen));
+  });
+  persistCollapseState();
+  updateCollapseAllBtn();
+}
+
+// v1.90.2 (Kevin) — coming from Simple, Detailed starts with every section
+// closed, so the switch isn't a wall of open cards. From there each section
+// stays the way it's left. People already in Detailed are not touched. Backup
+// keeps its state: it is in Settings, which both views share.
+function collapseForDetailed() {
+  document.querySelectorAll('[data-collapse]').forEach(function (c) {
+    var k = c.getAttribute('data-collapse'), t = c.querySelector('.card-title');
+    if (k === 'backup') return;
+    c.classList.add('card-collapsed');
+    if (t) t.setAttribute('aria-expanded', 'false');
+    _collapseState[k] = 1;
   });
   persistCollapseState();
   updateCollapseAllBtn();
@@ -13470,6 +13606,7 @@ function quickLogPayment() {
   const debtId = parseInt(document.getElementById('qlog-debt-select').value);
   const amount = parseAmount(document.getElementById('qlog-amount').value);
   const date = document.getElementById('qlog-date').value || localDateStr();
+  askPayoff([{ id: debtId, amount: amount }], date, function () {
   const result = logPaymentCore(debtId, amount, date);
   if (result === null) return;
   document.getElementById('qlog-amount').value = '';
@@ -13484,6 +13621,7 @@ function quickLogPayment() {
   }
   closeQuickLog();
   showUndoToast(result.paymentId, 'Logged ' + fmtDec(result.amount) + ' to ' + escapeHtml(result.debtName));
+  });
 }
 
 // ═══════════════════════════════════════════
@@ -14727,8 +14865,10 @@ function recomputeBalance(debtId) {
 // $0 entries ARE recorded for 0%-promo months so the catch-up pointer always
 // advances. Returns true if anything was added; saves internally when so.
 function processInterestAccrual() {
-  if (!interestAccrualEnabled) return false;
-  if (!isPremium) return false; // v1.13.0 — paid feature; never accrue when locked
+  if (!interestAccrualEnabled || _demoMode) return false;
+  // v1.90.2 (Kevin) — free for everyone. v1.30.1 announced it, but a Premium
+  // check stayed here, so free balances never moved on the 1st.
+  const addedNow = [];
   const now = new Date();
   const curKey = monthKeyOf(now);
   let changed = false;
@@ -14738,6 +14878,14 @@ function processInterestAccrual() {
     let lastKey = null;
     accruals.forEach(function(a) {
       if (a.debtId === d.id && (!lastKey || a.month > lastKey)) lastKey = a.month;
+    });
+    // v1.90.2 — no interest for months a balance already includes: up to the
+    // month the debt was typed in (new ids carry their time; debts from a
+    // calculator have no $0 entry) and up to the last correction to a statement.
+    if (!lastKey && d.id > 1e15) lastKey = monthKeyOf(new Date(Math.floor(d.id / 1000)));
+    (adjustments || []).forEach(function(a) {
+      const m = a.debtId === d.id ? String(a.date || '').slice(0, 7) : '';
+      if (/^\d{4}-\d{2}$/.test(m) && m <= curKey && lastKey && m > lastKey) lastKey = m;
     });
     // Build list of month-start dates needing accrual
     const months = [];
@@ -14770,11 +14918,42 @@ function processInterestAccrual() {
       if (amount > 0) {
         d.balance = round2(d.balance + amount);
         changed = true;
+        if (!isPremium && mKey <= '2027-01') addedNow.push({ debtId: d.id, month: mKey, amount: amount });
       }
     });
   });
+  // Free balances can only be missing months up to this release, whether they
+  // were on this phone or come back later in an older backup.
+  if (addedNow.length) _lsSet('debtfree_interest_note', JSON.stringify(_interestNoteRows().concat(addedNow)));
   if (changed) save();
   return changed;
+}
+function _lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function _lsSet(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+// The first time it runs for someone who had none, balances rise: say so once,
+// and let them take it back out (their balances may already match statements).
+function _interestNoteRows() {
+  var rows = []; try { rows = JSON.parse(_lsGet('debtfree_interest_note') || '[]'); } catch (e) {}
+  return (Array.isArray(rows) ? rows : []).filter(function (x) { return accruals.some(function (a) { return a.debtId === x.debtId && a.month === x.month && a.amount > 0; }); });
+}
+function renderInterestNote() {
+  var el = document.getElementById('interest-note'); if (!el) return;
+  var rows = _demoMode ? [] : _interestNoteRows();
+  el.hidden = !rows.length; if (!rows.length) return;
+  var t = rows.reduce(function (s, x) { return s + x.amount; }, 0), ms = rows.map(function (x) { return x.month; }).sort();
+  var nm = function (m) { return new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleDateString('en-US', { month: 'long' }); };
+  document.getElementById('interest-note-why').textContent = 'Your balances now include ' + fmtDec(t) + ' of estimated interest for ' + nm(ms[0]) + (ms[0] === ms[ms.length - 1] ? '' : ' to ' + nm(ms[ms.length - 1]))
+    + '. It should have been added on the 1st of each month, and it wasn\u2019t. If your balances already matched your statements, take it out. Either way, interest is added on the 1st from now on. You can turn that off in Settings.';
+}
+function interestNote(keep) {
+  if (!keep) {
+    _interestNoteRows().forEach(function (x) { accruals.forEach(function (a) { if (a.debtId !== x.debtId || a.month !== x.month) return;
+      var d = debts.find(function (y) { return y.id === a.debtId; }); if (d) d.balance = Math.max(0, round2(d.balance - a.amount));   // exactly what was added, nothing else
+      a.amount = 0; a.taken = true; }); });
+  }
+  _lsSet('debtfree_interest_note', null);
+  if (!keep) { _msResetCauses(); save(); }
+  render();
 }
 
 // Settings toggle handler. On first enable, immediately accrue the current
@@ -15636,6 +15815,7 @@ function render() {
   renderMilestones();
   populateDebtSelects();
   try { renderOrphanCard(); } catch (e) {}   // v1.80.4
+  try { renderInterestNote(); } catch (e) {}   // v1.90.2
   try { if (!_ask.scn) renderAskCard(); else _askAnswer(); } catch (e) {}   // v1.81.0
   populateLumpDebtSelect();
   applyPremiumState();     // v1.13.0 — show/hide gated features + teasers
@@ -17158,7 +17338,7 @@ function _tmRowById(id) {
 // One tap: log this row's amount today, with Undo.
 function tmLogNow(debtId, via) {
   var r = _tmRowById(debtId);
-  if (!r || r.amount < 0.01) return;
+  if (!r || r.amount < 0.01 || _logTapTooSoon()) return;
   var res = logPaymentCore(debtId, Math.round(r.amount * 100) / 100, localDateStr());
   if (!res) return;
   showUndoToast(res.paymentId, 'Logged ' + fmtDec(res.amount) + ' to ' + escapeHtml(res.debtName));
@@ -17477,6 +17657,9 @@ function dueCheckRows() {
     // reflects whatever went out, so asking would invite a double count.
     var d = (debts || []).find(function (x) { return x.id === r.id; });
     return !(d && d.id > 1e15 && localDateStr(new Date(Math.floor(d.id / 1000))) >= localDateStr(r.due.date));
+  }).map(function (r) {
+    // v1.90.2 — paid twice a month: only the half whose day has come.
+    return r.due.split && r.due.amount >= 0.01 && r.due.amount < r.amount ? Object.assign({}, r, { amount: r.due.amount }) : r;
   });
 }
 function _dcBusy() {
@@ -17589,11 +17772,13 @@ function dueCheckPaid(id) {
   var amt = parseAmount(a.value);
   if (!(amt > 0)) { a.focus(); return; }
   var iso = el.getAttribute('data-iso'), today = localDateStr();
+  askPayoff([{ id: id, amount: amt }], today, function () {
   var res = logPaymentCore(id, Math.round(amt * 100) / 100, iso && iso < today ? iso : today);
   if (!res) return;
   _dcMarkDone(id, '<b>&#10003;</b><span>Logged ' + fmtDec(res.amount) + ' to ' + escapeHtml(res.debtName) + '</span>'
     + '<span class="dc-links"><button type="button" onclick="dueCheckUndo(' + id + ',' + res.paymentId + ')">Undo</button></span>');
   trackShare('due_check_paid', { _category: 'engagement' });
+  });
 }
 function dueCheckUndo(id, paymentId) {
   deletePayment(paymentId);
@@ -17712,6 +17897,7 @@ function savePaidAsPlanned() {
   var picks = _tmBatchPicks();
   if (!picks.length) return;
   var date = document.getElementById('tm-batch-date').value || localDateStr();
+  askPayoff(picks, date, function () {
   var ids = [], total = 0, future = false;
   picks.forEach(function (p) {
     var res = logPaymentCore(p.id, p.amount, date);
@@ -17722,6 +17908,7 @@ function savePaidAsPlanned() {
   _showActionToast((future ? 'Scheduled ' : 'Logged ') + ids.length + (ids.length === 1 ? ' payment' : ' payments') + ' \u00b7 ' + fmtDec(total),
     function () { ids.slice().reverse().forEach(function (id) { deletePayment(id); }); });
   trackShare('tm_batch_logged', { _category: 'engagement', rows: ids.length });
+  });
 }
 
 // ── Calendar reminders ────────────────────────────────────────────────
@@ -18635,6 +18822,7 @@ function _svStore(v) {
 function setView(v, via) {
   v = v === 'simple' ? 'simple' : 'detailed';
   var changed = v !== svView || _svPeeking;
+  if (v === 'detailed' && svView === 'simple') collapseForDetailed();
   _svStore(v);
   try { localStorage.setItem(LS_VIEW_SET, '1'); localStorage.setItem(LS_VIEW_NOTE, 'done'); } catch (e) {}
   _svApply();
@@ -18642,7 +18830,8 @@ function setView(v, via) {
   trackShare('view_set', { _category: 'engagement', view: v, via: via || 'settings' });
   render();
   if (via !== 'settings') { showSection('dashboard'); window.scrollTo(0, 0); }
-  _infoToast(v === 'simple' ? 'Simple view. Detailed is in Settings.' : 'Detailed view. Simple is in Settings.');
+  // Not from the link at the bottom of Home: the message would sit on the link back.
+  if (via !== 'home') _infoToast(v === 'simple' ? 'Simple view. Switch back at the bottom of Home.' : 'Detailed view. Switch back at the bottom of Home.');
 }
 // A restored backup or a sync. A choice made on this device stands; a backup
 // from before views existed came from the Detailed app.
@@ -18791,9 +18980,19 @@ function _svMonthHtml() {
     + (head ? '<p class="sv-m" style="text-align:center">' + head + '</p>' : '') + '<div class="sv-rows">' + body + '</div></div>';
 }
 function _svRefocus() { var b = document.querySelector('#sv-month [data-log]') || document.querySelector('#sv-month .sv-h'); if (b) b.focus({ preventScroll: true }); }
+// v1.90.2 — logging moves the rows, so the second tap of a double tap landed on
+// the next debt's Log and recorded that one too.
+var _logTapLock = false;
+function _logTapTooSoon() {
+  if (!(window.event && window.event.isTrusted)) return false;   // real taps only, never Siri or a shortcut
+  if (_logTapLock) return true;
+  _logTapLock = true;
+  setTimeout(function () { _logTapLock = false; }, 600);
+  return false;
+}
 function svLog(i) {
   var x = _svRows[i];
-  if (!x) return;
+  if (!x || _logTapTooSoon()) return;
   if (x.kind === 'bill') {
     toggleBillPaid(x.id, x.ym);
     _showActionToast(escapeHtml(x.name) + ' marked paid for ' + _billMonthName(x.ym), function () { toggleBillPaid(x.id, x.ym); });
@@ -18845,8 +19044,52 @@ function svDebt(id) {
   var start = Number(d.originalBalance) || 0, pct = start > 0 ? Math.max(0, Math.min(100, Math.round((start - d.balance) / start * 100))) : 0;
   var row = function (k, v) { return '<div class="sv-row" style="min-height:46px"><span class="sv-m" style="flex:none">' + k + '</span><span style="flex:1;min-width:0;text-align:right">' + v + '</span></div>'; };
   svSheet(d.name, '<div class="sv-date" style="font-size:2.1rem">' + fmtDec(d.balance) + '</div>' + (start > 0 ? '<p class="sv-m">' + pct + '% paid of ' + fmt(start) + '</p>' : '')
-    + '<div class="sv-rows" style="margin:10px 0 14px">' + row('Rate', rate) + row('Minimum', fmt(d.minPayment || 0) + ' a month' + (d.minEstimated ? ' (est.)' : '')) + row('Due', due + (d.autopay ? ', on autopay' : '')) + row('Paid off', inPlan(d) ? (clear ? monthLabel(planMonthDate(clear)) : 'Not at this pace') : 'Not in your plan') + '</div>'
-    + '<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn btn-primary" style="flex:2 0 130px" onclick="svDebtDo(\'log\',' + d.id + ')">Log a payment</button><button type="button" class="btn btn-ghost" style="flex:1" onclick="svDebtDo(\'edit\',' + d.id + ')">Edit</button><button type="button" class="btn btn-ghost" style="flex:1" onclick="svDebtDo(\'del\',' + d.id + ')">Delete</button></div>');
+    + (d.balance <= 0 ? '<p class="sv-m" style="margin:10px 0 14px">' + (isTransferred(d) ? 'Moved to ' + escapeHtml(d.transferTo || 'another card') + '.' : 'Paid off.') + '</p>' : '<div class="sv-rows" style="margin:10px 0 14px">' + row('Rate', rate) + row('Minimum', fmt(d.minPayment || 0) + ' a month' + (d.minEstimated ? ' (est.)' : '')) + row('Due', due + (d.autopay ? ', on autopay' : '')) + row('Paid off', inPlan(d) ? (clear ? monthLabel(planMonthDate(clear)) : 'Not at this pace') : 'Not in your plan') + '</div>')
+    + '<div style="display:flex;gap:10px;flex-wrap:wrap">' + (d.balance > 0 ? '<button type="button" class="btn btn-primary" style="flex:2 0 130px" onclick="svDebtDo(\'log\',' + d.id + ')">Log a payment</button>' : '') + '<button type="button" class="btn btn-ghost" style="flex:1" onclick="svDebtDo(\'edit\',' + d.id + ')">Edit</button><button type="button" class="btn btn-ghost" style="flex:1" onclick="svDebtDo(\'del\',' + d.id + ')">Delete</button></div>' + _svPaysHtml(d));
+}
+// v1.90.2 — Simple had no way to take back a payment once Undo was gone.
+function _svPaysHtml(d) {
+  var l = payments.filter(function (p) { return p.debtId === d.id && p.amount > 0; }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id; });
+  if (!l.length || _demoMode) return '';
+  return '<h3 class="sv-h" style="margin-top:18px">Payments</h3><div class="sv-rows">' + l.slice(0, 3).map(function (p) {
+    var when = dueDayLabel(_isoToDate(p.date)) + (p.date.slice(0, 4) !== localDateStr().slice(0, 4) ? ', ' + p.date.slice(0, 4) : '');
+    return '<div class="sv-row" style="min-height:52px"><span class="sv-g"><b>' + fmtDec(p.amount) + '</b><span class="sv-m">' + (p.pending ? 'Scheduled for ' : '') + when + '</span></span><button type="button" class="sv-lnk sv-sub" style="min-height:44px" onclick="svPayAsk(' + p.id + ')" aria-label="Remove ' + fmtDec(p.amount) + ', ' + when + '">Remove</button></div>'; }).join('') + '</div>'
+    + (l.length > 3 ? '<button type="button" class="sv-lnk sv-sub" style="min-height:44px" onclick="svAllPays()">All ' + l.length + ' payments</button>' : '');
+}
+// v1.90.2 — Tab stays inside the pop-up on top instead of walking the page behind it.
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Tab' || e.defaultPrevented) return;
+  var tops = Array.prototype.filter.call(document.querySelectorAll('.modal-overlay:not(.hidden)'), function (m) { return m.offsetWidth; });
+  if (!tops.length) return;
+  var z = function (m) { return parseInt(getComputedStyle(m).zIndex, 10) || 0; }, top = tops.reduce(function (a, b) { return z(b) >= z(a) ? b : a; });
+  var f = Array.prototype.filter.call(top.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex="0"]'), function (x) { return !x.disabled && x.tabIndex >= 0 && x.getClientRects().length; });
+  if (!f.length) return;
+  var a = document.activeElement, first = f[0], last = f[f.length - 1];
+  if (!top.contains(a)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && a === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+});
+function allPaidOff() { return debts.length > 0 && debts.every(function (d) { return d.balance <= 0; }); }
+// A debt leaves the list once it's paid, and so did the way to fix a payoff logged by mistake.
+function svPaidOff() {
+  var l = debts.filter(function (d) { return d.balance <= 0 && d.originalBalance > 0 && !isTransferred(d); });
+  svSheet('Paid off', '<div class="sv-rows">' + l.map(function (d) { return '<button type="button" class="sv-row" onclick="svDebt(' + d.id + ')"><span class="sv-g"><b>' + escapeHtml(d.name) + '</b><span class="sv-m">' + fmt(d.originalBalance) + ' gone' + '</span></span><span aria-hidden="true">&rsaquo;</span></button>'; }).join('') + '</div>');
+}
+function svPayAsk(pid) {
+  var p = payments.find(function (x) { return x.id === pid; }); if (!p) return;
+  var d = debts.find(function (x) { return x.id === p.debtId; });
+  svSheet('Remove this payment?', '<p class="sv-m">' + fmtDec(p.amount) + ' to ' + escapeHtml(d ? d.name : p.debtName) + ', ' + dueDayLabel(_isoToDate(p.date)) + '. ' + (p.pending ? 'It hasn\u2019t been applied yet, so the balance stays the same.' : 'The balance goes back up by this amount.') + '</p>'
+    + '<div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button type="button" class="btn btn-ghost" style="flex:1" onclick="svDebt(' + p.debtId + ')">Keep it</button><button type="button" class="btn btn-danger" style="flex:1" onclick="svPayRemove(' + pid + ')">Remove</button></div>');
+}
+function svPayRemove(pid) {
+  var p = payments.find(function (x) { return x.id === pid; }); if (!p) { svClose(); return; }
+  deletePayment(pid);
+  svDebt(p.debtId);
+  _infoToast('Removed ' + fmtDec(p.amount) + '.');
+}
+function svAllPays() {
+  svClose(); svPeek(true); showSection('dashboard'); expandCollapse('paylog', false);
+  var c = document.getElementById('payment-log-card'); if (c) c.scrollIntoView({ block: 'start' });
 }
 function svDebtDo(what, id) {
   svClose();
@@ -18965,7 +19208,7 @@ function svLumpEdit() {
 }
 function _svPlanHtml() {
   var act = _activePlanDebts(), sim = getPlanSim();
-  if (!act.length || !sim) return '<div class="sv-card"><h2 class="sv-h">Your plan</h2><p class="sv-m" style="margin:6px 0 12px">Add a debt to see your payoff plan.</p><button type="button" class="btn btn-primary" onclick="' + (_demoMode ? 'startMyNumbers()' : 'goAddDebt()') + '">Add a debt</button></div>';
+  if (!act.length || !sim) return '<div class="sv-card"><h2 class="sv-h">Your plan</h2><p class="sv-m" style="margin:6px 0 12px">' + (!_demoMode && allPaidOff() ? 'Every debt here is paid off. If you take on a new one, add it to see a plan.' : 'Add a debt to see your payoff plan.') + '</p><button type="button" class="btn btn-primary" onclick="' + (_demoMode ? 'startMyNumbers()' : 'goAddDebt()') + '">Add a debt</button></div>';
   var stuck = sim.diverged, date = stuck ? 'No end date' : monthLabel(planMonthDate(sim.months)), left = stuck ? 'At this pace the balances don\u2019t go down' : fmt(sim.totalInterest) + ' interest left';
   var x = Number(extraMonthly) || 0, changed = _svRef && (_svRef.extra !== x || _svRef.strategy !== strategy), cmp = '';
   if (changed && !stuck && isFinite(_svRef.months)) { var n = _svRef.months - sim.months; cmp = n === 0 ? 'Same month as before' : Math.abs(n) + (Math.abs(n) === 1 ? ' month ' : ' months ') + (n > 0 ? 'sooner' : 'later') + ' than before'; }
@@ -19003,7 +19246,7 @@ function _svHomeHtml() {
   h += '<div class="sv-card"><h2 class="sv-h">Your debts</h2><div class="sv-rows">' + live.map(function (d) {
     var miss = d.hasPromo && !d.promoEnd;
     return '<button type="button" class="sv-row" onclick="svDebt(' + d.id + ')"><span class="sv-g"><b>' + escapeHtml(d.name) + '</b><span class="sv-m">' + (miss ? 'Add the 0% end date' : !inPlan(d) ? 'Not in your plan' : clear[d.id] ? 'Paid off ' + monthLabel(planMonthDate(clear[d.id])) : 'Not paid off at this pace') + '</span></span><span class="sv-num">' + fmt(d.balance) + '</span><span class="sv-m" aria-hidden="true">&rsaquo;</span></button>';
-  }).join('') + '</div>' + (gone > 0 ? '<p class="sv-m" style="margin-top:10px">' + gone + ' paid off</p>' : '') + '</div>';
+  }).join('') + '</div>' + (gone > 0 ? '<button type="button" class="sv-lnk sv-sub" style="min-height:44px;margin-top:4px" onclick="svPaidOff()">' + gone + ' paid off</button>' : '') + '</div>';
   if (!_demoMode) {
     var last = guideLastBackup(), tok = false; try { tok = !!_driveToken; } catch (e) {}
     if (act.length && (!last || (!tok && Date.now() - last > 30 * 864e5))) h += '<p class="sv-foot sv-m">' + (last ? 'Last backup was over 30 days ago.' : 'Not backed up yet.') + ' <button type="button" class="sv-lnk" onclick="guideSteps()[5].go()">Back up</button></p>';
@@ -20743,8 +20986,8 @@ function renderStats() {
     try { chartA11y(); } catch (e) {}
   } else {
     try { document.getElementById('stat-range').hidden = true; } catch (e) {}
-    document.getElementById('stat-date').textContent = '—';
-    document.getElementById('stat-months').textContent = 'add debts';
+    document.getElementById('stat-date').textContent = allPaidOff() ? 'Debt-free' : '—';
+    document.getElementById('stat-months').textContent = allPaidOff() ? 'all paid off' : 'add debts';
     document.getElementById('stat-saved').textContent = '$0';
   }
 
@@ -20934,7 +21177,7 @@ function renderPortfolioTable(list) {
     '<th data-k="min" class="pf-th pf-num">Min ' + arrow('min') + '</th>' +
     '<th data-k="order" class="pf-th pf-num">Payoff&nbsp;date ' + arrow('order') + '</th>' +
     '<th data-k="interest" class="pf-th pf-num">Interest ' + arrow('interest') + '</th>' +
-    '<th class="pf-th"></th>' +
+    '<td class="pf-th"></td>' +
     '</tr></thead>';
 
   const body = '<tbody>' + rows.map(function(r, i) {
@@ -21126,8 +21369,8 @@ function renderChart() {
   // (mortgages by default) are skipped.  They still appear on the Dashboard
   // debt list and in the Total Debt number — just not in this chart.
   const activeDebts = debts.filter(function(d){ return d.balance > 0 && d.includeInStrategy !== false; });
-  document.getElementById('chart-card').style.display = activeDebts.length ? 'block' : 'none';
-  if (!activeDebts.length) return;
+  document.getElementById('chart-card').style.display = activeDebts.length && typeof Chart !== 'undefined' ? 'block' : 'none';
+  if (!activeDebts.length || typeof Chart === 'undefined') return;   // v1.90.2 — a blocked chart library must not stop the rest of the page
 
   const res = getPlanSim(); // v1.17.0 — memoized
   const labels = res.monthlyData.map(m => 'Mo '+m.month);
@@ -21336,6 +21579,7 @@ function renderCashflow() {
     }
   };
 
+  if (typeof Chart === 'undefined') return;
   const ctx = document.getElementById('cashflowChart').getContext('2d');
   if (cashflowChart) cashflowChart.destroy();
   cashflowChart = new Chart(ctx, {
@@ -23957,6 +24201,7 @@ function _smPreferInformedAccruals(local, remote, out) {
     var k = _smKey(a, ['debtId', 'month']);
     var l = L[k], r = R[k];
     if (!l || !r) return a;
+    if (l.taken || r.taken) return l.taken ? l : r;   // v1.90.2 — taken out by hand on one device: stays out on both
     if (Math.abs((Number(l.amount) || 0) - (Number(r.amount) || 0)) < 0.005) return a;
     var il = info(local, a.debtId), ir = info(remote, a.debtId);
     if (il !== ir) return il > ir ? l : r;
@@ -24681,7 +24926,7 @@ function driveBackupNow(quiet) {
 function driveSyncNow(quiet) {
   if (!DRIVE_ENABLED || _driveBusy) return;
   if (typeof _demoMode !== 'undefined' && _demoMode) {
-    driveToast('warn', 'This is example data. Add your own debts first.');
+    driveToast('warn', 'This is the example. To bring in a backup, tap "Start with my numbers", then tap the cloud again.');
     return;
   }
   if (!driveEnsureToken('restore')) return;   // page is navigating to Google
@@ -24909,6 +25154,9 @@ function importData(event) {
   reader.onload = function(e) {
     try {
       applyBackupPayload(JSON.parse(e.target.result));
+      showSection('dashboard');
+      var n = debts.length;
+      _infoToast('Backup restored: ' + n + (n === 1 ? ' debt' : ' debts'));
     } catch(err) {
       _milestonesBaselined = true;
       showBackupMsg('warn', 'Could not read backup file. Make sure it is a valid DebtFree export.');
@@ -24927,6 +25175,9 @@ function applyBackupPayload(data) {
       if (!data || !data.debts || !Array.isArray(data.debts)) {
         throw new Error('Invalid file');
       }
+      // v1.90.2 — save() does nothing while the example shows, so a backup
+      // restored on a new phone was on screen but gone at the next open.
+      if (_demoMode) exitDemo(true);
       _syncApplying = true;   // v1.49.1 — see syncTrackChanges()
       // v1.6.0 — run imported debts through the same sanitization
       // pipeline load() uses.  Without this, old-format backups came in with
@@ -26430,6 +26681,20 @@ if (isInStandaloneMode() ||
     <div class="dd-actions">
       <button type="button" class="btn btn-ghost" onclick="closeDeleteDebt()">Cancel</button>
       <button type="button" class="btn btn-danger dd-yes" onclick="confirmDeleteDebt()">Delete debt and history</button>
+    </div>
+  </div>
+</div>
+<!-- v1.90.2 — a payment that clears a debt when the plan didn't expect it -->
+<div class="modal-overlay hidden" id="payoff-modal" onclick="payoffAnswer(false, event)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pf-title" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 id="pf-title">Mark it paid off?</h3>
+      <button class="modal-close" onclick="payoffAnswer(false)" aria-label="Close">&times;</button>
+    </div>
+    <p id="pf-body" class="dd-body"></p>
+    <div class="dd-actions">
+      <button type="button" class="btn btn-ghost" onclick="payoffAnswer(false)">Change the amount</button>
+      <button type="button" class="btn btn-primary" id="pf-yes" onclick="payoffAnswer(true)">Yes, paid off</button>
     </div>
   </div>
 </div>

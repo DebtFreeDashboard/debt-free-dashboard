@@ -110,7 +110,7 @@ const seed = d => ({ debtfree_debts: JSON.stringify(d.debts), debtfree_payments:
     const a0 = await p.evaluate(() => ({ bal: debts.find(d => d.id === 1).balance, toast: document.getElementById('toast-root').innerText, row: svMonthRows(0).todo.find(r => r.id === 1).state }));
     ok(Math.abs(b0.bal - b0.amt - a0.bal) < 0.02 && /Logged/.test(a0.toast) && a0.row === 'paid', 'Log takes the shown amount off the balance and marks the row paid', { b0, a0 });
     await p.click('.toast-undo'); ok(await p.evaluate(() => debts.find(d => d.id === 1).balance) === b0.bal, 'Undo puts it back');
-    await p.evaluate(() => svLog(_svRows.findIndex(r => r.kind === 'bill' && r.state === 'open')));
+    await p.waitForTimeout(700); await p.evaluate(() => svLog(_svRows.findIndex(r => r.kind === 'bill' && r.state === 'open')));
     ok(await p.evaluate(() => billMarkedFor(bills[0], '2026-12') && payments.length === 0), 'a bill is marked, not logged as a payment');
     await p.click('.toast-undo'); ok(await p.evaluate(() => !billMarkedFor(bills[0], '2026-12')), 'and can be undone');
     await p.click('#sv-month [data-step="1"]'); ok(/January 2027/.test(await p.innerText('#sv-month')) && !(await p.$('#sv-month [data-log]')), 'next month has no Log buttons');
@@ -162,7 +162,17 @@ const seed = d => ({ debtfree_debts: JSON.stringify(d.debts), debtfree_payments:
     await hide(p); await p.evaluate(() => svDebt(6)); ok(/0% until Jun 2027, then 27.99%/.test(await p.innerText('#sv-sheet')) && /28th, on autopay/.test(await p.innerText('#sv-sheet')), 'debt sheet shows the 0% end date and autopay');
     await p.keyboard.press('Escape'); ok(!(await vis(p, '#sv-sheet')), 'Escape closes it');
     await p.evaluate(() => svDebtDo('edit', 1)); ok(await vis(p, '#edit-modal'), 'Edit opens the usual form'); await hide(p);
-    await p.click('#sv-home .sv-foot >> text=Switch to Detailed'); ok(await vis(p, '#hero-card') && await p.evaluate(() => { const c = document.getElementById('payoffChart'); return c.offsetHeight > 50; }), 'Switch to Detailed shows everything, chart included');
+    ok(!(await vis(p, '#dv-foot')), 'Simple shows one switch link, its own');
+    await p.evaluate(() => { _collapseState.debts = 0; _collapseState.backup = 0; }); await p.click('#sv-home .sv-foot >> text=Switch to Detailed'); await p.waitForTimeout(200);
+    const open2 = () => p.evaluate(() => [...document.querySelectorAll('[data-collapse]')].filter(c => !c.classList.contains('card-collapsed')).map(c => c.dataset.collapse).join());
+    ok(await vis(p, '#hero-card') && await open2() === 'backup', 'Detailed from Simple starts with every section closed (Backup in Settings keeps its state)', [await open2()]);
+    await p.click('#chart-card .card-title'); await p.waitForTimeout(300); ok(await p.evaluate(() => document.getElementById('payoffChart').offsetHeight > 50 && document.getElementById('payoffChart').offsetWidth > 200), 'the chart draws when its section is opened');
+    await p.reload(); await p.waitForTimeout(900); await hide(p); ok(await open2() === 'chart,backup', 'an opened section stays open after a reload', [await open2()]);
+    for (let i = 0; i < 2; i++) {
+      ok(await vis(p, '#dv-foot'), 'Detailed has the link at the bottom of Home'); await p.click('#dv-foot button'); await p.waitForTimeout(200);
+      ok(await vis(p, '#sv-home .sv-foot') && !(await vis(p, '#dv-foot')) && await p.evaluate(() => svOn()), 'it goes to Simple, which has its own'); await p.click('#sv-home .sv-foot >> text=Switch to Detailed'); await p.waitForTimeout(200);
+    }
+    ok(await open2() === 'backup', 'switching again closes the sections again');
     ok(!errs.length, 'no errors', errs); await ctx.close(); }
   { const all = JSON.parse(JSON.stringify(MIX)); all.debts.forEach(d => { d.balance = 0; }); all.lumpSums = [];
     const { ctx, p, errs } = await open(b, { data: all }); ok(/Debt-free/.test(await p.innerText('#sv-date')) && !(await vis(p, '#add-debt-card')) && !errs.length, 'everything paid off: says so', errs); await ctx.close(); }

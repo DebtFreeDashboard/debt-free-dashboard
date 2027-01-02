@@ -93,6 +93,14 @@ Date reads the same on Dashboard, Strategy and What-If.
 
 ---
 
+## `test-household.json` — the household for the walkthrough
+
+**Made-up data.** Six debts with due days (one on autopay, one paid twice a month, one 0% promo,
+one paid off), two bills, a paycheck every two weeks and a $2,500 bonus planned for March 12, 2027.
+Saved as of January 3, 2027: open it with `node tools/walk.js start --data test-fixtures/test-household.json --date 2027-01-05`.
+
+---
+
 ## Pre-ship smoke test (5 minutes)
 
 1. Export your real data.

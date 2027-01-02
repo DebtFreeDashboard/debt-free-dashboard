@@ -118,7 +118,7 @@ const vis = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); i
   ok(fs3.flag === 'done' && fs3.bar && fs3.s1 && fs3.btn === 'Save & see my plan', 'setup done: card back to normal Add a Debt');
   await p.waitForTimeout(500);
   const cel = await p.evaluate(() => { const o = document.getElementById('celebrate-overlay'); return { shown: !o.classList.contains('hidden'), h: document.getElementById('celebrate-headline').textContent }; });
-  ok(cel.shown && /First debt|Plan avoids/.test(cel.h), 'one held win card shows after See my plan, none during setup: ' + cel.h);
+  ok(cel.shown && /First debt|[Aa]voids/.test(cel.h), 'one held win card shows after See my plan, none during setup: ' + cel.h);
   ok(await p.evaluate(() => _inFirstSetup()) === false, 'setup never runs twice');
   // v1.72.1 — the guide must not ask for the monthly plan right after setup did it.
   const gd = await p.evaluate(() => ({ plan: !!guideState().plan, title: (document.getElementById('guide-title') || {}).textContent || '' }));

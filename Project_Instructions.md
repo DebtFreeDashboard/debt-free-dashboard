@@ -143,7 +143,7 @@ handles technical execution end to end.
 | `app/version.json` | Drives the in-app update check |
 | `sw.js` | Service worker (repo root) |
 | `index.html` | Marketing homepage (repo root) |
-| `test-fixtures/` | `test-primary.json`, `test-minimal.json`, `test-veteran.json`, `README.md`. **Invented data only** |
+| `test-fixtures/` | `test-primary.json`, `test-minimal.json`, `test-veteran.json`, `test-household.json`, `README.md`. **Invented data only** |
 | `tools/verify.js`, `.claude/skills/verify/` | `/verify`: every website and Google Play check, one summary |
 | `tools/gumroad/` | Gumroad cover + thumbnail (PNGs, HTML sources, `render.mjs`). Manual step of any price change; `set-price.py` does not touch them |
 | `app/dev.html` | **Generated** dev build — never edit by hand (see below) |
@@ -430,6 +430,11 @@ checks, and prints `VERIFY web:` and `VERIFY play:`. Any FAIL blocks the push. O
 Kevin's laptop it reads GitHub's results instead, for the exact same files. Details:
 `.claude/skills/verify/SKILL.md`. K-Mac has the matching one for the iPhone app.
 
+**Then the walkthrough** (`.claude/skills/verify/WALKTHROUGH.md`, `tools/walk.js`; Kevin,
+2027-01-02): when a release changes anything people see, Claude uses the app like a
+person, in Simple and Detailed, before the push. Nine scenarios built from the 222
+fixes published since April. Not scheduled weekly: it belongs to a release.
+
 **This repo is public, so test data is invented.** Never commit anyone's real backup,
 statement or figures, and never put real balances, rates, limits or account names in a
 test, a code comment or this file, not even scaled or renamed. Kevin's own exports may
@@ -531,6 +536,50 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 `app/dashboard.html` (mirrored in `app/version.json`). This log adds what those
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
+
+- **2027-01-02 (later)** — v1.90.2 "Easier to switch", and the walkthrough. Kevin:
+  the Simple/Detailed link vanished after switching, and Detailed opened as a wall of
+  open sections. Now `#dv-foot` at the bottom of Detailed Home; `collapseForDetailed()`
+  closes every section on each Simple -> Detailed switch (not Backup, which both views
+  share; people already in Detailed are untouched). No toast for the Home link: it sat
+  on the link. "Collapse all" ignores Backup. Headings take taps on their whole strip
+  (`.card-title::after`). Found by the first walkthrough and fixed: `recapData()`
+  counted transfers as paid off (also on the share card); `_logTapTooSoon()` stops a
+  double tap logging the next debt; `_errorBeside()` puts a form message above its row;
+  `dueCheckRows()` offers half on split days; `_removeDebtNow()` moves `planBaseline`
+  with the date and resets causes, so deleting isn't "sooner"; a ladder of milestones
+  shows its top step; "Owed on Dec 31" in January. Tests: `tools/test-walk-finds.js`.
+  **Kevin decided, built here:** (1) Estimated interest is free, as v1.30.1 said:
+  `processInterestAccrual()` no longer checks Premium. Skips months up to the one a
+  debt was typed in and up to its last correction. Free balances missing months up to
+  `2027-01` get `#interest-note` (Keep it / Take it out, which subtracts exactly what
+  was added), also after restoring an older backup. Off the Premium lists in the app
+  and homepage. (2) Simple: a debt's sheet lists its payments with Remove
+  (`_svPaysHtml`), and "N paid off" opens those debts (`svPaidOff`). (3) `askPayoff()`
+  asks before a payment clears a debt when it is more than what's left, or at least
+  twice what the plan has for it this month; not a fixed dollar amount.
+  **Found walking the rest:** restoring a backup while the example was showing (every
+  new phone) was never saved, because `save()` does nothing in the example and only
+  Paste my setup left it first. Live since the example arrived (Aug 2026), in every
+  iPhone build up to 32. `applyBackupPayload()` now calls `exitDemo()`; until the App
+  Store app has this, people must tap Start with my numbers before Import Backup (the
+  iPhone card and user guide say so). A blocked Chart.js threw inside `render()` and
+  stopped the rest of the page; both charts now check `typeof Chart`. The transfer
+  form starts with the closing payment (`_closingAmount`), not everything ever paid,
+  and says the other card's balance isn't changed.
+  **Also tested before release (Kevin: updates, sync, in-app browsers and offline,
+  screen reader / landscape / many debts / all paid off):** 14 old releases since
+  v1.40 updated with data, free and Premium, nothing lost
+  (`node tools/check-updates.js`, needs git history, not in the suite); two devices on
+  one pretend Drive file (`tools/test-two-devices.js`). Fixed: interest taken out on
+  one device came back from the other (accruals now carry `taken`, and a taken row
+  always wins the merge); Detailed said "add debts" and Simple's Plan "Add a debt"
+  with everything paid off (`allPaidOff()`); the in-app browser warning's headline sat
+  under the header; Tab left an open pop-up for the page behind it; three contrast and
+  two label flaws (`--t-auto` light is now #9c4a0c).
+  **Open, smaller:** recording a transfer is only in Wins > Paid Off Debts > Details;
+  the List in Detailed offers a twice-a-month loan's full minimum on its first date;
+  locked cards are hard to read at 344px with Largest text.
 
 - **2027-01-02** — One `/verify`, and real figures out of the public repo (no app
   release; handoff from K-Mac). (1) Kevin's real backup in `test-fixtures/` is

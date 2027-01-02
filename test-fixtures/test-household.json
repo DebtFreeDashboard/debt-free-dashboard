@@ -1,0 +1,375 @@
+{
+ "version": 2,
+ "exportDate": "2027-01-03T15:00:00.000Z",
+ "debts": [
+  {
+   "id": 1,
+   "name": "Everyday Visa",
+   "type": "cc",
+   "balance": 6473.06,
+   "originalBalance": 7400,
+   "apr": 24.49,
+   "realApr": 24.49,
+   "regularApr": 24.49,
+   "minPayment": 210,
+   "loanType": "revolving",
+   "includeInStrategy": true,
+   "dueDay": 12,
+   "creditLimit": 9000
+  },
+  {
+   "id": 2,
+   "name": "Airline Mastercard Signature Rewards",
+   "type": "cc",
+   "balance": 3784.41,
+   "originalBalance": 3900,
+   "apr": 21.99,
+   "realApr": 21.99,
+   "regularApr": 21.99,
+   "minPayment": 110,
+   "loanType": "revolving",
+   "includeInStrategy": true,
+   "dueDay": 20,
+   "creditLimit": 12000
+  },
+  {
+   "id": 3,
+   "name": "Furniture Store 0%",
+   "type": "cc",
+   "balance": 2130,
+   "originalBalance": 2400,
+   "apr": 0,
+   "realApr": 29.99,
+   "regularApr": 29.99,
+   "minPayment": 90,
+   "loanType": "revolving",
+   "includeInStrategy": true,
+   "dueDay": 8,
+   "hasPromo": true,
+   "promoApr": 0,
+   "promoEnd": "2027-09-30",
+   "postPromoApr": 29.99
+  },
+  {
+   "id": 4,
+   "name": "Car loan",
+   "type": "auto",
+   "balance": 13870.3,
+   "originalBalance": 14800,
+   "apr": 6.9,
+   "realApr": 6.9,
+   "regularApr": 6.9,
+   "minPayment": 395,
+   "loanType": "amortizing",
+   "includeInStrategy": true,
+   "dueDay": 15,
+   "autopay": true,
+   "autopaySince": "2026-10-01"
+  },
+  {
+   "id": 5,
+   "name": "Student loan",
+   "type": "student",
+   "balance": 9372.0,
+   "originalBalance": 9600,
+   "apr": 5.5,
+   "realApr": 5.5,
+   "regularApr": 5.5,
+   "minPayment": 120,
+   "loanType": "amortizing",
+   "includeInStrategy": true,
+   "dueDay": 28,
+   "dueDay2": 14
+  },
+  {
+   "id": 6,
+   "name": "Old gas card",
+   "type": "cc",
+   "balance": 0,
+   "originalBalance": 640,
+   "apr": 26.99,
+   "realApr": 26.99,
+   "regularApr": 26.99,
+   "minPayment": 40,
+   "loanType": "revolving",
+   "includeInStrategy": true,
+   "dueDay": null
+  }
+ ],
+ "payments": [
+  {
+   "id": 7001,
+   "debtId": 1,
+   "debtName": "Everyday Visa",
+   "amount": 460,
+   "date": "2026-10-12",
+   "eliminated": false
+  },
+  {
+   "id": 7002,
+   "debtId": 2,
+   "debtName": "Airline Mastercard Signature Rewards",
+   "amount": 110,
+   "date": "2026-10-20",
+   "eliminated": false
+  },
+  {
+   "id": 7003,
+   "debtId": 3,
+   "debtName": "Furniture Store 0%",
+   "amount": 90,
+   "date": "2026-10-08",
+   "eliminated": false
+  },
+  {
+   "id": 7004,
+   "debtId": 4,
+   "debtName": "Car loan",
+   "amount": 395,
+   "date": "2026-10-15",
+   "eliminated": false
+  },
+  {
+   "id": 7005,
+   "debtId": 5,
+   "debtName": "Student loan",
+   "amount": 120,
+   "date": "2026-10-28",
+   "eliminated": false
+  },
+  {
+   "id": 7006,
+   "debtId": 1,
+   "debtName": "Everyday Visa",
+   "amount": 460,
+   "date": "2026-11-12",
+   "eliminated": false
+  },
+  {
+   "id": 7007,
+   "debtId": 2,
+   "debtName": "Airline Mastercard Signature Rewards",
+   "amount": 110,
+   "date": "2026-11-20",
+   "eliminated": false
+  },
+  {
+   "id": 7008,
+   "debtId": 3,
+   "debtName": "Furniture Store 0%",
+   "amount": 90,
+   "date": "2026-11-08",
+   "eliminated": false
+  },
+  {
+   "id": 7009,
+   "debtId": 4,
+   "debtName": "Car loan",
+   "amount": 395,
+   "date": "2026-11-15",
+   "eliminated": false
+  },
+  {
+   "id": 7010,
+   "debtId": 5,
+   "debtName": "Student loan",
+   "amount": 120,
+   "date": "2026-11-28",
+   "eliminated": false
+  },
+  {
+   "id": 7011,
+   "debtId": 1,
+   "debtName": "Everyday Visa",
+   "amount": 460,
+   "date": "2026-12-12",
+   "eliminated": false
+  },
+  {
+   "id": 7012,
+   "debtId": 2,
+   "debtName": "Airline Mastercard Signature Rewards",
+   "amount": 110,
+   "date": "2026-12-20",
+   "eliminated": false
+  },
+  {
+   "id": 7013,
+   "debtId": 3,
+   "debtName": "Furniture Store 0%",
+   "amount": 90,
+   "date": "2026-12-08",
+   "eliminated": false
+  },
+  {
+   "id": 7014,
+   "debtId": 4,
+   "debtName": "Car loan",
+   "amount": 395,
+   "date": "2026-12-15",
+   "eliminated": false
+  },
+  {
+   "id": 7015,
+   "debtId": 5,
+   "debtName": "Student loan",
+   "amount": 120,
+   "date": "2026-12-28",
+   "eliminated": false
+  },
+  {
+   "id": 7016,
+   "debtId": 6,
+   "debtName": "Old gas card",
+   "amount": 640,
+   "date": "2026-11-05",
+   "eliminated": true
+  }
+ ],
+ "accruals": [
+  {
+   "id": 101,
+   "debtId": 1,
+   "debtName": "Everyday Visa",
+   "month": "2026-11",
+   "amount": 151.02,
+   "apr": 24.49,
+   "date": "2026-11-01"
+  },
+  {
+   "id": 102,
+   "debtId": 2,
+   "debtName": "Airline Mastercard Signature Rewards",
+   "month": "2026-11",
+   "amount": 71.47,
+   "apr": 21.99,
+   "date": "2026-11-01"
+  },
+  {
+   "id": 103,
+   "debtId": 4,
+   "debtName": "Car loan",
+   "month": "2026-11",
+   "amount": 85.1,
+   "apr": 6.9,
+   "date": "2026-11-01"
+  },
+  {
+   "id": 104,
+   "debtId": 5,
+   "debtName": "Student loan",
+   "month": "2026-11",
+   "amount": 44.0,
+   "apr": 5.5,
+   "date": "2026-11-01"
+  },
+  {
+   "id": 105,
+   "debtId": 1,
+   "debtName": "Everyday Visa",
+   "month": "2026-12",
+   "amount": 151.02,
+   "apr": 24.49,
+   "date": "2026-12-01"
+  },
+  {
+   "id": 106,
+   "debtId": 2,
+   "debtName": "Airline Mastercard Signature Rewards",
+   "month": "2026-12",
+   "amount": 71.47,
+   "apr": 21.99,
+   "date": "2026-12-01"
+  },
+  {
+   "id": 107,
+   "debtId": 4,
+   "debtName": "Car loan",
+   "month": "2026-12",
+   "amount": 85.1,
+   "apr": 6.9,
+   "date": "2026-12-01"
+  },
+  {
+   "id": 108,
+   "debtId": 5,
+   "debtName": "Student loan",
+   "month": "2026-12",
+   "amount": 44.0,
+   "apr": 5.5,
+   "date": "2026-12-01"
+  },
+  {
+   "id": 109,
+   "debtId": 1,
+   "debtName": "Everyday Visa",
+   "month": "2027-01",
+   "amount": 151.02,
+   "apr": 24.49,
+   "date": "2027-01-01"
+  },
+  {
+   "id": 110,
+   "debtId": 2,
+   "debtName": "Airline Mastercard Signature Rewards",
+   "month": "2027-01",
+   "amount": 71.47,
+   "apr": 21.99,
+   "date": "2027-01-01"
+  },
+  {
+   "id": 111,
+   "debtId": 4,
+   "debtName": "Car loan",
+   "month": "2027-01",
+   "amount": 85.1,
+   "apr": 6.9,
+   "date": "2027-01-01"
+  },
+  {
+   "id": 112,
+   "debtId": 5,
+   "debtName": "Student loan",
+   "month": "2027-01",
+   "amount": 44.0,
+   "apr": 5.5,
+   "date": "2027-01-01"
+  }
+ ],
+ "adjustments": [],
+ "strategy": "avalanche",
+ "extraMonthly": 250,
+ "lumpSums": [
+  {
+   "id": 801,
+   "debtId": 1,
+   "debtName": "Everyday Visa",
+   "amount": 2500,
+   "date": "2027-03-12",
+   "mode": "auto",
+   "groupId": 80
+  }
+ ],
+ "rolledMinimums": [],
+ "bills": [
+  {
+   "id": 901,
+   "name": "Rent",
+   "amount": 1650,
+   "dueDay": 1
+  },
+  {
+   "id": 902,
+   "name": "Phone",
+   "amount": 85,
+   "dueDay": 18
+  }
+ ],
+ "paySchedule": {
+  "freq": "biweekly",
+  "anchor": "2027-01-08"
+ },
+ "nextId": 950,
+ "interestAccrualEnabled": true,
+ "theme": "light"
+}

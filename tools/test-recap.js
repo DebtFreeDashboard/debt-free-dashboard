@@ -85,6 +85,21 @@ const base = { debtfree_last_seen_version: '9.9.9', debtfree_demo_dismissed: '1'
   ok(r.open && /2026/.test(r.title) && /in review/.test(r.title) && /\$900/.test(r.body), 'Jan 5: opens 2026 in review, $900 paid (' + r.title + ')');
   await ctx.close();
 
+  console.log('Balance transfers');
+  r = null; ({ ctx, p, errs } = await open(browser, base));
+  r = await p.evaluate(() => {
+    const d = (id, o) => Object.assign({ id, name: 'D' + id, type: 'cc', balance: 0, originalBalance: 1000, apr: 20, realApr: 20, minPayment: 50, includeInStrategy: true, loanType: 'revolving' }, o);
+    const pay = (id, amount, date, e) => ({ id: 900 + id + amount, debtId: id, debtName: 'D' + id, amount, date, eliminated: !!e });
+    debts = [d(1, { closedAs: 'transferred', transferAmount: 700 }), d(2), d(3, { closedAs: 'transferred', transferAmount: 1000 }), d(4, { balance: 1750 })]; accruals = []; adjustments = [];
+    payments = [pay(1, 300, '2026-10-02'), pay(1, 700, '2026-10-05', 1), pay(2, 1000, '2026-10-06', 1), pay(3, 1000, '2026-10-07', 1)];
+    const a = recapData('2026-10-01', '2026-10-31'); debts[0].transferAmount = 600; const b = recapData('2026-10-01', '2026-10-31');
+    openYearReview(2026); return { a, b, card: _recapCard.big };
+  });
+  ok(r.a.paid === 1300 && r.a.count === 2 && r.a.cleared.join() === 'D2', 'moved balances are not money paid or debts beaten ' + JSON.stringify([r.a.paid, r.a.count, r.a.cleared]));
+  ok(r.b.paid === 1400 && r.b.count === 3, 'when only part was moved, the rest still counts ' + r.b.paid);
+  ok(/^1 debt paid off/.test(r.card), 'the share card says ' + r.card);
+  await ctx.close();
+
   console.log('Example screen');
   ({ ctx, p, errs } = await open(browser, { debtfree_last_seen_version: '9.9.9' }));
   ok(await p.evaluate(() => _demoMode && document.getElementById('recap-sheet').classList.contains('hidden') && !localStorage.getItem('debtfree_month_snap')), 'example screen: no recap, no snapshot');

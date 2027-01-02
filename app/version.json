@@ -1,9 +1,23 @@
 {
-  "version": "1.90.1",
-  "releaseDate": "2027-01-01",
-  "releaseName": "Ends on the 1st",
+  "version": "1.90.2",
+  "releaseDate": "2027-01-02",
+  "releaseName": "Easier to switch",
   "notes": [
-    "A 0% offer that ends on the 1st of a month now counts as over when that month starts, everywhere in the app. Before, your payoff plan counted one more month at 0% than the interest tracking did, so the two could disagree.",
-    "Those offers now show the full date, like \"Nov 1, 2027\", and some labels that showed the month before are corrected."
+    "Restoring a backup on a new phone now saves it. If the example was still showing, your debts appeared but were gone the next time you opened the app. If that happened to you, import the same file again.",
+    "In Simple, the paid off line under your debts now opens those debts, so a payoff logged by mistake can be undone. And the balance transfer form starts with the amount you moved, not everything you ever paid.",
+    "Estimated interest now works for everyone, as we said it would in August. It was only being added with Premium. If you're missing interest, it's added once, with a note on Home and a way to take it out.",
+    "In Simple, a debt's details now show its latest payments, and you can remove one logged by mistake.",
+    "Before a payment clears a debt when your plan didn't expect it, the app now asks. Typing 5000 instead of 500 used to mark the debt paid off.",
+    "The link to switch between Simple and Detailed is now always at the bottom of Home, in both views. In Detailed it was only in Settings.",
+    "When you switch from Simple to Detailed, every section now starts closed, so you can open just the ones you want. They stay the way you leave them until you switch again.",
+    "Your monthly recap and year in review no longer count a balance moved to another card as a debt paid off, or as money paid. The Wins page already worked this way.",
+    "Tapping Log twice quickly no longer logs a second payment to the next debt on the list.",
+    "When something is missing in Add a Debt or Edit, the message now shows right above that box. It could be out of sight, so Save seemed to do nothing.",
+    "For a debt you pay twice a month, \"Did these go out?\" now suggests half the payment, not all of it.",
+    "Deleting a debt no longer celebrates an earlier debt-free date, and a celebration now shows the highest step your plan reached.",
+    "In January, your year in review now labels the balance \"Owed on Dec 31\" instead of \"Owed now\".",
+    "If your connection or a blocker stops the charts from loading, the rest of the app now works as usual.",
+    "When every debt is paid off, your Freedom Date now says Debt-free in the Detailed view too, instead of asking you to add debts.",
+    "Inside Instagram or TikTok, the advice to open DebtFree in your browser is no longer half hidden."
   ]
 }

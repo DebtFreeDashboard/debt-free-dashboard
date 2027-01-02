@@ -1,11 +1,16 @@
 ---
 name: verify
-description: Runs every DebtFree check for the website and the Google Play app and gives one pass/fail summary, with the last iPhone result beside it. Use before any push to main, when Kevin asks "is it ready?", "run the checks" or "verify", and after changing test data.
+description: Checks a DebtFree release two ways - every automated test for the website and Google Play with one pass/fail summary, and a walkthrough where Claude uses the app like a person to find confusing, hidden or broken things. Use before any push to main, when Kevin asks "is it ready?", "run the checks", "walk through it" or "verify", and after changing test data.
 ---
 
 # /verify (DebtFree Dashboard, website and Google Play)
 
-One command, one summary. It never pushes, uploads or touches a signing key.
+Two parts. Neither pushes, uploads or touches a signing key.
+
+1. **The checks** (this page): does everything still do what we said it does?
+2. **The walkthrough** ([WALKTHROUGH.md](WALKTHROUGH.md)): would a person understand it? Claude uses the app and looks at every screen. Required when a release changes anything people see; skip it for docs, tests and invisible fixes, and say so.
+
+## The checks
 
 ```
 node tools/verify.js
