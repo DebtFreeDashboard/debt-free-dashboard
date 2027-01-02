@@ -35,7 +35,7 @@ const evs = p => p.evaluate(() => (window.dataLayer || []).map(a => [].slice.cal
 const shown = p => p.evaluate(() => { const c = document.getElementById('ios-app-ask'); return !!c && !c.hidden && c.offsetParent !== null; });
 
 async function setUp(p) {
-  await p.evaluate(() => startMyNumbers()); await p.waitForTimeout(300);
+  await p.evaluate(() => startMyNumbers()); await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'debt-balance');   // the form moves the cursor there after 350 ms; typing sooner can land in the wrong box
   await p.fill('#debt-name', 'Visa'); await p.fill('#debt-balance', '4200'); await p.fill('#debt-apr', '24.9'); await p.fill('#debt-min', '120');
   await p.click('#add-save-btn'); await p.waitForTimeout(400);
 }

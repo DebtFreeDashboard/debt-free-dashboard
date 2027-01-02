@@ -29,7 +29,7 @@ async function open(browser, standalone, clip) {
   console.log('Safari: debts, plan, then the Home Screen steps');
   let { ctx, p, errs } = await open(browser, false);
   ok(await p.evaluate(() => getComputedStyle(document.getElementById('demo-paste-btn')).display === 'none'), 'Safari: no paste button');
-  await p.evaluate(() => startMyNumbers()); await p.waitForTimeout(300);
+  await p.evaluate(() => startMyNumbers()); await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'debt-balance');   // the form moves the cursor there after 350 ms; typing sooner can land in the wrong box
   await p.fill('#debt-name', 'Visa'); await p.fill('#debt-balance', '4200'); await p.fill('#debt-apr', '24.9'); await p.fill('#debt-min', '120');
   await p.click('#add-another-btn'); await p.waitForTimeout(300);
   await p.fill('#debt-name', 'Car'); await p.fill('#debt-balance', '9000'); await p.fill('#debt-apr', '7'); await p.fill('#debt-min', '310');
