@@ -78,7 +78,7 @@ function loadEngine() {
       const st = await pg.evaluate(() => ({
         res: document.getElementById('calc-results').innerText,
         overflow: Math.max(document.documentElement.scrollWidth - window.innerWidth,
-          ...[...document.querySelectorAll('#calc input, #calc select, #calc button, #calc-results *')].map(el => { const r = el.getBoundingClientRect(), c = document.getElementById('calc').getBoundingClientRect(); return r.width ? r.right - c.right : 0; })),
+          ...[...document.querySelectorAll('#calc input, #calc select, #calc button, #calc-results *')].filter(el => !el.parentElement.closest('.sheet-wrap')) /* the sheet scrolls inside its own box */.map(el => { const r = el.getBoundingClientRect(), c = document.getElementById('calc').getBoundingClientRect(); return r.width ? r.right - c.right : 0; })),
         h1: document.querySelector('h1').innerText,
         faqs: document.querySelectorAll('.faq details').length,
         ld: [...document.querySelectorAll('script[type="application/ld+json"]')].every(s => { try { JSON.parse(s.textContent); return true; } catch (e) { return false; } })

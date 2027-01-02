@@ -45,7 +45,7 @@ const BILL = PAGE(`<div style="font-size:34px;font-weight:bold">Example Cable</d
     p.on('request', r => { const u = r.url(); if (/scan|tesseract|traineddata/.test(u) && !u.startsWith('http://localhost:8911')) off.push(u); });
     await p.goto('http://localhost:8911/app/dashboard.html', { waitUntil: 'load' });
     await p.waitForTimeout(700);
-    await p.evaluate(() => goAddDebt()); await p.waitForTimeout(400);
+    await p.evaluate(() => goAddDebt()); await p.waitForTimeout(600);
     return { ctx, p, errs, off };
   }
   const val = (p, id) => p.evaluate(i => document.getElementById(i).value, id);
@@ -104,7 +104,7 @@ const BILL = PAGE(`<div style="font-size:34px;font-weight:bold">Example Cable</d
   console.log('D. First setup shows it too');
   ({ ctx, p, errs } = await fresh({}));
   await p.evaluate(() => { if (typeof dismissDemo === 'function') dismissDemo('start_my_numbers'); }); await p.waitForTimeout(500);
-  await p.evaluate(() => goAddDebt()); await p.waitForTimeout(300);
+  await p.evaluate(() => goAddDebt()); await p.waitForTimeout(600);
   ok(await p.evaluate(() => { const e = document.getElementById('scan-cta'); return !!e && e.getClientRects().length > 0 && !document.getElementById('setup-s1').hidden; }), 'Fill from statement visible in setup step 1');
   await ctx.close();
 

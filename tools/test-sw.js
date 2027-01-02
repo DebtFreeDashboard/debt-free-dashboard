@@ -7,6 +7,7 @@
  */
 const { chromium } = require('playwright');
 const B = 'http://127.0.0.1:8912';
+const LIVE = require('fs').readFileSync(require('path').join(__dirname, '../app/dashboard.html'), 'utf8').match(/APP_VERSION = '([^']+)'/)[1];
 
 const results = [];
 function check(label, ok, detail) {
@@ -80,7 +81,7 @@ function check(label, ok, detail) {
         after.entries.join(' '));
 
   console.log('\n--- dev build still behaves ---');
-  check('dev booted at the new version', after.version === '1.41.1', 'v' + after.version);
+  check('dev booted at the new version', after.version === LIVE, 'v' + after.version);
   check('dev still marked [DEV] with its badge', after.title.startsWith('[DEV]') && after.badge);
   const reg = await dev.evaluate(() => navigator.serviceWorker.register('/sw.js').then(() => 'REGISTERED (bad)', e => 'refused: ' + e.message));
   check('dev still cannot install a worker of its own', reg.startsWith('refused'), reg);
@@ -105,7 +106,7 @@ function check(label, ok, detail) {
   const prodOff = await prod2.reload({ waitUntil: 'load' }).then(() => 'loaded', () => 'failed');
   await prod2.waitForTimeout(1200);
   const prodOffV = await prod2.evaluate(() => typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'no boot').catch(() => 'no boot');
-  check('prod still works offline', prodOff === 'loaded' && prodOffV === '1.41.1', `${prodOff}, v${prodOffV}`);
+  check('prod still works offline', prodOff === 'loaded' && prodOffV === LIVE, `${prodOff}, v${prodOffV}`);
   await ctx.setOffline(false);
 
   console.log(`\n${results.every(Boolean) ? 'ALL PASS' : 'FAILURES PRESENT'}  (${results.filter(Boolean).length}/${results.length})`);

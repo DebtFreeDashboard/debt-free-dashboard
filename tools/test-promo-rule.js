@@ -15,9 +15,10 @@ const BASE = process.env.BASE || 'http://localhost:8911';
 const results = [];
 const check = (l, ok, d) => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${l}`); if (d !== undefined && !ok) console.log('      ' + (typeof d === 'string' ? d : JSON.stringify(d))); };
 
-// Dates relative to today, so the test never ages out.
+// A fixed day: the lump dates sit at +15 and +100 days against month-end promos,
+// so the real calendar used to decide the result. DF_NOW=YYYY-MM-DD tries another.
 const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const now = new Date();
+const now = new Date((process.env.DF_NOW || '2026-12-01') + 'T12:00:00');
 const plusDays = (n) => { const d = new Date(now); d.setDate(d.getDate() + n); return iso(d); };
 const endOfMonthAhead = (m) => iso(new Date(now.getFullYear(), now.getMonth() + m + 1, 0));
 
@@ -50,7 +51,7 @@ function plan({ promoBal = 8500, deferred = false, bonus1 = 15000, split1 = [962
       const n = new Date(); localStorage.setItem('debtfree_recap_seen', n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0'));
       if (g === 'off') localStorage.setItem('debtfree_promo_guard', 'off');
     }, [guard]);
-    const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
+    const page = await ctx.newPage(); await page.clock.setFixedTime(now); const errs = []; page.on('pageerror', e => errs.push(e.message));
     await page.goto(BASE + '/app/dashboard.html'); await page.waitForTimeout(700);
     await page.evaluate((d) => { applyBackupPayload(d); render(); document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden')); }, data);
     return { ctx, page, errs };

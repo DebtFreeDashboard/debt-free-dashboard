@@ -51,7 +51,7 @@ const seed = d => ({ debtfree_debts: JSON.stringify(d.debts), debtfree_payments:
     ok(await vis(p, '#sv-home') && !(await vis(p, '#add-debt-card')) && !(await vis(p, '#hero-card')), 'after setup: Simple Home, form gone');
     await p.reload(); await p.waitForTimeout(900);
     ok(await p.evaluate(() => svOn() && debts.length === 1) && !(await vis(p, '#sv-note')), 'still Simple after a reload, and no note about it');
-    await p.waitForTimeout(1500); await hide(p); await p.evaluate(() => goAddDebt()); await p.waitForTimeout(300);
+    await p.waitForTimeout(1500); await hide(p); await p.evaluate(() => goAddDebt()); await p.waitForTimeout(600);
     ok(await vis(p, '#debt-balance') && await vis(p, '#sv-add-back'), 'adding another debt has a way back');
     await p.click('#sv-add-back button'); ok(await vis(p, '#sv-home') && !(await vis(p, '#add-debt-card')), 'Back to Home works');
     ok(!errs.length, 'no errors', errs); await ctx.close(); }
@@ -75,7 +75,7 @@ const seed = d => ({ debtfree_debts: JSON.stringify(d.debts), debtfree_payments:
     ok(r.v === 'simple' && r.same && r.m1 === 'simple' && r.m2 === 'detailed', 'view is in the backup, is not a change to back up, and each device keeps its own', r); await ctx.close(); }
 
   console.log('Same numbers as Detailed');
-  const sets = { mix: MIX, primary: fx('test-primary.json'), minimal: fx('test-minimal.json'), real: fx('kevin-real-2026-09.json') };
+  const sets = { mix: MIX, primary: fx('test-primary.json'), minimal: fx('test-minimal.json'), veteran: fx('test-veteran.json') };
   for (const [k, data] of Object.entries(sets)) for (const prem of [false, true]) for (const now of ['2026-12-10T10:00:00-05:00', '2026-12-31T15:00:00-05:00', '2027-02-01T09:00:00-05:00']) {
     const { ctx, p, errs } = await open(b, { data, prem, now }); await p.waitForTimeout(400);
     const bad = await p.evaluate(async () => {

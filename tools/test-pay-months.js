@@ -144,7 +144,7 @@ const D = (y, m, d) => new Date(y, m - 1, d, 10);
     ok(!bad.length, n + ' month views, ' + (tier === '1' ? 'Premium' : 'free') + ', ' + name, bad.slice(0, 4));
   }
   // Whole backups, with a due day given to any debt that has none.
-  for (const f of ['test-primary.json', 'kevin-real-2026-09.json']) {
+  for (const f of ['test-primary.json', 'test-veteran.json']) {
     const data = JSON.parse(fs.readFileSync(path.join(process.env.DF_FIX || path.join(__dirname, '../test-fixtures'), f), 'utf8')), bad = []; let n = 0;
     for (const strat of ['avalanche', 'snowball', 'optimized']) for (const d of [D(2026, 12, 26), D(2027, 1, 29), D(2027, 2, 28), D(2027, 3, 1)]) {
       await p.clock.setFixedTime(d);

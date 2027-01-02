@@ -28,7 +28,7 @@ const vis = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); i
 
   console.log('A. Core form and Save & add another');
   let { ctx, p, errs } = await fresh(browser, { debtfree_demo_dismissed: '1', debtfree_debts: '[]' });
-  await p.evaluate(() => goAddDebt()); await p.waitForTimeout(500);
+  await p.evaluate(() => goAddDebt()); await p.waitForTimeout(600);
   ok(await vis(p, '#debt-balance') && await vis(p, '#debt-apr') && await vis(p, '#debt-min') && await vis(p, '#debt-name'), 'name, balance, APR and minimum are visible');
   ok(!(await vis(p, '#debt-type')) && !(await vis(p, '#debt-issuer')) && !(await vis(p, '#debt-due-day')) && !(await vis(p, '#debt-has-promo')), 'type, lender, due day and promo are behind More details');
   ok(await vis(p, '#add-another-btn') && await vis(p, '#add-save-btn'), 'both buttons visible');
@@ -126,7 +126,7 @@ const vis = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); i
   await p.evaluate(() => document.getElementById('celebrate-overlay').classList.add('hidden'));
 
   console.log('B. Single debt with More details and preview');
-  await p.evaluate(() => goAddDebt()); await p.waitForTimeout(400);
+  await p.evaluate(() => goAddDebt()); await p.waitForTimeout(600);
   await p.fill('#debt-name', 'Balance Transfer'); await p.fill('#debt-balance', '3000'); await p.fill('#debt-apr', '24.99'); await p.fill('#debt-min', '60');
   await p.click('#add-more > summary'); await p.waitForTimeout(200);
   ok(await vis(p, '#debt-has-promo') && await vis(p, '#debt-due-day'), 'More details opens the extra fields');
@@ -165,7 +165,7 @@ const vis = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); i
   ({ ctx, p, errs } = await fresh(browser, {}));
   const demo = await p.evaluate(() => typeof _demoMode !== 'undefined' && _demoMode);
   if (demo) {
-    await p.evaluate(() => goAddDebt()); await p.waitForTimeout(400);
+    await p.evaluate(() => goAddDebt()); await p.waitForTimeout(600);
     await p.fill('#debt-balance', '1200'); await p.fill('#debt-apr', '19.99');
     await p.click('#add-another-btn'); await p.waitForTimeout(500);
     st = await p.evaluate(() => ({ demo: _demoMode, n: debts.length, name: debts[0] && debts[0].name }));
@@ -176,7 +176,7 @@ const vis = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); i
 
   console.log('E. Lender sets the type');
   ({ ctx, p, errs } = await fresh(browser, { debtfree_demo_dismissed: '1', debtfree_debts: '[]' }));
-  await p.evaluate(() => goAddDebt()); await p.waitForTimeout(300);
+  await p.evaluate(() => goAddDebt()); await p.waitForTimeout(600);
   const lenders = await p.evaluate(() => {
     const out = {};
     ['student', 'auto', 'home', 'loan'].forEach(g => { const i = ISSUERS.find(x => x.group === g); if (i) { document.getElementById('debt-issuer').value = i.id; onIssuerPicked(); out[g] = document.getElementById('debt-type').value; } });

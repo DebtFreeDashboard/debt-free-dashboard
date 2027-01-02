@@ -143,7 +143,8 @@ handles technical execution end to end.
 | `app/version.json` | Drives the in-app update check |
 | `sw.js` | Service worker (repo root) |
 | `index.html` | Marketing homepage (repo root) |
-| `test-fixtures/` | `test-primary.json`, `test-minimal.json`, `README.md` |
+| `test-fixtures/` | `test-primary.json`, `test-minimal.json`, `test-veteran.json`, `README.md`. **Invented data only** |
+| `tools/verify.js`, `.claude/skills/verify/` | `/verify`: every website and Google Play check, one summary |
 | `tools/gumroad/` | Gumroad cover + thumbnail (PNGs, HTML sources, `render.mjs`). Manual step of any price change; `set-price.py` does not touch them |
 | `app/dev.html` | **Generated** dev build — never edit by hand (see below) |
 | `tools/make-dev.js` | Generates `app/dev.html` from `app/dashboard.html` |
@@ -421,7 +422,20 @@ Rules that keep a long branch cheap:
 
 ## Testing expectations
 
-Nothing ships without tests run against real data.
+Nothing ships without tests run against realistic data.
+
+**`/verify` (`node tools/verify.js`) is the one command before a push** (2027-01-02).
+It runs the suite below plus the version, generated-file, private-data and Android
+checks, and prints `VERIFY web:` and `VERIFY play:`. Any FAIL blocks the push. On
+Kevin's laptop it reads GitHub's results instead, for the exact same files. Details:
+`.claude/skills/verify/SKILL.md`. K-Mac has the matching one for the iPhone app.
+
+**This repo is public, so test data is invented.** Never commit anyone's real backup,
+statement or figures, and never put real balances, rates, limits or account names in a
+test, a code comment or this file, not even scaled or renamed. Kevin's own exports may
+be used in a session to reproduce a bug; describe the finding here without the numbers.
+`tools/test-public-data.js` catches backups, keys and undeclared fixtures, but it can't
+tell a real amount from an invented one.
 
 **Run the suite with `bash tools/run-tests.sh`** (all tests, ~10-15 min) or
 `bash tools/run-tests.sh ask range` (names containing those words). It sets up
@@ -518,6 +532,17 @@ The app's own version history, written for users, is `RELEASE_NOTES` in
 notes don't cover: site pages, tracking, the Play listing and project setup.
 Dates are Kevin's (Eastern time). Newest first.
 
+- **2027-01-02** — One `/verify`, and real figures out of the public repo (no app
+  release; handoff from K-Mac). (1) Kevin's real backup in `test-fixtures/` is
+  replaced by `test-veteran.json`, same shape, every value invented. Real statement
+  figures in `tools/test-scan.js`, and his amounts in comments and in this log, are
+  gone too. All of it is still in git history; rewriting that is Kevin's decision.
+  (2) `tools/test-public-data.js` guards the push gate. (3) `tools/verify.js` and the
+  `verify` skill. (4) `known-failures.txt` is empty: all seven were outdated tests,
+  not app bugs (an old card title, an old version number, "Debt-free date" now
+  "Freedom Date", a second Play-only button, a table that scrolls inside its own box,
+  and two that depended on the calendar; those now use fixed dates).
+
 - **2027-01-01 (later)** — v1.90.1 "Ends on the 1st". **Rule (Kevin): a promo
   runs through the month it ends in, except one ending on the 1st, which is over
   as that month starts.** `new Date('YYYY-MM-01')` is the evening before in US
@@ -534,8 +559,8 @@ Dates are Kevin's (Eastern time). Newest first.
   `tools/test-promo-month.js` (65, fixed dates, five time zones).
 
 - **2027-01-01** — v1.90.0 "Where the lump sum goes". Kevin: changing strategy
-  can move an auto lump split and Simple didn't show it (his data, Optimized to
-  Snowball: $2,129 of the March $22,000 moves from Citi Promo to Discover).
+  can move an auto lump split and Simple didn't show it (on his
+  data, Optimized to Snowball moves about a tenth of a lump between two cards).
   Simple's Plan lists upcoming lump sums under the payoff order, only when there
   are any (`svLumps()`, `_svLumpsHtml()`): one line per date, 3 at most plus a
   count, tap for the split. If the split differs from when Plan was opened
@@ -550,8 +575,7 @@ Dates are Kevin's (Eastern time). Newest first.
 
 - **2026-12-31 (night)** — v1.89.1 "Counted once". Kevin's backup: he logs by
   hand about a week early, and autopay logged the same payment again on the due
-  day (Citi Dec 3 + Dec 10, Summit Promo Dec 16 + 22, Sleep Number Nov 18 + 30 and
-  Dec 18 + 30), because only +/-5 days counted as "by hand". Now a matching hand
+  day (four times on three debts), because only +/-5 days counted as "by hand". Now a matching hand
   payment (same tolerance: $1 or 2%) after the previous due day makes
   `processAutopay()` log nothing and push to `_apAsks`; the payment check asks
   "Is this the same payment?" (`apAskRows`, `apAskSame`, `apAskSeparate`), once a
@@ -691,8 +715,7 @@ Dates are Kevin's (Eastern time). Newest first.
   flags a bad push within ~15 minutes; it can't stop one, because Pages
   deploys `main` directly (blocking would need a protected `main` and
   pull requests; not set up). Kevin on the audit's open
-  items: `test-fixtures/kevin-real-2026-09.json` stays (no account numbers in
-  it; fine as test data). The claude.ai Project instructions and description
+  items: his real backup in `test-fixtures/` stays (reversed Jan 2, 2027: removed). The claude.ai Project instructions and description
   still carry "never build a native app" and "two pricing tiers"; Kevin is
   updating those himself (the tools can't edit them). Today there are two
   options, Free and Premium ($24 one-time, Gumroad on the web, in-app
@@ -710,21 +733,20 @@ Dates are Kevin's (Eastern time). Newest first.
   amort, calculators, money, play, sw (older) plus promo-rule and recap, which
   read today's date and fail by calendar (recap every Dec 15-Jan 31). v1.85.2
   re-checked under full scaffolding: no new failures vs c0398a0. Open: the
-  public repo holds `test-fixtures/kevin-real-2026-09.json` (Kevin's real
-  Sept backup); no CI runs the web tests (`android.yml` only builds
+  public repo holds Kevin's real Sept backup (removed Jan 2, 2027); no CI runs the web tests (`android.yml` only builds
   `android/`), so a push from GitHub Desktop has no gate.
 
 - **2026-12-18** — v1.85.2 "Lump sums follow your plan". Kevin's backup: the
-  March bonus ($22,000, auto split) said Discover $7,718.53 / BOA Promo
-  $3,970 while the plan sent the extra to Discover. Reproduced to the cent:
-  the split was made while Optimized led with BOA Promo (its 0% ends May 31
+  stored split of a planned bonus gave card A more than it would owe while the
+  plan sent the extra elsewhere. Reproduced to the cent:
+  the split was made while Optimized led with card B (its 0% was ending
   and, without the bonus, couldn't clear in time); adding the bonus clears it
-  anyway, so Optimized switched to Discover, and the stored split was never
+  anyway, so Optimized switched to card A, and the stored split was never
   redone. Plan figures were right (simulate() cascades excess), but the split
-  on screen overpaid Discover by ~$3,190. The stale check
+  on screen overpaid card A. The stale check
   (`lumpsNeedRedistribution`) had had no caller since v1.28.3. Second bug:
-  `projectBalancesAt()` ignored pending payments (every split $250 off on BOA
-  for a Dec 30 pending payment), skipped rollover and used the pre-v1.24.2
+  `projectBalancesAt()` ignored pending payments (every split off by a
+  payment still pending), skipped rollover and used the pre-v1.24.2
   cascade. Fixes: `projectBalancesAt()` removed; `_lumpProjection(date)` reads
   balances and that month's order from `simulate()` on `getPlanSim()`'s inputs
   (new `opts.orderAt`, inert when absent); used by `calculateLumpAllocation`
@@ -735,8 +757,8 @@ Dates are Kevin's (Eastern time). Newest first.
   order with room; lines that fit are kept (optimizer splits survive); same
   totals to the cent; existing entries edited in place (sync-friendly); up to
   4 passes since a fix can reorder Optimized; toast + `lumps_autofit`. Manual
-  lumps untouched. Kevin's data: now $5,322.49 / $6,870 / $7,332 / $1,730.31
-  (equals the optimizer), plan unchanged (Nov 2027, $234.51). Sweeps on his
+  lumps untouched. On Kevin's data the split now equals the
+  optimizer's and the plan is unchanged. Sweeps on his
   backup and both fixtures, 4 strategies x 4 totals x 3 date patterns, fresh
   and deliberately stale splits: no line over what's owed, totals kept,
   idempotent, never more interest or months; extra and lump-size monotonicity
@@ -1072,9 +1094,8 @@ Dates are Kevin's (Eastern time). Newest first.
   844); the full-screen-lvh case fails on 1.79.0 and passes now.
 
 - **2026-12-01** — v1.79.0 "0% promos paid off in time". Kevin's case:
-  Optimize my lump sums split a December bonus so a 0% card (ends Jan 2027,
-  27.99% after) still owed ~$1,018 when the rate rose, because that split was
-  $2.03 cheaper in total interest. Kevin's rule: Optimized and the lump
+  Optimize my lump sums split a December bonus so a 0% card still owed a balance when the rate rose, because that split was
+  a few dollars cheaper in total interest. Kevin's rule: Optimized and the lump
   optimizer may spend up to `PROMO_GUARD_MAX` ($100) more total interest so
   every 0% promo clears by `promoSwitchIndex(promoEnd)`; deferred-interest
   promos (new debt field `deferredInterest`, Add/Edit checkbox, ticked by Fill
@@ -1087,7 +1108,7 @@ Dates are Kevin's (Eastern time). Newest first.
   `_clearPromosWithLumps` (tops up a promo on lump dates before its end). Banner
   gets a "could clear a 0% promo in time" kind (`lumpChangeKind`). Both debt
   views show "about $X left when 0% ends" from `promoOutlook()`. On Kevin's
-  data: Dec 16 split Discover $8,600 / Amazon $6,400, +$2.03. Event
+  data the 0% card now clears in time for a few dollars more. Event
   `promo_rule`. Tests: `tools/test-promo-rule.js` (29). Known trade-off: with
   the $100 allowance, Optimized can cost a little more than Avalanche when
   Avalanche leaves a promo owing (3 of the 60 random portfolios in
@@ -1175,7 +1196,7 @@ Dates are Kevin's (Eastern time). Newest first.
 
 - **2026-11-21 (evening)** — Statement reader test (backlog B3; no app
   release). Kevin's 8 screenshots (Discover and Bank of America card
-  statements, 2 pages each; Synchrony/Sleep Number, 2 pages; Stellantis Jeep
+  statements, 2 pages each; Synchrony/Sleep Number, 2 pages; car
   lease; Xfinity bill) were read in this session only and not kept. In the
   browser with the self-hosted OCR every checked field came out right: balance,
   minimum or amount due, due date, purchase APR, credit limit, the BofA 0%
@@ -1204,16 +1225,16 @@ Dates are Kevin's (Eastern time). Newest first.
   every reader change.
   Later: Kevin's iPhone runs on Citi Double Cash and Chase Amazon Prime Visa
   (first statements from banks the rules were not written on). Citi: APR,
-  promo and statement date missed, limit read as the $4,200 cash-advance line.
+  promo and statement date missed, limit read as the cash-advance line.
   Chase: typed as a loan (no "Credit Line" wording). Fixes, all generic: a
   value slightly off its label's line still counts; the below-lookup skips
   lines the label excludes ("Includes ... cash"); "Standard Purch" is the
   purchase row; a promo's end date can sit on the next line ("... Rate Expires
-  11/15/27"); "Credit Access Line" and the card-only "Minimum Payment Warning"
+  MM/DD/YY"); "Credit Access Line" and the card-only "Minimum Payment Warning"
   mark a card; statement date from "Billing Period", "Opening/Closing Date" or
   "New balance as of" (last date). 8 statements, 63/63 fields in the browser.
   Reader now `?v=3`. Record so far: each new bank needed 1–3 rule fixes.
-  Then a mortgage (Washington Savings Bank): lender, type and balance missed
+  Then a mortgage (a small savings bank): lender, type and balance missed
   (amount due, due date, rate, statement date right). Added: type `mortgage`
   (and `student` by servicer names); loan balances from "Outstanding/Unpaid/
   Current Principal (Balance)"; `escrow`, the taxes-and-insurance part of the
@@ -1339,7 +1360,7 @@ Dates are Kevin's (Eastern time). Newest first.
   handling. Excluded + the hero line covers it; a lease can also go in Bills.
 
 - **2026-11-15** — v1.73.0 "Total Owed matches your plan". Kevin added a
-  Jeep lease marked "not in payoff plan" and it still counted in Total Owed
+  car lease marked "not in payoff plan" and it still counted in Total Owed
   while the Freedom Date beside it left it out (deliberate since v1.10.3,
   when excluded meant a mortgage). Now `inPlan(d)` / `payInPlan(p)` scope
   `totalBalance`, `totalOriginal`, `transferredTotal`, `totalPaid`,

@@ -27,7 +27,7 @@ const R = []; const ck = (l, ok, d) => { R.push(ok); console.log(`${ok ? 'PASS' 
       const playOnly = [...document.querySelectorAll('.play-only')];
       return { play: typeof IS_PLAY_BUILD !== 'undefined' && IS_PLAY_BUILD, linksVisible: links.filter(vis).length, links: links.length,
         priceVisible: prices.filter(p => getComputedStyle(p).display !== 'none').length, prices: prices.length,
-        playOnlyVisible: playOnly.filter(p => getComputedStyle(p).display !== 'none').length,
+        playOnlyVisible: playOnly.filter(vis).length, playNote: vis(document.getElementById('play-premium-note')),
         licenseInput: !!document.getElementById('license-input') && getComputedStyle(document.getElementById('license-input')).display !== 'none' };
     });
     return { ctx, pg, st, errs };
@@ -35,7 +35,7 @@ const R = []; const ck = (l, ok, d) => { R.push(ok); console.log(`${ok ? 'PASS' 
   const web = await look(BASE + '/app/dashboard.html');
   ck('website: buy links and prices shown, Play note hidden', !web.st.play && web.st.linksVisible >= 1 && web.st.priceVisible === web.st.prices && web.st.playOnlyVisible === 0, JSON.stringify(web.st));
   const play = await look(BASE + '/app/dashboard.html?source=twa');
-  ck('Play build (?source=twa): no visible Gumroad link, no price copy, Play note shown', play.st.play && play.st.linksVisible === 0 && play.st.priceVisible === 0 && play.st.playOnlyVisible === 1, JSON.stringify(play.st));
+  ck('Play build (?source=twa): no visible Gumroad link, no price copy, Play note shown', play.st.play && play.st.linksVisible === 0 && play.st.priceVisible === 0 && play.st.playNote, JSON.stringify(play.st));
   ck('Play build: license key entry still available for existing owners', play.st.licenseInput);
   // a reload inside the TWA without the query string keeps the mode (same session)
   await play.pg.goto(BASE + '/app/dashboard.html'); await play.pg.waitForTimeout(800);

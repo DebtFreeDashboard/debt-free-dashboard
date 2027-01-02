@@ -2470,11 +2470,11 @@ html.app-locked #applock-screen { display:flex; position:fixed; inset:0; z-index
   }
 
   /* v1.28.1 — on a phone this row (date | name | amount | Edit | ✕) had no
-     room, so long names like "Summit Promo Two" wrapped inside a flex:1 column.
+     room, so long names like "Summit Everyday Promo" wrapped inside a flex:1 column.
      That broke row heights, pushed amounts out of alignment, split the leading
      "-" onto its own line, and shoved the ✕ past the card edge.
-     Truncating was rejected: "Summit Promo Two" would clip to "Summit Promo…",
-     which collides with the real "Summit Promo" account. So the name gets the
+     Truncating was rejected: "Summit Everyday Promo" would clip to "Summit Everyday…",
+     which collides with the real "Summit Everyday" account. So the name gets the
      full first line and everything else lines up beneath it. Applies to both
      the Payment Log and Planned Lump Sums, which share this class. */
   @media (max-width: 560px) {
@@ -13441,8 +13441,8 @@ function _optUsesAvalanche() { return !!(_optOrderCache && _optOrderCache.res &&
 
 // ══════════════════════════════════════════════════════════════════════
 // v1.79.0 — PROMO RULE ("Pay off 0% promos before they end").
-// Kevin, Dec 1: Optimized split a bonus so a 0% card carried ~$2,600 one month
-// past its end date, because that was $9 cheaper than clearing it. Pure lowest
+// Kevin, Dec 1: Optimized split a bonus so a 0% card carried a balance one month
+// past its end date, because that was a few dollars cheaper than clearing it. Pure lowest
 // interest assumes everything goes exactly to plan; a promo end date is where
 // a small slip (a late payment, a deferred-interest charge-back) gets costly.
 // Rule, decided by Kevin: Optimized and the lump-sum optimizer pick the
@@ -14791,7 +14791,7 @@ function setLumpMode(mode) {
 // ignored pending payments (a $250 payment logged for later this month left
 // every split $250 off), never rolled a paid-off debt's minimum forward, and
 // cascaded earlier lumps from the target's position instead of the front.
-// Kevin, Dec 18: his March split disagreed with the plan by $3,190 on one card.
+// Kevin, Dec 18: a stored split disagreed with the plan by thousands on one card.
 //
 // Counts every planned disbursement dated before targetDate, plus same-date
 // ones that are not auto lumps (a manual lump or pending payment that day
@@ -21877,10 +21877,10 @@ function staleLumpTargets() {
 // v1.85.2 — AUTO LUMP SUMS FOLLOW THE PLAN.
 // Kevin, Dec 18. A lump sum's split is worked out against the plan's order on
 // the day it is added, then stored. Adding it can change that order: before
-// his March bonus existed, Optimized had to lead with BOA Promo to clear its
-// 0% in time; with the bonus clearing it anyway, Optimized rightly switched
-// to Discover. The stored split still said $8,865 to Discover (which would
-// owe $5,674 by then) and $3,970 to BOA (which would owe $6,870). The plan
+// the bonus existed, Optimized had to lead with a 0% card to clear it in
+// time; with the bonus clearing it anyway, Optimized rightly switched to
+// another card. The stored split still gave that card more than it would owe
+// by then, and the 0% card less than it would owe. The plan
 // figures were right, because simulate() passes any excess on, but the split
 // on screen was a payment that could not be made as written, and the only
 // check for a stale split (lumpsNeedRedistribution) had lost its last caller

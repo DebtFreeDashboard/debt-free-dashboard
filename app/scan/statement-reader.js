@@ -38,7 +38,7 @@
   var MONTHS = 'jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec';
   var DATE = new RegExp('\\b(\\d{1,2})/(\\d{1,2})/(\\d{4}|\\d{2})(?!\\d)|\\b(' + MONTHS + ')[a-z]*\\.?\\s+(\\d{1,2}),?\\s+(\\d{4})\\b', 'i');
   function money(s) {
-    // A dropped decimal point ("$16.26000", "$17,00000"): one thousands mark
+    // A dropped decimal point ("$11.48000", "$15,00000"): one thousands mark
     // then five digits can only be X,XXX.XX.
     var d = s.match(/\$\s?(\d{1,3})[.,](\d{3})(\d{2})(?!\d)/);
     if (d) return parseFloat(d[1] + d[2] + '.' + d[3]);
@@ -100,7 +100,7 @@
       if (v != null) { found.push(v); continue; }
       var lx0 = r.ws[a].x, lx1 = r.ws[b].x + r.ws[b].w, lh = r.ws[b].h;
       // A right-aligned value printed a few pixels higher or lower than its
-      // label (Citi's "Credit limit ... $13,700") can land on the next row over.
+      // label (Citi's "Credit limit ... $9,800") can land on the next row over.
       var side = [R[i - 1], R[i + 1]].filter(Boolean).map(function (o) {
         if (Math.abs(o.cy - r.cy) > lh * 1.1) return '';
         return o.ws.filter(function (w) { return w.x > lx1; }).map(function (w) { return w.t; }).join(' ');
@@ -175,7 +175,7 @@
     // pays no debt down; kept apart so the app can use principal + interest.
     f.escrow = null;
     if (f.kind === 'mortgage') {
-      // The payment's escrow part first; a bare "Escrow $2,317.54" is usually the escrow account's balance.
+      // The payment's escrow part first; a bare "Escrow $1,926.40" is usually the escrow account's balance.
       f.escrow = find(R, /escrow \(taxes\/insurance\)|escrow (payment|amount|deposit)/i, money);
       if (f.escrow == null) f.escrow = find(R, /escrow/i, money, { not: /balance|disbursed|^\W*escrow\s+\$?[\d,]+\.\d\d\s*$/i });
     }

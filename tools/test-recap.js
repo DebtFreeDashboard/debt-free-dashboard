@@ -9,7 +9,8 @@ const CHART = path.join(__dirname, 'node_modules/chart.js/dist/chart.umd.js');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m); } else { fail++; console.log('  FAIL', m); } };
 
-const now = new Date();
+// Mid-November: from Dec 15 to Jan 31 the year in review opens instead (checked at the end).
+const now = new Date('2026-11-10T12:00:00');
 const ym = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 const lm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 const LM = ym(lm), TM = ym(now);
@@ -28,14 +29,16 @@ const payments = [
 const snap = {}; snap[LM] = { free: '2032-12', owed: 4900, pct: 5 };
 
 async function open(browser, seed) {
+  let at = now;
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
   await ctx.route('**/cdn.jsdelivr.net/**', r => r.fulfill({ path: CHART, contentType: 'application/javascript' }));
   await ctx.route(/googletagmanager|google-analytics|clarity\.ms|fonts\.g/, r => r.abort());
+  if (seed.__now) { at = new Date(seed.__now); seed = Object.assign({}, seed); delete seed.__now; }
   await ctx.addInitScript(seed => {
     if (sessionStorage.getItem('__s')) return; sessionStorage.setItem('__s', '1');
     localStorage.clear(); Object.entries(seed).forEach(([k, v]) => localStorage.setItem(k, v));
   }, seed);
-  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const p = await ctx.newPage(); await p.clock.setFixedTime(at); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8911/app/dashboard.html'); await p.waitForTimeout(2600);
   return { ctx, p, errs };
 }
@@ -65,7 +68,7 @@ const base = { debtfree_last_seen_version: '9.9.9', debtfree_demo_dismissed: '1'
   await p.reload(); await p.waitForTimeout(2600);
   ok(await p.evaluate(() => document.getElementById('recap-sheet').classList.contains('hidden')), 'does not open again the same month');
   console.log('Year in review');
-  await p.evaluate(() => openYearReview(new Date().getFullYear())); await p.waitForTimeout(200);
+  await p.evaluate(() => openYearReview(2026)); await p.waitForTimeout(200);
   r = await p.evaluate(() => ({ title: document.getElementById('rc-title').textContent, body: document.getElementById('rc-body').innerText }));
   ok(/in review/.test(r.title) && /\$900/.test(r.body) && /Debts paid off\s*1/i.test(r.body), 'year view: $900 paid and 1 debt paid off');
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
@@ -74,6 +77,12 @@ const base = { debtfree_last_seen_version: '9.9.9', debtfree_demo_dismissed: '1'
   console.log('Nothing logged last month');
   ({ ctx, p, errs } = await open(browser, Object.assign({}, base, { debtfree_payments: '[]' })));
   ok(await p.evaluate(() => document.getElementById('recap-sheet').classList.contains('hidden')), 'no recap when last month has no payments');
+  await ctx.close();
+
+  console.log('Turn of the year');
+  ({ ctx, p, errs } = await open(browser, Object.assign({}, base, { __now: '2027-01-05T12:00:00' })));
+  r = await p.evaluate(() => ({ open: !document.getElementById('recap-sheet').classList.contains('hidden'), title: document.getElementById('rc-title').textContent, body: document.getElementById('rc-body').innerText }));
+  ok(r.open && /2026/.test(r.title) && /in review/.test(r.title) && /\$900/.test(r.body), 'Jan 5: opens 2026 in review, $900 paid (' + r.title + ')');
   await ctx.close();
 
   console.log('Example screen');

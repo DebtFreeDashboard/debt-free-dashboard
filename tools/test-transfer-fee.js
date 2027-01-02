@@ -36,7 +36,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m); } else { fail+
   const saveEdit = async (fn) => { if (fn) await p.evaluate(fn); await p.evaluate(() => saveEditDebt()); await p.waitForTimeout(200); await hide(); };
 
   console.log('Create a 3% transfer of $3,000');
-  await p.evaluate(() => goAddDebt()); await p.waitForTimeout(300);
+  await p.evaluate(() => goAddDebt());
+  // The form puts the cursor in the name box a moment after it opens; typing sooner lands there.
+  await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'debt-name'); await p.waitForTimeout(150);
   await p.fill('#debt-name', 'BT Card'); await p.fill('#debt-balance', '3000'); await p.fill('#debt-apr', '24.99'); await p.fill('#debt-min', '60');
   await p.click('#add-more > summary');
   await p.check('#debt-has-promo'); await p.fill('#debt-promo-end', '2027-06-30'); await p.fill('#debt-post-promo-apr', '24.99'); await p.fill('#debt-transfer-fee', '3');
@@ -83,7 +85,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m); } else { fail+
   ok(v === '3' && s.hasPromo && s.fee === 90 && s.bal === b2.bal, 'promo on again: no second fee (field showed ' + v + ')');
 
   console.log('Stale fee field on another debt');
-  await p.evaluate(() => goAddDebt()); await p.waitForTimeout(200);
+  await p.evaluate(() => goAddDebt()); await p.waitForTimeout(600);
   await p.fill('#debt-name', 'Plain Card'); await p.fill('#debt-balance', '1000'); await p.fill('#debt-apr', '19.99');
   await p.click('#add-another-btn'); await p.waitForTimeout(300); await hide();
   const id2 = await p.evaluate(() => debts.find(d => d.name === 'Plain Card').id);

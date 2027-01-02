@@ -1,13 +1,19 @@
 # DebtFree Dashboard — Test Fixtures
 
-Three JSON backups (all made-up data; this repo is public) for regression testing. Load via **Backup & Restore → Import
+Three JSON backups for regression testing. Load via **Backup & Restore → Import
 Backup** on the Dashboard tab. Validated against **v1.26.1** (Aug 6, 2026).
+
+> **This repo is public. Test data is always invented, never anyone's real accounts**, not even
+> with names changed or amounts scaled. Every file here needs its own section saying
+> "Made-up data"; `tools/test-public-data.js` fails the push gate without it.
 
 > **Always export your own data first** — restoring overwrites localStorage.
 
 ---
 
 ## `test-primary.json` — full regression fixture
+
+**Made-up data.**
 
 9 debts, engineered so **every strategy produces a visibly different plan**.
 Real user data usually doesn't have that property, and its absence is what let
@@ -54,6 +60,8 @@ Exact figures drift as today's date advances — the *differences* are the test.
 
 ## `test-minimal.json` — first-run / simple-state fixture
 
+**Made-up data.**
+
 2 debts (one card, one installment loan), no payments, no lumps, no promos,
 **$0 extra**, snowball. Use with **premium off**.
 
@@ -62,38 +70,26 @@ teasers, True Cost on a clean card, and the general first-run experience.
 
 ---
 
-## `real-shape-2026-09.json` — made-up data shaped like a real backup (standing real-data case)
+## `test-veteran.json` — a long-time user's data
 
-Made-up names and amounts, with the shape of a real long-running backup from **2026-09-02** (v1.38.1). This shape is
-what surfaced the lump-sum stale target, the $20,000.01 rounding, the promo-aware minimum floor, the month-1 sawtooth
-and the rolled-minimum gap. Run it before every ship, alongside `test-primary.json`.
-Replaced Kevin's real backup on Jan 2, 2027: this repo is public, so no real data goes in it. Every amount was changed
-on its own; names are invented. Never replace it with a real export.
+**Made-up data.** Every name, balance, rate, date and payment is invented (January 2,
+2027). It replaced a real backup and keeps only that file's shape: how many debts,
+which fields are used, and the patterns below.
 
-**Settings:** optimized · $800/mo extra · premium · light theme · interest accrual on
+**Settings:** optimized · $850/mo extra · light theme · interest tracking on
 
-**What makes it hard:** 12 debts, 5 active. Four 0% promo cards with minimums well below
-their post-promo interest (the M1 floor case). Five closed accounts, four of them
-**balance transfers** (`closedAs: 'transferred'`, must never count as wins or roll a
-minimum). A $10,850 lump in Dec 2026 and a $17,050 group split across four cards in
-Mar 2027. Thirty-five accrual rows and seven manual adjustments — the ledger identity
-must reconcile to the cent on all 12.
+**What makes it hard:** 12 debts, 5 with a balance. Four 0% promo cards whose minimums are
+below their interest once the 0% ends; one promo ends on the 1st of a month (v1.90.1). Seven
+closed accounts, four of them **balance transfers** (`closedAs: 'transferred'`, must never
+count as wins or roll a minimum). A $12,000 lump in Dec 2026 and a $16,000 group split across
+four cards in Mar 2027. 35 interest rows and seven manual adjustments: balance = original +
+interest + adjustments - payments, to the cent, on all 12.
 
-**`rolledMinimums`:** Travel Visa $189.77, Gas Card $30.92, Balance Promo $171.76 — all `keep: false`.
-They are rolled by hand and **not** in the $800, so the plan runs on **$1,192.45/mo extra**. The Monthly
-Payment Summary must read minimums + $1,192.45 with all three ticked ($921.68 minimums on the active debts in the file).
+**`rolledMinimums`:** Juniper Card $180, Pine Market $40, Falcon Card $205, all `keep: false`,
+so they are added to the $850.
 
-### What must hold (the literal dates and totals drift with the calendar)
-
-| Reading | Must be |
-|---|---|
-| Freedom Date | identical on Dashboard, Strategy bar, What-If at rest, Roadmap |
-| Monthly total | active minimums + extra + rolled minimums, the same everywhere it shows |
-| Ledger identity | 0 drift, all 12 debts |
-| Monotonicity | 0 violations, $0–$4,000 extra and $0–$40,000 lump sweeps |
-| Restore on a fresh device | **no** celebration (the milestone baseline runs before render) |
-
-The numbers in this file are made up; don't copy expected values from any real backup into this README.
+Used by `test-simple-view.js` and `test-pay-months.js`. What to compare by hand: the Freedom
+Date reads the same on Dashboard, Strategy and What-If.
 
 ---
 
@@ -109,7 +105,7 @@ The numbers in this file are made up; don't copy expected values from any real b
 6. Open **Paid Off Debts** — Old Best Buy Card should be there, and gone from
    the active list.
 7. Import `test-minimal.json` with premium off to check first-run states.
-8. Import `real-shape-2026-09.json` — confirm the Freedom Date reads the same on Dashboard,
+8. Import `test-veteran.json` — confirm the Freedom Date reads the same on Dashboard,
    Strategy and What-If, and the Monthly Payment Summary shows the three rolled minimums ticked.
 9. Restore your own backup.
 

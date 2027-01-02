@@ -231,7 +231,7 @@ async function boot(browser, file, premium) {
     check('a debt name containing a comma/quote is quoted',
           csv.text.includes("Bob & Sue's <Home> Card"),
           (lines.find(l => l.includes('Bob')) || '').slice(0, 72));
-    check('summary block present', csv.text.includes('Debt-free date') && csv.text.includes('Total interest'));
+    check('summary block present', csv.text.includes('Freedom Date,') && csv.text.includes('Total interest'));
 
     // CSV totals must reconcile with the sim — this is the artifact people
     // check the math with, so it has to add up in their spreadsheet.

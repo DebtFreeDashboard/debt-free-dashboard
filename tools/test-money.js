@@ -117,7 +117,7 @@ async function boot(b,premium){
   });
   ck('free tier gets the budget check', free.cardVisible && /budget/.test(free.line), free.line);
   ck('free tier breakdown excludes bills (premium data)', !/bills/.test(free.breakdown), free.breakdown);
-  ck('card is titled Monthly Money Plan', /Monthly Money Plan/.test(free.title), free.title);
+  ck('card is titled Your Monthly Plan', /Your Monthly Plan/.test(free.title), free.title);
   ck('no JS errors (free)', F.errs.length===0, F.errs.slice(0,2).join(' | ')||'none');
   await F.ctx.close();
 
